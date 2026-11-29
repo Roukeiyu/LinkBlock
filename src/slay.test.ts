@@ -113,86 +113,109 @@ describe('镇杀 line kills', () => {
     expect(slayLength(10)).toBeGreaterThan(slayLength(4) * 2);
   });
 
-  it('spends one pool across strokes and does not refill it when the line comes back or a life is lost', () => {
+  it('gives every new stroke a full slay length, and drops the line when it is reeled back', () => {
     const game = drawnLine(1, slayLength(1));
     expect(game.slayRemaining).toBeCloseTo(0, 5);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(slayLength(1), 4);
     game.update(1);
-    expect(game.trail.length).toBeLessThan(2);
-    expect(game.coastSlay()).toEqual([]);
-    expect(game.slayRemaining).toBeCloseTo(0, 5);
-    game.move('down', true, 8);
-    const enemy = cross(game, createEnemy('straight', { x: 20.45, y: 4 }, { x: 0, y: 0 }));
-    expect(game.lives).toBe(2);
-    expect(game.enemies).toEqual([enemy]);
-    expect(game.slayRemaining).toBeCloseTo(0, 5);
+    expect(game.trail).toEqual([]);
+    expect(game.strokeInk()).toEqual({ slay: [], plain: [] });
+    expect(game.slayRemaining).toBe(slayLength(1));
+    const missed = cross(game, createEnemy('straight', { x: 20.45, y: 4 }, { x: 0, y: 0 }));
+    expect(game.lives).toBe(3);
+    expect(game.enemies).toEqual([missed]);
+    expect(game.events.some(event => typeof event === 'object' && event.type === 'slay')).toBe(false);
 
-    const retry = new Game(40, 40, { enemies: [], boss: null });
-    retry.modifiers.slay = 1;
-    retry.start();
-    expect(retry.slayRemaining).toBe(slayLength(1));
-    retry.move('down', true, 8);
-    cross(retry, createEnemy('straight', { x: 20.45, y: 4 }, { x: 0, y: 0 }));
-    expect(retry.enemies).toHaveLength(0);
-    expect(retry.lives).toBe(3);
-  });
-
-  it('shares a short rank-1 pool across several strokes, then the rest of the line is ordinary ink', () => {
-    const game = new Game(40, 40, { enemies: [], boss: null });
-    game.modifiers.slay = 1;
-    game.start();
+    game.enemies = [];
     game.move('down', true, 8);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(8, 4);
+    expect(game.strokeInk().plain).toEqual([]);
+    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - 8, 4);
     cross(game, createEnemy('straight', { x: 20.45, y: 4 }, { x: 0, y: 0 }));
     expect(game.enemies).toHaveLength(0);
     expect(game.lives).toBe(3);
+  });
+
+  it('does not shorten the next stroke after an earlier one used its own length', () => {
+    const game = new Game(40, 40, { enemies: [], boss: null });
+    game.modifiers.slay = 1;
+    game.start();
+    game.move('down', true, slayLength(1));
+    cross(game, createEnemy('straight', { x: 20.45, y: 4 }, { x: 0, y: 0 }));
+    expect(game.enemies).toHaveLength(0);
+    expect(game.slayRemaining).toBeCloseTo(0, 5);
     game.update(1);
-    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - 8, 4);
-    game.move('down', true, 8);
+    expect(game.slayRemaining).toBe(slayLength(1));
+    game.move('down', true, slayLength(1));
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(slayLength(1), 4);
     cross(game, createEnemy('orbit', { x: 20.45, y: 4 }, { x: 0, y: 0 }));
     expect(game.enemies).toHaveLength(0);
-    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - 16, 4);
-    game.update(1);
+    expect(game.lives).toBe(3);
     game.move('down', true, 8);
-    const enemy = cross(game, createEnemy('zigzag', { x: 20.45, y: 4 }, { x: 0, y: 0 }));
-    expect(game.enemies).toEqual([enemy]);
-    expect(game.lives).toBe(2);
-    expect(game.slayRemaining).toBeCloseTo(0, 5);
-  });
-
-  it('does not treat ink drawn after a retract as slay once the budget is already spent', () => {
-    const game = drawnLine(1, slayLength(1));
-    expect(game.move('up', true, 8)).toBe(false);
-    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(slayLength(1) - 8, 3);
-    expect(game.slayRemaining).toBeCloseTo(0, 5);
-    game.move('down', true, 8);
-    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(slayLength(1) - 8, 3);
-    expect(linesLength(game.strokeInk().plain)).toBeCloseTo(8, 3);
-    const enemy = cross(game, createEnemy('straight', { x: 20.45, y: 14 }, { x: 0, y: 0 }));
+    expect(linesLength(game.strokeInk().plain)).toBeCloseTo(8, 4);
+    const enemy = cross(game, createEnemy('zigzag', { x: 20.45, y: slayLength(1) + 4 }, { x: 0, y: 0 }));
     expect(game.enemies).toEqual([enemy]);
     expect(game.lives).toBe(2);
   });
 
-  it('does not refund slay length when a projectile takes a life and the stroke stays', () => {
+  it('reels the slay prefix back with the line and restores it when that same stroke is extended', () => {
+    const game = drawnLine(1, slayLength(1) + 10);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(slayLength(1), 4);
+    expect(linesLength(game.strokeInk().plain)).toBeCloseTo(10, 4);
+    expect(game.move('up', true, 14)).toBe(false);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(slayLength(1) - 4, 3);
+    expect(game.strokeInk().plain).toEqual([]);
+    expect(game.slayRemaining).toBeCloseTo(4, 4);
+    game.move('down', true, 14);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(slayLength(1), 3);
+    expect(linesLength(game.strokeInk().plain)).toBeCloseTo(10, 3);
+    cross(game, createEnemy('straight', { x: 20.45, y: slayLength(1) - 2 }, { x: 0, y: 0 }));
+    expect(game.enemies).toHaveLength(0);
+    expect(game.lives).toBe(3);
+    const past = createEnemy('straight', { x: 20.45, y: slayLength(1) + 6 }, { x: 0, y: 0 });
+    cross(game, past);
+    expect(game.enemies).toEqual([past]);
+    expect(game.lives).toBe(2);
+  });
+
+  it('keeps the live slay prefix when a projectile takes a life and the stroke stays', () => {
     const game = drawnLine(4, 20);
     const remaining = game.slayRemaining;
     expect(remaining).toBeCloseTo(slayLength(4) - 20, 4);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(20, 4);
     game.spawnHazard(new Projectile({ x: 20, y: 8 }, { x: 0, y: 0 }));
     game.update(0.01, undefined, true);
     expect(game.lives).toBe(2);
     expect(game.trail.length).toBeGreaterThan(1);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(20, 4);
+    expect(game.strokeInk().plain).toEqual([]);
     expect(game.slayRemaining).toBeCloseTo(remaining, 5);
+    cross(game, createEnemy('straight', { x: 20.45, y: 12 }, { x: 0, y: 0 }));
+    expect(game.enemies).toHaveLength(0);
+    expect(game.lives).toBe(2);
   });
 
-  it('adds the extra length immediately when the rank goes up mid-attempt', () => {
+  it('extends the live prefix immediately when the rank goes up mid-stroke', () => {
     const game = drawnLine(1, 10);
     expect(game.slayRemaining).toBeCloseTo(slayLength(1) - 10, 4);
     game.modifiers.slay = 4;
     expect(game.slayRemaining).toBeCloseTo(slayLength(4) - 10, 4);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(10, 4);
     game.move('down', true, 20);
     expect(linesLength(game.strokeInk().slay)).toBeCloseTo(30, 4);
     expect(game.strokeInk().plain).toEqual([]);
+
+    const longer = drawnLine(1, 40);
+    expect(linesLength(longer.strokeInk().slay)).toBeCloseTo(slayLength(1), 4);
+    longer.modifiers.slay = 4;
+    expect(linesLength(longer.strokeInk().slay)).toBeCloseTo(40, 4);
+    expect(longer.strokeInk().plain).toEqual([]);
+    cross(longer, createEnemy('straight', { x: 20.45, y: 30 }, { x: 0, y: 0 }));
+    expect(longer.enemies).toHaveLength(0);
+    expect(longer.lives).toBe(3);
   });
 
-  it('keeps the cinnabar prefix on a closed shore and leaves the ordinary suffix as shore', () => {
+  it('drops cinnabar and slay collision when the enclosure closes, then the next pull is full', () => {
     const game = new Game(40, 40, { enemies: [], boss: null });
     game.modifiers.slay = 1;
     game.start();
@@ -200,13 +223,33 @@ describe('镇杀 line kills', () => {
     expect(game.move('right', true, 10)).toBe(false);
     expect(linesLength(game.strokeInk().slay)).toBeCloseTo(slayLength(1), 4);
     expect(linesLength(game.strokeInk().plain)).toBeCloseTo(8, 4);
+    expect(touches(game.strokeInk().slay, { x: 20, y: 8 })).toBe(true);
+    expect(touches(game.strokeInk().slay, { x: 28, y: 16 })).toBe(false);
     expect(game.move('up', true, 16)).toBe(true);
-    const shore = game.coastSlay();
-    expect(linesLength(shore)).toBeCloseTo(slayLength(1), 3);
-    expect(touches(shore, { x: 20, y: 8 })).toBe(true);
-    expect(touches(shore, { x: 28, y: 16 })).toBe(false);
-    expect(touches(shore, { x: 30, y: 8 })).toBe(false);
     expect(game.trail).toEqual([]);
+    expect(game.strokeInk()).toEqual({ slay: [], plain: [] });
+    expect(game.isBoundary(20, 8)).toBe(true);
+    expect(game.slayRemaining).toBe(slayLength(1));
+    const score = game.score;
+    const lingering = createEnemy('straight', { x: 19.5, y: 8 }, { x: 0, y: 0 });
+    game.enemies.push(lingering);
+    game.update(0.001, undefined, true);
+    expect(game.enemies).toEqual([lingering]);
+    expect(game.lives).toBe(3);
+    expect(game.score).toBe(score);
+    expect(game.events.some(event => typeof event === 'object' && event.type === 'slay')).toBe(false);
+    expect(game.strokeInk()).toEqual({ slay: [], plain: [] });
+
+    expect(game.move('right', false, 6)).toBe(false);
+    expect(game.trail.length).toBeLessThan(2);
+    expect(game.move('down', true, 10)).toBe(false);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(10, 4);
+    expect(game.strokeInk().plain).toEqual([]);
+    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - 10, 4);
+    game.enemies = [];
+    cross(game, createEnemy('orbit', { x: game.player.x + 0.45, y: 4 }, { x: 0, y: 0 }));
+    expect(game.enemies).toHaveLength(0);
+    expect(game.lives).toBe(3);
   });
 
   it('splits a stroke into cinnabar and ordinary ink at the budget, including mid-segment', () => {

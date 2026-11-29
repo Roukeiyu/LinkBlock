@@ -1,4 +1,4 @@
-import { distance, EPS, type Point, type Polygon } from './geometry';
+import { EPS, type Point, type Polygon } from './geometry';
 
 /** 朱砂红. Bright enough to read on the forest plate and on pale paper. */
 export const SLAY_INK = '#f04a38';
@@ -35,8 +35,9 @@ function cutsOn(start: number, end: number, spans: SlaySpan[]) {
 }
 
 /**
- * Split a stroke into the arc-length that spent slay budget and the ordinary remainder.
+ * Split a stroke into arc-length spans and the ordinary remainder.
  * A span may end in the middle of a segment; both pieces stay connected at that point.
+ * The live slay prefix is the span from 0 to this stroke's rank length.
  */
 export function splitTrail(trail: Polygon, spans: SlaySpan[]): { slay: Polygon[]; plain: Polygon[] } {
   const slay: Polygon[] = [];
@@ -70,22 +71,4 @@ export function splitTrail(trail: Polygon, spans: SlaySpan[]): { slay: Polygon[]
     cursor += len;
   }
   return { slay, plain };
-}
-
-/** Keep slay ink that still lies on the current shore. Interior edges are no longer a visible line. */
-export function coastVisible(lines: Polygon[], coast: [Point, Point][], tolerance = 0.08): Polygon[] {
-  const kept: Polygon[] = [];
-  for (const line of lines) {
-    let run: Polygon | undefined;
-    for (let i = 1; i < line.length; i++) {
-      const a = line[i - 1], b = line[i];
-      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const visible = coast.some(([c, d]) => distance(mid, c, d) <= tolerance);
-      if (!visible) { run = undefined; continue; }
-      if (!run) { run = [{ ...a }]; kept.push(run); }
-      const last = run[run.length - 1];
-      if (Math.hypot(last.x - b.x, last.y - b.y) > EPS) run.push({ ...b });
-    }
-  }
-  return kept;
 }
