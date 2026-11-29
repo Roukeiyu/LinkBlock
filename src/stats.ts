@@ -15,7 +15,7 @@ export const STAT_NOTES: Record<StatId, string> = {
   cooldown: '每点缩短下一枚道具的等待 6%',
   speed: '每点 +4% 移动与收线',
   range: '每点 +0.12 拾取距离',
-  slay: '每级消耗 2 点。等级越高，能拉出的朱砂镇杀线越长',
+  slay: '每级消耗 2 点。每次拉出的线都有这段朱砂镇杀，圈好后消失',
 };
 /** Badge points spent for one displayed rank. 镇杀 is the only double-cost stat. */
 export const STAT_COST: Record<StatId, number> = {
@@ -35,9 +35,10 @@ export const RANGE_PER_POINT = 0.12;
 /** Padding already used when an enemy core touches the drawn line. 镇杀 kills at this same tight distance at every rank. */
 export const LINE_HIT_PADDING = 0.12;
 /**
- * Slay-capable line, in world units, granted by one 镇杀 rank.
- * The playfield is 72×48. 18 is a quarter of the long side: one short jab, not a tour of the level.
- * Four ranks reach 72, one full long side. Ten ranks reach 180, two and a half long sides.
+ * Slay-capable length of each pull, in world units, granted by one 镇杀 rank.
+ * The playfield is 72×48. 18 is a quarter of the long side: a short cinnabar prefix on every stroke.
+ * Four ranks reach 72, one full long side, enough for a typical enclosure. Ten ranks reach 180.
+ * Every new stroke gets this full length. Closing, cancelling, or reeling the line does not bank it.
  */
 export const SLAY_LENGTH_PER_RANK = 18;
 export const STATS_KEY = 'linkblock.fenglin.stats';
@@ -61,7 +62,7 @@ export function spent(allocation: StatAllocation) {
   return STAT_IDS.reduce((sum, id) => sum + allocation[id] * STAT_COST[id], 0);
 }
 
-/** Total slay-line length for a rank. Zero ranks grant none. The pool is linear in rank. */
+/** Slay-line length of one stroke at this rank. Zero ranks grant none. Each stroke gets the full length. */
 export function slayLength(rank: number) {
   return clampedPoints(rank) * SLAY_LENGTH_PER_RANK;
 }
