@@ -2,7 +2,7 @@ import './export-face-review.mjs';
 /** Export the active artwork catalog. Optional: --offline /absolute/output/folder */
 import { build } from 'esbuild';
 import sharp from 'sharp';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +24,21 @@ for (const level of LEVELS) {
   }
 
 }
+// Standing portraits are review-only. Masters live in art/review/tachie and are
+// copied here at export time; they are not gameplay plates, sprites, or music.
+const tachieLevels = [1, 2, 3, 4, 5];
+const tachiePublic = resolve(root, 'public/review/tachie');
+mkdirSync(tachiePublic, { recursive: true });
+for (const id of tachieLevels) {
+  for (const form of ['human', 'monster']) {
+    const source = resolve(root, 'art/review/tachie', `${id}-${form}.webp`);
+    const meta = await sharp(source).metadata();
+    if (meta.width !== 864 || meta.height !== 1152) throw new Error(`${source} is ${meta.width}×${meta.height}; expected 864×1152`);
+    copyFileSync(source, resolve(tachiePublic, `${id}-${form}.webp`));
+    await sharp(source).resize(432, 576).webp({ quality: 80 })
+      .toFile(resolve(previewFolder, `${id}-tachie-${form}.webp`));
+  }
+}
 const offlineAt = process.argv.indexOf('--offline');
 if (offlineAt >= 0 && !process.argv[offlineAt + 1]) throw new Error('--offline requires an output folder');
 const destinations = [{ folder: resolve(root, 'public/review'), offline: false }];
@@ -38,8 +53,8 @@ for (const { folder, offline } of destinations) for (const kind of ['rewards', '
     }
     return file;
   }
-  const levels = LEVELS.map(level => ({ id: level.id, title: level.title, theme: level.theme, music: level.music,
-    items: kind === 'rewards' ? [
+  const levels = LEVELS.map(level => {
+    const items = kind === 'rewards' ? [
       { type: 'clear', label: '完整成图 · 通关解封', file: ref(level.restored), monster: ref(`monster/${level.id}/restored.webp`), preview: ref(`review/previews/${level.id}-restored-human.webp`), monsterPreview: ref(`review/previews/${level.id}-restored-monster.webp`), mask: ref(level.mask), monsterMask: ref(`monster/${level.id}/mask.png`) },
       { type: 'full', label: '满血通关', file: ref(level.rewardNinety), monster: ref(`monster/${level.id}/ninety.webp`), preview: ref(`review/previews/${level.id}-ninety-human.webp`), monsterPreview: ref(`review/previews/${level.id}-ninety-monster.webp`) },
       { type: 'boss', label: '击败 Boss', file: ref(level.rewardPerfect), monster: ref(`monster/${level.id}/perfect.webp`), preview: ref(`review/previews/${level.id}-perfect-human.webp`), monsterPreview: ref(`review/previews/${level.id}-perfect-monster.webp`) },
@@ -48,20 +63,26 @@ for (const { folder, offline } of destinations) for (const kind of ['rewards', '
       ...['mist', 'spore', 'crow'].map((key, i) => ({ label: `直行小怪 · ${level.names.straight[i]}`, file: ref(level.sprites[key]) })),
       { label: `环绕小怪 · ${level.names.orbit}`, file: ref(level.sprites.thorn) },
       { label: `折线小怪 · ${level.names.zigzag}`, file: ref(level.sprites.ghost) },
-    ],
-  }));
+    ];
+    if (kind === 'rewards' && tachieLevels.includes(level.id)) items.push({
+      type: 'tachie', label: '立绘', size: '864 × 1152',
+      file: ref(`review/tachie/${level.id}-human.webp`), monster: ref(`review/tachie/${level.id}-monster.webp`),
+      preview: ref(`review/previews/${level.id}-tachie-human.webp`), monsterPreview: ref(`review/previews/${level.id}-tachie-monster.webp`),
+    });
+    return { id: level.id, title: level.title, theme: level.theme, music: level.music, items };
+  });
   if (kind === 'enemies') ref('sprites/player-spirit.webp');
   const title = kind === 'rewards' ? '全关卡奖励图片' : 'Boss、小怪与玩家标记';
   const minions = LEVELS.reduce((sum, level) => sum + level.names.straight.length + 2, 0);
-  const description = kind === 'rewards' ? `${LEVELS.length} 个关卡 · 每关依次为完整成图、满血通关、击败 Boss · 统一 1536 × 1024（3:2）。右侧按钮一键切换全部图片的人形／魔物形态。游戏设置中也可切换角色形态。` : `${LEVELS.length} 个 Boss · ${minions} 个小怪。保留图片原色，透明素材展示在深色底板上。`;
+  const description = kind === 'rewards' ? `${LEVELS.length} 个关卡 · 每关依次为完整成图、满血通关、击败 Boss · 统一 1536 × 1024（3:2）。前五关另有 864 × 1152 立绘。右下角可在立绘与关卡图之间切换，并一键切换全部图片的人形／魔物形态。游戏设置中也可切换角色形态。` : `${LEVELS.length} 个 Boss · ${minions} 个小怪。保留图片原色，透明素材展示在深色底板上。`;
   const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>封林 · ${title}</title><style>
-*{box-sizing:border-box}html{color-scheme:dark;scroll-behavior:smooth}body{margin:0;background:#19191d;color:#eee8dd;font:15px/1.65 system-ui,sans-serif}header,main{max-width:1560px;margin:auto;padding:28px}header{padding-bottom:8px}h1{font-size:clamp(25px,3vw,34px);letter-spacing:.05em;margin:4px 0 10px}h2{font-size:21px;margin:0 0 8px}h2 small{font-size:14px;color:#c3b292;font-weight:400;margin-left:12px}.bgm{margin:0 0 14px}.bgm[aria-pressed="true"]{background:#584024;border-color:#bd9b61;color:#fff0cf}p{margin:6px 0;color:#bfb8ac}a{color:#ebcb8e}nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}nav a{text-decoration:none}button,select{font:inherit;border:1px solid #645a48;background:#2c2924;color:#f0e7d9;border-radius:6px;padding:7px 12px;cursor:pointer}button:hover,nav a:hover{color:#fff2d5}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #f4cd7c;outline-offset:4px}section{margin:0 0 36px;scroll-margin:16px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.enemies .grid{grid-template-columns:repeat(6,minmax(0,1fr))}figure{margin:0;background:#232329;border:1px solid #3a3740;border-radius:10px;overflow:hidden;min-width:0}figure button{display:block;width:100%;padding:0;border:0;border-radius:0;background:#121319;cursor:zoom-in}figure img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain}.enemies figure img{height:180px;aspect-ratio:auto;padding:14px}.enemies figure:first-child{border-color:#8c7149}figcaption{padding:10px 12px;color:#ddd3c2;font-size:14px}.file{display:block;color:#8e8b94;font:10px/1.5 monospace;overflow-wrap:anywhere;margin-top:4px}dialog{padding:0;border:1px solid #695c48;border-radius:10px;background:#15151a;color:#f5ebd9;max-width:96vw;max-height:96dvh;overflow:auto}dialog::backdrop{background:#000d}dialog img{display:block;max-width:94vw;max-height:80dvh;width:auto;height:auto;object-fit:contain;margin:auto}dialog footer{padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}dialog footer span{flex:1}#player-preview{padding:20px;border:1px solid #65543a;border-radius:12px;background:#242127}.spirit-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:18px 0}.spirit-stage{display:flex;align-items:center;justify-content:center;width:224px;height:176px;border-radius:8px;background:#14171e}.spirit-stage.light{background:#d8be8b}.frames{display:flex;gap:10px;flex-wrap:wrap}.frames figure{text-align:center}.frames canvas{display:block;width:96px;height:96px}.frames figcaption{font-size:12px;padding:4px}.note{font-size:13px;color:#b7a98f}[hidden]{display:none!important}@media(max-width:950px){.enemies .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:650px){header,main{padding:18px 14px}.grid{grid-template-columns:1fr}.enemies .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.enemies figure img{height:140px}h2{font-size:18px}h2 small{display:block;margin:0}.spirit-stage{width:calc(50% - 8px);height:128px}.frames canvas{width:64px;height:64px}#player-preview{padding:14px}}
-#form-dock{position:fixed;right:0;bottom:max(24px,env(safe-area-inset-bottom));z-index:50;display:flex;align-items:stretch;border:1px solid #bd9b61;border-right:0;border-radius:12px 0 0 12px;background:#30291ff5;box-shadow:0 4px 18px #0008;overflow:hidden}#form-dock button{display:grid;place-items:center;border:0;border-radius:0;background:transparent;color:#f0e7d9;padding:0;min-height:48px}#form-dock button:hover{background:#584024}#dock-toggle{width:36px}#form-toggle{width:58px;border-left:1px solid #645a48!important}#form-toggle svg{width:36px;height:36px;stroke-width:2}#form-toggle[aria-pressed="true"]{background:#584024;color:#fff0cf}#form-dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#form-dock[data-collapsed="true"] #form-toggle{display:none}#form-dock[data-collapsed="true"] #dock-chevron{transform:rotate(180deg)}#form-status{color:#ebcb8e}#viewer-form-toggle{flex:0 0 auto}
+*{box-sizing:border-box}html{color-scheme:dark;scroll-behavior:smooth}body{margin:0;background:#19191d;color:#eee8dd;font:15px/1.65 system-ui,sans-serif}header,main{max-width:1560px;margin:auto;padding:28px}header{padding-bottom:8px}h1{font-size:clamp(25px,3vw,34px);letter-spacing:.05em;margin:4px 0 10px}h2{font-size:21px;margin:0 0 8px}h2 small{font-size:14px;color:#c3b292;font-weight:400;margin-left:12px}.bgm{margin:0 0 14px}.bgm[aria-pressed="true"]{background:#584024;border-color:#bd9b61;color:#fff0cf}p{margin:6px 0;color:#bfb8ac}a{color:#ebcb8e}nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}nav a{text-decoration:none}button,select{font:inherit;border:1px solid #645a48;background:#2c2924;color:#f0e7d9;border-radius:6px;padding:7px 12px;cursor:pointer}button:hover,nav a:hover{color:#fff2d5}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #f4cd7c;outline-offset:4px}section{margin:0 0 36px;scroll-margin:16px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.enemies .grid{grid-template-columns:repeat(6,minmax(0,1fr))}figure{margin:0;background:#232329;border:1px solid #3a3740;border-radius:10px;overflow:hidden;min-width:0}figure button{display:block;width:100%;padding:0;border:0;border-radius:0;background:#121319;cursor:zoom-in}figure img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain}.rewards figure[data-image-type="tachie"] img{aspect-ratio:3/4}.enemies figure img{height:180px;aspect-ratio:auto;padding:14px}.enemies figure:first-child{border-color:#8c7149}figcaption{padding:10px 12px;color:#ddd3c2;font-size:14px}.file{display:block;color:#8e8b94;font:10px/1.5 monospace;overflow-wrap:anywhere;margin-top:4px}dialog{padding:0;border:1px solid #695c48;border-radius:10px;background:#15151a;color:#f5ebd9;max-width:96vw;max-height:96dvh;overflow:auto}dialog::backdrop{background:#000d}dialog img{display:block;max-width:94vw;max-height:80dvh;width:auto;height:auto;object-fit:contain;margin:auto}dialog footer{padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}dialog footer span{flex:1}#player-preview{padding:20px;border:1px solid #65543a;border-radius:12px;background:#242127}.spirit-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:18px 0}.spirit-stage{display:flex;align-items:center;justify-content:center;width:224px;height:176px;border-radius:8px;background:#14171e}.spirit-stage.light{background:#d8be8b}.frames{display:flex;gap:10px;flex-wrap:wrap}.frames figure{text-align:center}.frames canvas{display:block;width:96px;height:96px}.frames figcaption{font-size:12px;padding:4px}.note{font-size:13px;color:#b7a98f}[hidden]{display:none!important}@media(max-width:950px){.enemies .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:650px){header,main{padding:18px 14px}.grid{grid-template-columns:1fr}.enemies .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.enemies figure img{height:140px}h2{font-size:18px}h2 small{display:block;margin:0}.spirit-stage{width:calc(50% - 8px);height:128px}.frames canvas{width:64px;height:64px}#player-preview{padding:14px}}
+#review-tools{position:fixed;right:0;bottom:max(24px,env(safe-area-inset-bottom));z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:8px}#type-preset{display:flex;align-items:stretch;border:1px solid #bd9b61;border-right:0;border-radius:12px 0 0 12px;background:#30291ff5;box-shadow:0 4px 18px #0008;overflow:hidden}#type-preset button{display:grid;place-items:center;min-width:64px;min-height:44px;padding:0 14px;border:0;border-radius:0;background:transparent;color:#f0e7d9}#type-preset button+button{border-left:1px solid #645a48}#type-preset button:hover,#type-preset button[aria-pressed="true"]{background:#584024;color:#fff0cf}#form-dock{display:flex;align-items:stretch;border:1px solid #bd9b61;border-right:0;border-radius:12px 0 0 12px;background:#30291ff5;box-shadow:0 4px 18px #0008;overflow:hidden}#form-dock button{display:grid;place-items:center;border:0;border-radius:0;background:transparent;color:#f0e7d9;padding:0;min-height:48px}#form-dock button:hover{background:#584024}#dock-toggle{width:36px}#form-toggle{width:58px;border-left:1px solid #645a48!important}#form-toggle svg{width:36px;height:36px;stroke-width:2}#form-toggle[aria-pressed="true"]{background:#584024;color:#fff0cf}#form-dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#form-dock[data-collapsed="true"] #form-toggle{display:none}#form-dock[data-collapsed="true"] #dock-chevron{transform:rotate(180deg)}#form-status{color:#ebcb8e}#viewer-form-toggle{flex:0 0 auto}
 .rewards figcaption{position:relative}.rewards figure:has(.mask-button) figcaption{padding-right:105px}.rewards figure .mask-button{position:absolute;right:10px;top:8px;width:auto;padding:4px 8px;border:1px solid #8b795b;border-radius:5px;background:#332d25;color:#f0e7d9;font-size:12px;cursor:pointer}.rewards figure .mask-button:hover{background:#574933}#mask-viewer{width:min(96vw,1200px)}#mask-stage{position:relative;background:#111;line-height:0}#mask-stage img{width:100%;height:auto;max-width:none;max-height:none}#mask-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#mask-viewer footer{gap:10px}#mask-viewer footer button[aria-pressed="true"]{background:#584024;border-color:#bd9b61}#mask-note{padding:0 16px 12px;color:#b7a98f;font-size:13px}
 
 #image-type-filter{position:relative}#image-type-filter summary{cursor:pointer;list-style:none;border:1px solid #645a48;background:#2c2924;border-radius:6px;padding:7px 12px;color:#f0e7d9}#image-type-filter summary::-webkit-details-marker{display:none}#image-type-filter summary:focus-visible{outline:2px solid #f4cd7c;outline-offset:4px}#image-type-filter .choices{position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:190px;padding:8px;background:#2c2924;border:1px solid #645a48;border-radius:6px;box-shadow:0 4px 14px #0009}#image-type-filter label{display:flex;gap:9px;align-items:center;padding:7px;cursor:pointer;white-space:nowrap}#image-type-filter input{accent-color:#bd9b61;width:17px;height:17px}#filter-empty{color:#d9c7a8}.viewer-stage{position:relative;min-width:160px}#full{touch-action:pan-y pinch-zoom}.viewer-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:52px;padding:0;background:#15151acc;border-color:#b99b6b;color:#fff4dc;font-size:32px;line-height:1;box-shadow:0 2px 10px #0008}.viewer-nav:hover{background:#493c2ee6}#previous{left:8px}#next{right:8px}#position{flex:0 0 auto;color:#c9b68f;font-variant-numeric:tabular-nums}#caption{min-width:120px}.viewer-help{margin:0;padding:0 16px 12px;font-size:12px;color:#b7a98f}
-</style></head><body class="${kind}">${kind === 'rewards' ? '<div id="form-dock" data-collapsed="false"><button id="dock-toggle" type="button" aria-label="收起形态切换" aria-expanded="true" aria-controls="form-toggle" title="收起"><svg id="dock-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button id="form-toggle" type="button" data-form-toggle aria-pressed="false" aria-controls="levels" aria-label="切换魔物形态" title="切换魔物形态"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3.5 18v-3.2a5.5 5.5 0 0 1 11 0V18M23 5h3c4.5 0 7 2.5 7 7v2m-3-3 3 3 3-3M30 23l-3-2 .7 4a6 6 0 1 0 10.6 0l.7-4-3 2a6 6 0 0 0-6 0ZM17 35h-3c-4.5 0-7-2.5-7-7v-2m-3 3 3-3 3 3"/></svg></button></div>' : ''}<header><p>封林 / 美术审阅</p><h1>${title}</h1><p>${description}</p>${kind === 'rewards' ? '<p id="form-status" role="status">当前：人形</p>' : ''}<p>点击图片放大，用左右按钮、键盘方向键或左右滑动切图；筛选关卡后只切换该关图片。“保存原图”可下载当前图片。</p><nav><a href="rewards.html">奖励图片</a><a href="enemies.html">Boss / 小怪 / 玩家</a><label>关卡 <select id="level-filter"><option value="all">全部 ${LEVELS.length} 关</option>${levels.map(l => `<option value="${l.id}">${l.title}</option>`).join('')}</select></label>${kind === 'rewards' ? '<details id="image-type-filter"><summary>图片类型：全部</summary><div class="choices" role="group" aria-label="显示图片类型"><label><input type="checkbox" value="clear" checked>完成图</label><label><input type="checkbox" value="full" checked>满血完成图</label><label><input type="checkbox" value="boss" checked>Boss 击溃图</label></div></details>' : ''}</nav></header><main>
+</style></head><body class="${kind}">${kind === 'rewards' ? '<div id="review-tools"><div id="type-preset" role="group" aria-label="立绘与关卡图"><button type="button" data-type-preset="tachie" aria-pressed="false" title="只显示立绘">立绘</button><button type="button" data-type-preset="clear,full,boss" aria-pressed="false" title="显示完成图、满血完成图和 Boss 击溃图">关卡图</button></div><div id="form-dock" data-collapsed="false"><button id="dock-toggle" type="button" aria-label="收起形态切换" aria-expanded="true" aria-controls="form-toggle" title="收起"><svg id="dock-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button id="form-toggle" type="button" data-form-toggle aria-pressed="false" aria-controls="levels" aria-label="切换魔物形态" title="切换魔物形态"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3.5 18v-3.2a5.5 5.5 0 0 1 11 0V18M23 5h3c4.5 0 7 2.5 7 7v2m-3-3 3 3 3-3M30 23l-3-2 .7 4a6 6 0 1 0 10.6 0l.7-4-3 2a6 6 0 0 0-6 0ZM17 35h-3c-4.5 0-7-2.5-7-7v-2m-3 3 3-3 3 3"/></svg></button></div></div>' : ''}<header><p>封林 / 美术审阅</p><h1>${title}</h1><p>${description}</p>${kind === 'rewards' ? '<p id="form-status" role="status">当前：人形</p>' : ''}<p>点击图片放大，用左右按钮、键盘方向键或左右滑动切图；筛选关卡后只切换该关图片。“保存原图”可下载当前图片。</p><nav><a href="rewards.html">奖励图片</a><a href="enemies.html">Boss / 小怪 / 玩家</a><label>关卡 <select id="level-filter"><option value="all">全部 ${LEVELS.length} 关</option>${levels.map(l => `<option value="${l.id}">${l.title}</option>`).join('')}</select></label>${kind === 'rewards' ? '<details id="image-type-filter"><summary>图片类型：已选 3 项</summary><div class="choices" role="group" aria-label="显示图片类型"><label><input type="checkbox" value="clear" checked>完成图</label><label><input type="checkbox" value="full" checked>满血完成图</label><label><input type="checkbox" value="boss" checked>Boss 击溃图</label><label><input type="checkbox" value="tachie">立绘</label></div></details>' : ''}</nav></header><main>
 ${kind === 'enemies' ? `<section id="player-preview"><h2>玩家标记 · 金色灵火</h2><p>亮芯固定，短尾轻轻跳动，四帧循环；游戏中随移动方向转动。</p><div class="spirit-row"><div class="spirit-stage"><canvas class="spirit-loop" width="160" height="160" aria-label="灵火循环动画，深色背景"></canvas></div><div class="spirit-stage light"><canvas class="spirit-loop" width="160" height="160" aria-label="灵火循环动画，浅色背景"></canvas></div><button id="animation-toggle" aria-pressed="true">暂停预览</button></div><div class="frames">${[0,1,2,3].map(i => `<figure><canvas data-frame="${i}" width="128" height="128" aria-label="第 ${i + 1} 帧"></canvas><figcaption>第 ${i + 1} 帧</figcaption></figure>`).join('')}</div><p class="note">上方为放大预览，游戏内以小尺寸显示。<a id="spirit-download" download="player-spirit.webp">保存四帧图集</a></p></section>` : ''}
 <div id="levels"></div>${kind === 'rewards' ? '<p id="filter-empty" role="status" hidden>请选择至少一种图片类型。</p>' : ''}</main><dialog id="viewer" aria-label="图片放大预览"><div class="viewer-stage"><img id="full" alt=""><button id="previous" class="viewer-nav" aria-label="上一张">‹</button><button id="next" class="viewer-nav" aria-label="下一张">›</button></div><footer><span id="caption" aria-live="polite"></span><span id="position" aria-label="图片位置"></span><a id="download" download>保存原图</a>${kind === 'rewards' ? '<button id="viewer-form-toggle" data-form-toggle aria-pressed="false">切换魔物</button>' : ''}<button id="close" autofocus>关闭</button></footer><p class="viewer-help">← → 切图 · 左右滑动 · Esc 关闭</p></dialog>${kind === 'rewards' ? '<dialog id="mask-viewer" aria-label="Alpha 遮罩审阅"><div id="mask-stage"><img id="mask-base" alt=""><img id="mask-raw" alt="" hidden><canvas id="mask-overlay" width="1536" height="1024"></canvas></div><footer><span id="mask-caption"></span><button id="mask-show-overlay" aria-pressed="true">叠加查看</button><button id="mask-show-raw" aria-pressed="false">黑白遮罩</button><a id="mask-download" download>保存遮罩</a><button id="mask-close" autofocus>关闭</button></footer><p id="mask-note">红色区域为角色遮罩，可对照原图检查边缘；黑白视图显示实际遮罩文件。</p></dialog>' : ''}<script>
 const levels=${JSON.stringify(levels)},sources=${JSON.stringify(sources)};
@@ -247,7 +268,7 @@ for(const level of levels){
     if(item.type)figure.dataset.imageType=item.type;
     const cap=document.createElement('figcaption'),label=document.createElement('span'),file=document.createElement('span'),size=document.createElement('span');
     img.loading='lazy';img.decoding='async';
-    img.onload=()=>{size.textContent=item.preview?'1536 × 1024':img.naturalWidth+' × '+img.naturalHeight;};
+    img.onload=()=>{size.textContent=item.size||(item.preview?'1536 × 1024':img.naturalWidth+' × '+img.naturalHeight);};
     button.append(img);button.onclick=()=>openImage(level.id,item.file);
     file.className='file';size.className='dimensions';size.style.display='block';size.style.minHeight='1.65em';
     let nearby=false, generation=0;
@@ -269,24 +290,62 @@ for(const level of levels){
   }
   section.append(grid);container.append(section);
 }
+try{
+  const savedTypes=localStorage.getItem('linkblock.review.image-types');
+  if(typeFilter&&savedTypes!==null){
+    const values=new Set(savedTypes.split(',').filter(Boolean));
+    typeFilter.querySelectorAll('input').forEach(input=>{input.checked=values.has(input.value);});
+  }
+  const savedLevel=localStorage.getItem('linkblock.review.level');
+  if(filter&&savedLevel&&[...filter.options].some(option=>option.value===savedLevel))filter.value=savedLevel;
+}catch{}
+applyFilters();
 syncForm();
 const initialPreviews=previewCards.filter(card=>inViewport(card.figure)).flatMap(card=>card.preloadBoth(true));
 previewCards.forEach(card=>card.preloadBoth(false));
 preloadsStarted=true;pumpPreviews();
 Promise.all(initialPreviews).then(()=>{backgroundAllowed=true;pumpPreviews();});
+function persistReview(){
+  try{
+    if(typeFilter)localStorage.setItem('linkblock.review.image-types',[...typeFilter.querySelectorAll('input:checked')].map(input=>input.value).join(','));
+    if(filter)localStorage.setItem('linkblock.review.level',filter.value);
+  }catch{}
+}
+function syncPresets(){
+  const selected=selectedTypes();
+  document.querySelectorAll('[data-type-preset]').forEach(button=>{
+    const preset=button.dataset.typePreset.split(',');
+    const on=!!selected&&preset.length===selected.size&&preset.every(value=>selected.has(value));
+    button.setAttribute('aria-pressed',String(on));
+  });
+}
 function applyFilters(){
   const selected=selectedTypes();
   for(const section of container.children){
     const levelMatches=filter.value==='all'||section.dataset.level===filter.value;
-    section.hidden=!levelMatches||(selected&&selected.size===0);
-    if(selected)section.querySelectorAll('figure[data-image-type]').forEach(figure=>{figure.hidden=!selected.has(figure.dataset.imageType);});
+    const figures=[...section.querySelectorAll('figure[data-image-type]')];
+    let shown=0;
+    for(const figure of figures){
+      const show=!selected||selected.has(figure.dataset.imageType);
+      figure.hidden=!show;
+      if(show)shown++;
+    }
+    section.hidden=!levelMatches||!!(selected&&(selected.size===0||(figures.length>0&&shown===0)));
   }
   if(typeFilter){
-    typeFilter.querySelector('summary').textContent='图片类型：'+(selected.size===3?'全部':selected.size===0?'未选择':'已选 '+selected.size+' 项');
+    const total=typeFilter.querySelectorAll('input').length;
+    typeFilter.querySelector('summary').textContent='图片类型：'+(selected.size===total?'全部':selected.size===0?'未选择':'已选 '+selected.size+' 项');
     document.querySelector('#filter-empty').hidden=selected.size!==0;
   }
+  syncPresets();
+  persistReview();
 }
 filter.onchange=applyFilters;
+document.querySelectorAll('[data-type-preset]').forEach(button=>button.onclick=()=>{
+  const values=new Set(button.dataset.typePreset.split(','));
+  typeFilter.querySelectorAll('input').forEach(input=>{input.checked=values.has(input.value);});
+  applyFilters();
+});
 if(typeFilter){
   typeFilter.addEventListener('change',applyFilters);
   document.addEventListener('click',event=>{if(!typeFilter.contains(event.target))typeFilter.open=false;});
