@@ -81,6 +81,10 @@ describe('badge stat allocation', () => {
     expect(slayReach(4, core)).toBeCloseTo(slayReach(1, core), 8);
     expect(slayReach(STAT_CAP, core)).toBeCloseTo(slayReach(1, core), 8);
     expect(slayLength(0)).toBe(0);
+    expect(SLAY_LENGTH_PER_RANK).toBe(6);
+    expect(slayLength(1)).toBe(6);
+    expect(slayLength(3)).toBe(18);
+    expect(slayLength(STAT_CAP)).toBe(60);
     expect(slayLength(1)).toBe(SLAY_LENGTH_PER_RANK);
     expect(slayLength(4)).toBe(4 * SLAY_LENGTH_PER_RANK);
     expect(slayLength(STAT_CAP)).toBe(STAT_CAP * SLAY_LENGTH_PER_RANK);

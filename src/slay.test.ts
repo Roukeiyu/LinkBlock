@@ -82,7 +82,7 @@ describe('镇杀 line kills', () => {
     const rank1 = drawnLine(1, 60);
     expect(linesLength(rank1.strokeInk().slay)).toBeCloseTo(slayLength(1), 4);
     expect(linesLength(rank1.strokeInk().plain)).toBeCloseTo(60 - slayLength(1), 4);
-    cross(rank1, createEnemy('straight', { x: 20.45, y: 10 }, { x: 0, y: 0 }));
+    cross(rank1, createEnemy('straight', { x: 20.45, y: slayLength(1) / 2 }, { x: 0, y: 0 }));
     expect(rank1.enemies).toHaveLength(0);
     expect(rank1.lives).toBe(3);
     const pastRank1 = createEnemy('straight', { x: 20.45, y: 40 }, { x: 0, y: 0 });
@@ -92,7 +92,7 @@ describe('镇杀 line kills', () => {
 
     const rank4 = drawnLine(4, 100);
     expect(linesLength(rank4.strokeInk().slay)).toBeCloseTo(slayLength(4), 4);
-    cross(rank4, createEnemy('straight', { x: 20.45, y: 40 }, { x: 0, y: 0 }));
+    cross(rank4, createEnemy('straight', { x: 20.45, y: slayLength(4) / 2 }, { x: 0, y: 0 }));
     expect(rank4.enemies).toHaveLength(0);
     expect(rank4.lives).toBe(3);
     const pastRank4 = createEnemy('zigzag', { x: 20.45, y: 90 }, { x: 0, y: 0 });
@@ -102,7 +102,7 @@ describe('镇杀 line kills', () => {
 
     const rank10 = drawnLine(10, 200);
     expect(linesLength(rank10.strokeInk().slay)).toBeCloseTo(slayLength(10), 4);
-    cross(rank10, createEnemy('orbit', { x: 20.45, y: 100 }, { x: 0, y: 0 }));
+    cross(rank10, createEnemy('orbit', { x: 20.45, y: slayLength(10) / 2 }, { x: 0, y: 0 }));
     expect(rank10.enemies).toHaveLength(0);
     expect(rank10.lives).toBe(3);
     const pastRank10 = createEnemy('straight', { x: 20.45, y: 190 }, { x: 0, y: 0 });
@@ -127,11 +127,12 @@ describe('镇杀 line kills', () => {
     expect(game.events.some(event => typeof event === 'object' && event.type === 'slay')).toBe(false);
 
     game.enemies = [];
-    game.move('down', true, 8);
-    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(8, 4);
+    const partial = slayLength(1) / 2;
+    game.move('down', true, partial);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(partial, 4);
     expect(game.strokeInk().plain).toEqual([]);
-    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - 8, 4);
-    cross(game, createEnemy('straight', { x: 20.45, y: 4 }, { x: 0, y: 0 }));
+    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - partial, 4);
+    cross(game, createEnemy('straight', { x: 20.45, y: partial / 2 }, { x: 0, y: 0 }));
     expect(game.enemies).toHaveLength(0);
     expect(game.lives).toBe(3);
   });
@@ -196,21 +197,24 @@ describe('镇杀 line kills', () => {
   });
 
   it('extends the live prefix immediately when the rank goes up mid-stroke', () => {
-    const game = drawnLine(1, 10);
-    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - 10, 4);
+    const partial = slayLength(1) / 2;
+    const game = drawnLine(1, partial);
+    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - partial, 4);
     game.modifiers.slay = 4;
-    expect(game.slayRemaining).toBeCloseTo(slayLength(4) - 10, 4);
-    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(10, 4);
-    game.move('down', true, 20);
-    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(30, 4);
+    expect(game.slayRemaining).toBeCloseTo(slayLength(4) - partial, 4);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(partial, 4);
+    const added = slayLength(4) - partial - 4;
+    game.move('down', true, added);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(partial + added, 4);
     expect(game.strokeInk().plain).toEqual([]);
 
-    const longer = drawnLine(1, 40);
+    const covered = slayLength(4) - 4;
+    const longer = drawnLine(1, covered);
     expect(linesLength(longer.strokeInk().slay)).toBeCloseTo(slayLength(1), 4);
     longer.modifiers.slay = 4;
-    expect(linesLength(longer.strokeInk().slay)).toBeCloseTo(40, 4);
+    expect(linesLength(longer.strokeInk().slay)).toBeCloseTo(covered, 4);
     expect(longer.strokeInk().plain).toEqual([]);
-    cross(longer, createEnemy('straight', { x: 20.45, y: 30 }, { x: 0, y: 0 }));
+    cross(longer, createEnemy('straight', { x: 20.45, y: (slayLength(1) + covered) / 2 }, { x: 0, y: 0 }));
     expect(longer.enemies).toHaveLength(0);
     expect(longer.lives).toBe(3);
   });
@@ -222,8 +226,8 @@ describe('镇杀 line kills', () => {
     expect(game.move('down', true, 16)).toBe(false);
     expect(game.move('right', true, 10)).toBe(false);
     expect(linesLength(game.strokeInk().slay)).toBeCloseTo(slayLength(1), 4);
-    expect(linesLength(game.strokeInk().plain)).toBeCloseTo(8, 4);
-    expect(touches(game.strokeInk().slay, { x: 20, y: 8 })).toBe(true);
+    expect(linesLength(game.strokeInk().plain)).toBeCloseTo(26 - slayLength(1), 4);
+    expect(touches(game.strokeInk().slay, { x: 20, y: slayLength(1) / 2 })).toBe(true);
     expect(touches(game.strokeInk().slay, { x: 28, y: 16 })).toBe(false);
     expect(game.move('up', true, 16)).toBe(true);
     expect(game.trail).toEqual([]);
@@ -242,12 +246,13 @@ describe('镇杀 line kills', () => {
 
     expect(game.move('right', false, 6)).toBe(false);
     expect(game.trail.length).toBeLessThan(2);
-    expect(game.move('down', true, 10)).toBe(false);
-    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(10, 4);
+    const jab = slayLength(1) / 2;
+    expect(game.move('down', true, jab)).toBe(false);
+    expect(linesLength(game.strokeInk().slay)).toBeCloseTo(jab, 4);
     expect(game.strokeInk().plain).toEqual([]);
-    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - 10, 4);
+    expect(game.slayRemaining).toBeCloseTo(slayLength(1) - jab, 4);
     game.enemies = [];
-    cross(game, createEnemy('orbit', { x: game.player.x + 0.45, y: 4 }, { x: 0, y: 0 }));
+    cross(game, createEnemy('orbit', { x: game.player.x + 0.45, y: jab / 2 }, { x: 0, y: 0 }));
     expect(game.enemies).toHaveLength(0);
     expect(game.lives).toBe(3);
   });

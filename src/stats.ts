@@ -36,11 +36,12 @@ export const RANGE_PER_POINT = 0.12;
 export const LINE_HIT_PADDING = 0.12;
 /**
  * Slay-capable length of each pull, in world units, granted by one 镇杀 rank.
- * The playfield is 72×48. 18 is a quarter of the long side: a short cinnabar prefix on every stroke.
- * Four ranks reach 72, one full long side, enough for a typical enclosure. Ten ranks reach 180.
+ * The playfield is 72×48. A typical enclosure is about 30–60 world units.
+ * Rank 1 is 6, a short jab. Rank 3 is 18, only a prefix of that enclosure.
+ * Rank 10 is 60, about one typical enclosure, short of a full long side.
  * Every new stroke gets this full length. Closing, cancelling, or reeling the line does not bank it.
  */
-export const SLAY_LENGTH_PER_RANK = 18;
+export const SLAY_LENGTH_PER_RANK = 6;
 export const STATS_KEY = 'linkblock.fenglin.stats';
 export const PROGRESS_STORAGE_KEYS = ['linkblock.fenglin.levels', 'linkblock.fenglin.codex', STATS_KEY] as const;
 /** Most badge points a full allocation can spend. Saves are not trimmed below this on write. */
