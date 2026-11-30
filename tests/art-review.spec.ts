@@ -70,6 +70,106 @@ for (const width of [1280, 390]) {
   });
 }
 
+for (const width of [1280, 390]) {
+  test(`standing portraits filter, persist, and quick-switch at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/review/rewards.html');
+    const types = page.locator('#image-type-filter');
+    const preset = page.locator('#type-preset');
+    const form = page.locator('#form-toggle');
+    const visibleCards = page.locator('#levels figure:visible');
+    await expect(types.getByLabel('立绘')).not.toBeChecked();
+    await expect(types.locator('summary')).toHaveText('图片类型：已选 3 项');
+    await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#levels figure[data-image-type="tachie"]')).toHaveCount(5);
+    await expect(page.locator('#levels figure[data-image-type="tachie"] .mask-button')).toHaveCount(0);
+    for (const id of LEVELS.map(level => level.id)) {
+      await expect(page.locator(`#levels section[data-level="${id}"] figure[data-image-type="tachie"]`)).toHaveCount(id <= 5 ? 1 : 0);
+    }
+    const presetBox = (await preset.boundingBox())!;
+    const formBox = (await form.boundingBox())!;
+    expect(presetBox.y + presetBox.height).toBeLessThanOrEqual(formBox.y);
+    expect(presetBox.x + presetBox.width).toBeCloseTo(width, 0);
+    expect(formBox.x + formBox.width).toBeCloseTo(width, 0);
+
+    await preset.getByRole('button', { name: '立绘', exact: true }).click();
+    await expect(form).toHaveAttribute('aria-pressed', 'false');
+    await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(types.locator('summary')).toHaveText('图片类型：已选 1 项');
+    await expect(page.locator('#levels section:visible')).toHaveCount(5);
+    await expect(visibleCards).toHaveCount(5);
+    await expect(visibleCards.first()).toHaveAttribute('data-image-type', 'tachie');
+    const first = visibleCards.first().locator('img');
+    await expect(first).toHaveAttribute('src', '../review/previews/1-tachie-human.webp');
+    await expect(first).toHaveAttribute('alt', /立绘 · 人形/);
+    await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 432 && img.naturalHeight === 576)).toBe(true);
+    const ratio = await first.evaluate(img => {
+      const box = img.getBoundingClientRect();
+      return box.width / box.height;
+    });
+    expect(ratio).toBeCloseTo(0.75, 2);
+    await expect(visibleCards.first().locator('.dimensions')).toHaveText('864 × 1152');
+    await visibleCards.first().locator(':scope > button').click();
+    await expect(page.locator('#position')).toHaveText('1 / 5');
+    await expect(page.locator('#full')).toHaveAttribute('src', '../review/tachie/1-human.webp');
+    await expect(page.locator('#caption')).toHaveText(/立绘 · 人形/);
+    await expect.poll(() => page.locator('#full').evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([864, 1152]);
+    await page.locator('#next').click();
+    await expect(page.locator('#full')).toHaveAttribute('src', '../review/tachie/2-human.webp');
+    await page.locator('#close').click();
+
+    await form.click();
+    await expect(form).toHaveAttribute('aria-pressed', 'true');
+    await expect(first).toHaveAttribute('src', '../review/previews/1-tachie-monster.webp');
+    await expect(visibleCards.nth(4).locator('img')).toHaveAttribute('src', '../review/previews/5-tachie-monster.webp');
+    await page.locator('#level-filter').selectOption('3');
+    await expect(visibleCards).toHaveCount(1);
+    await expect(visibleCards.locator('img')).toHaveAttribute('src', '../review/previews/3-tachie-monster.webp');
+    await expect.poll(() => page.evaluate(() => ({
+      types: localStorage.getItem('linkblock.review.image-types'),
+      level: localStorage.getItem('linkblock.review.level'),
+      form: localStorage.getItem('linkblock.review.monster-form'),
+    }))).toEqual({ types: 'tachie', level: '3', form: 'true' });
+    await page.reload();
+    await expect(form).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#level-filter')).toHaveValue('3');
+    await expect(types.locator('input[value="tachie"]')).toBeChecked();
+    await expect(types.locator('input[value="clear"]')).not.toBeChecked();
+    await expect(visibleCards).toHaveCount(1);
+    await expect(visibleCards.locator('img')).toHaveAttribute('src', '../review/previews/3-tachie-monster.webp');
+    await expect(visibleCards.locator('.file')).toHaveText('review/tachie/3-monster.webp');
+
+    await preset.getByRole('button', { name: '关卡图' }).click();
+    await expect(form).toHaveAttribute('aria-pressed', 'true');
+    await expect(types.locator('input[value="tachie"]')).not.toBeChecked();
+    await expect(types.locator('input[value="clear"]')).toBeChecked();
+    await expect(types.locator('input[value="full"]')).toBeChecked();
+    await expect(types.locator('input[value="boss"]')).toBeChecked();
+    await expect(types.locator('summary')).toHaveText('图片类型：已选 3 项');
+    await expect(visibleCards).toHaveCount(3);
+    await expect(page.locator('#levels figure[data-image-type="tachie"]:visible')).toHaveCount(0);
+    await types.locator('summary').click();
+    await types.getByLabel('满血完成图').uncheck();
+    await types.getByLabel('立绘').check();
+    await expect(types.locator('summary')).toHaveText('图片类型：已选 3 项');
+    await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await page.reload();
+    await expect(page.locator('#level-filter')).toHaveValue('3');
+    await expect(types.locator('input[value="full"]')).not.toBeChecked();
+    await expect(types.locator('input[value="tachie"]')).toBeChecked();
+    await expect(types.locator('input[value="clear"]')).toBeChecked();
+    await expect(types.locator('input[value="boss"]')).toBeChecked();
+    await expect(form).toHaveAttribute('aria-pressed', 'true');
+    await types.locator('summary').click();
+    await types.getByLabel('满血完成图').check();
+    await expect(types.locator('summary')).toHaveText('图片类型：全部');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 /** Human plates replaced in place for r9. Level 12 kept the previous file. */
 function reviewed(file: string) {
   const path = file.replace(/^\.\.\//, '');
@@ -135,8 +235,10 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`/review/${pageName}.html`);
+    const tachieCount = pageName === 'rewards' ? 5 : 0;
+    const art = page.locator(pageName === 'rewards' ? '#levels figure:not([data-image-type="tachie"])' : '#levels figure');
     await expect(page.locator('#levels section')).toHaveCount(LEVELS.length);
-    await expect(page.locator('#levels img')).toHaveCount(count);
+    await expect(page.locator('#levels img')).toHaveCount(count + tachieCount);
     // Trigger lazy assets, including the final chapters below the viewport.
     const broken = await page.locator('#levels img').evaluateAll(async images => {
       await Promise.all(images.map(image => {
@@ -148,7 +250,7 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     });
     expect(broken).toEqual([]);
     if (pageName === 'rewards') {
-      const sizes = await page.locator('#levels img').evaluateAll(images => images.map(image => {
+      const sizes = await art.locator('img').evaluateAll(images => images.map(image => {
         const img = image as HTMLImageElement, box = img.getBoundingClientRect();
         return { source: [img.naturalWidth, img.naturalHeight], ratio: box.width / box.height };
       }));
@@ -156,7 +258,7 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
         expect(size.source).toEqual([768, 512]);
         expect(size.ratio).toBeCloseTo(1.5, 2);
       }
-      await expect(page.locator('.dimensions')).toHaveText(Array(count).fill('1536 × 1024'));
+      await expect(art.locator('.dimensions')).toHaveText(Array(count).fill('1536 × 1024'));
     }
     await page.locator('#level-filter').selectOption('10');
     await expect(page.locator('#levels section:visible')).toHaveCount(1);
@@ -195,9 +297,9 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#position')).toHaveText(`1 / ${count}`);
     await page.locator('#close').click();
-    await page.locator('#levels figure > button').nth(perLevel - 1).click();
+    await art.nth(perLevel - 1).locator(':scope > button').click();
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('#full')).toHaveAttribute('src', '../' + await page.locator('#levels .grid .file').nth(perLevel).textContent());
+    await expect(page.locator('#full')).toHaveAttribute('src', '../' + await art.nth(perLevel).locator('.file').textContent());
     await page.locator('#close').click();
     if (pageName === 'enemies') {
       await page.locator('#animation-toggle').click();
@@ -216,7 +318,7 @@ for (const width of [1280, 390]) {
   test(`review switches all rewards and downloads without losing place at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/review/rewards.html');
-    const images = page.locator('#levels .grid img');
+    const images = page.locator('#levels figure:not([data-image-type="tachie"]) img');
     const toggle = page.locator('#form-toggle');
     const previewPaths = (form: string) => LEVELS.flatMap(l => ['restored', 'ninety', 'perfect'].map(kind => `review/previews/${l.id}-${kind}-${form}.webp`));
     const humanPaths = previewPaths('human'), monsterPaths = previewPaths('monster');
@@ -363,9 +465,10 @@ test('loads visible previews first, then retains all forms for later comparisons
     await expect.poll(() => visibleRequested).toBe(true);
     expect(requested.some(path => path.endsWith('/10-perfect-monster.webp'))).toBe(false);
     release();
-    await expect.poll(() => completed.size, { timeout: 30000 }).toBe(LEVELS.length * 6);
+    const previewCount = LEVELS.length * 6 + 10;
+    await expect.poll(() => completed.size, { timeout: 30000 }).toBe(previewCount);
     const before = await page.evaluate(() => (window as any).__previewImagesCreated);
-    expect(before).toBe(LEVELS.length * 6);
+    expect(before).toBe(previewCount);
     await page.locator('#levels section').last().scrollIntoViewIfNeeded();
     await page.locator('#form-toggle').click();
     await expect(page.locator('#levels section').last().locator('img').last())
