@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { LEVELS } from '../src/levels';
 
-const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 16, 17, 18, 19];
+const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
 for (const width of [1280, 390]) {
   test(`phase-two approved artwork and masks use game assets at ${width}px`, async ({ page }) => {
