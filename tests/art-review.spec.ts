@@ -82,10 +82,10 @@ for (const width of [1280, 390]) {
     await expect(types.locator('summary')).toHaveText('图片类型：已选 3 项');
     await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'true');
     await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('#levels figure[data-image-type="tachie"]')).toHaveCount(5);
+    await expect(page.locator('#levels figure[data-image-type="tachie"]')).toHaveCount(10);
     await expect(page.locator('#levels figure[data-image-type="tachie"] .mask-button')).toHaveCount(0);
     for (const id of LEVELS.map(level => level.id)) {
-      await expect(page.locator(`#levels section[data-level="${id}"] figure[data-image-type="tachie"]`)).toHaveCount(id <= 5 ? 1 : 0);
+      await expect(page.locator(`#levels section[data-level="${id}"] figure[data-image-type="tachie"]`)).toHaveCount(id <= 10 ? 1 : 0);
     }
     const presetBox = (await preset.boundingBox())!;
     const formBox = (await form.boundingBox())!;
@@ -93,13 +93,45 @@ for (const width of [1280, 390]) {
     expect(presetBox.x + presetBox.width).toBeCloseTo(width, 0);
     expect(formBox.x + formBox.width).toBeCloseTo(width, 0);
 
+    const portraitAlign = width === 1280 ? await page.evaluate(() => ({
+      scroll: scrollY,
+      rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(id => {
+        const section = document.querySelector(`#levels section[data-level="${id}"]`)!;
+        const next = document.querySelector(`#levels section[data-level="${id + 1}"] h2`)!;
+        return {
+          image: section.querySelector('figure[data-image-type="clear"] img')!.getBoundingClientRect().height,
+          title: section.querySelector('h2')!.getBoundingClientRect().top,
+          nextTitle: id < 10 ? next.getBoundingClientRect().top : null,
+        };
+      }),
+    })) : null;
     await preset.getByRole('button', { name: '立绘', exact: true }).click();
+    if (portraitAlign) {
+      const after = await page.evaluate(() => ({
+        scroll: scrollY,
+        rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(id => {
+          const section = document.querySelector(`#levels section[data-level="${id}"]`)!;
+          const next = document.querySelector(`#levels section[data-level="${id + 1}"] h2`)!;
+          return {
+            image: section.querySelector('figure[data-image-type="tachie"] img')!.getBoundingClientRect().height,
+            title: section.querySelector('h2')!.getBoundingClientRect().top,
+            nextTitle: id < 10 ? next.getBoundingClientRect().top : null,
+          };
+        }),
+      }));
+      expect(after.scroll).toBe(portraitAlign.scroll);
+      for (let index = 0; index < portraitAlign.rows.length; index++) {
+        expect(after.rows[index].image).toBeCloseTo(portraitAlign.rows[index].image, 1);
+        expect(after.rows[index].title).toBeCloseTo(portraitAlign.rows[index].title, 1);
+        if (portraitAlign.rows[index].nextTitle != null) expect(after.rows[index].nextTitle).toBeCloseTo(portraitAlign.rows[index].nextTitle!, 1);
+      }
+    }
     await expect(form).toHaveAttribute('aria-pressed', 'false');
     await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'false');
     await expect(types.locator('summary')).toHaveText('图片类型：已选 1 项');
-    await expect(page.locator('#levels section:visible')).toHaveCount(5);
-    await expect(visibleCards).toHaveCount(5);
+    await expect(page.locator('#levels section:visible')).toHaveCount(10);
+    await expect(visibleCards).toHaveCount(10);
     await expect(visibleCards.first()).toHaveAttribute('data-image-type', 'tachie');
     const first = visibleCards.first().locator('img');
     await expect(first).toHaveAttribute('src', '../review/previews/1-tachie-human.webp');
@@ -109,10 +141,10 @@ for (const width of [1280, 390]) {
       const box = img.getBoundingClientRect();
       return box.width / box.height;
     });
-    expect(ratio).toBeCloseTo(0.75, 2);
+    expect(ratio).toBeCloseTo(1.5, 2);
     await expect(visibleCards.first().locator('.dimensions')).toHaveText('864 × 1152');
     await visibleCards.first().locator(':scope > button').click();
-    await expect(page.locator('#position')).toHaveText('1 / 5');
+    await expect(page.locator('#position')).toHaveText('1 / 10');
     await expect(page.locator('#full')).toHaveAttribute('src', '../review/tachie/1-human.webp');
     await expect(page.locator('#caption')).toHaveText(/立绘 · 人形/);
     await expect.poll(() => page.locator('#full').evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([864, 1152]);
@@ -235,7 +267,7 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`/review/${pageName}.html`);
-    const tachieCount = pageName === 'rewards' ? 5 : 0;
+    const tachieCount = pageName === 'rewards' ? 10 : 0;
     const art = page.locator(pageName === 'rewards' ? '#levels figure:not([data-image-type="tachie"])' : '#levels figure');
     await expect(page.locator('#levels section')).toHaveCount(LEVELS.length);
     await expect(page.locator('#levels img')).toHaveCount(count + tachieCount);
@@ -268,7 +300,7 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     await page.locator('#levels section:visible figure > button').first().click();
     await expect(page.locator('#viewer')).toBeVisible();
     await expect(page.locator('#download')).toHaveAttribute('href', new URL(original!, page.url()).href);
-    const visibleImages = page.locator('#levels section:visible .grid img');
+    const visibleImages = page.locator('#levels section:visible .grid figure:visible img');
     const sourceAt = async (index: number) => '../' + await originals.nth(index).textContent();
     const assertCurrent = async (index: number, total: number, source: string, label: string) => {
       await expect(page.locator('#position')).toHaveText(`${index + 1} / ${total}`);
@@ -465,7 +497,7 @@ test('loads visible previews first, then retains all forms for later comparisons
     await expect.poll(() => visibleRequested).toBe(true);
     expect(requested.some(path => path.endsWith('/10-perfect-monster.webp'))).toBe(false);
     release();
-    const previewCount = LEVELS.length * 6 + 10;
+    const previewCount = LEVELS.length * 6 + 20;
     await expect.poll(() => completed.size, { timeout: 30000 }).toBe(previewCount);
     const before = await page.evaluate(() => (window as any).__previewImagesCreated);
     expect(before).toBe(previewCount);
