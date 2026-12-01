@@ -93,7 +93,39 @@ for (const width of [1280, 390]) {
     expect(presetBox.x + presetBox.width).toBeCloseTo(width, 0);
     expect(formBox.x + formBox.width).toBeCloseTo(width, 0);
 
+    const portraitAlign = width === 1280 ? await page.evaluate(() => ({
+      scroll: scrollY,
+      rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(id => {
+        const section = document.querySelector(`#levels section[data-level="${id}"]`)!;
+        const next = document.querySelector(`#levels section[data-level="${id + 1}"] h2`)!;
+        return {
+          image: section.querySelector('figure[data-image-type="clear"] img')!.getBoundingClientRect().height,
+          title: section.querySelector('h2')!.getBoundingClientRect().top,
+          nextTitle: id < 10 ? next.getBoundingClientRect().top : null,
+        };
+      }),
+    })) : null;
     await preset.getByRole('button', { name: '立绘', exact: true }).click();
+    if (portraitAlign) {
+      const after = await page.evaluate(() => ({
+        scroll: scrollY,
+        rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(id => {
+          const section = document.querySelector(`#levels section[data-level="${id}"]`)!;
+          const next = document.querySelector(`#levels section[data-level="${id + 1}"] h2`)!;
+          return {
+            image: section.querySelector('figure[data-image-type="tachie"] img')!.getBoundingClientRect().height,
+            title: section.querySelector('h2')!.getBoundingClientRect().top,
+            nextTitle: id < 10 ? next.getBoundingClientRect().top : null,
+          };
+        }),
+      }));
+      expect(after.scroll).toBe(portraitAlign.scroll);
+      for (let index = 0; index < portraitAlign.rows.length; index++) {
+        expect(after.rows[index].image).toBeCloseTo(portraitAlign.rows[index].image, 1);
+        expect(after.rows[index].title).toBeCloseTo(portraitAlign.rows[index].title, 1);
+        if (portraitAlign.rows[index].nextTitle != null) expect(after.rows[index].nextTitle).toBeCloseTo(portraitAlign.rows[index].nextTitle!, 1);
+      }
+    }
     await expect(form).toHaveAttribute('aria-pressed', 'false');
     await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'false');
@@ -109,7 +141,7 @@ for (const width of [1280, 390]) {
       const box = img.getBoundingClientRect();
       return box.width / box.height;
     });
-    expect(ratio).toBeCloseTo(0.75, 2);
+    expect(ratio).toBeCloseTo(1.5, 2);
     await expect(visibleCards.first().locator('.dimensions')).toHaveText('864 × 1152');
     await visibleCards.first().locator(':scope > button').click();
     await expect(page.locator('#position')).toHaveText('1 / 10');
