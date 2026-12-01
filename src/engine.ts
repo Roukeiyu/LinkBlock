@@ -83,7 +83,7 @@ export class Game {
   /** One absorbed hit. Not a timer, so 道具持续时间 does not extend it. */
   shielded = false;
   bombRadius = BOMB_RADIUS;
-  /** Badge bonuses. Duration and cooldown apply when an item is taken; speed, range and 镇杀 apply immediately. */
+  /** Badge bonuses fixed when the run starts. Duration and cooldown apply when an item is taken; speed, range and 镇杀 use that same opening allocation. */
   modifiers: RunModifiers = { duration: 1, cooldown: 1, speed: 1, range: 0, slay: 0 };
   /** True after this pickup's rectangle has been committed. The timer may still be running. */
   private shuffleCommitted = false;
