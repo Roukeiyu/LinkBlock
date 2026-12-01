@@ -1,7 +1,81 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { LEVELS } from '../src/levels';
 
 const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const TACHIE_OUTFIT_LEVELS = [1, 2, 3, 4, 5];
+const TACHIE_CARD_COUNT = TACHIE_LEVELS.length + TACHIE_OUTFIT_LEVELS.length * 2;
+const FIRST_SET_TACHIE: Record<string, string> = {
+  '1-human.webp': '8f26c472e0e7b305756a1517f59037a363f2313b9d9776008729cbb5e8b30e00',
+  '1-monster.webp': 'e7e753f1ac416bcfa18b037fd55d26cb9893ae12a06e36ef83b438b8180e353c',
+  '2-human.webp': '77629f4e79c79cd9557bf9455142cff9fdec628f8ac30942de1916d0760952ec',
+  '2-monster.webp': '2c1e2815f554f11ba1f33882ca986fc522ab3037afa33a4a8aa732e737ae89b6',
+  '3-human.webp': '37d9bf76296f57d1e8f49e15cbd15193e785074cd66c67df664da7e8ef03e5b6',
+  '3-monster.webp': 'd502f4b11ab5548143227e2fc068911b33a2a951bd661dee72b789c2bda49f47',
+  '4-human.webp': '866ac6dae76144c6f6d7b4728ca730402f741121d9a988b88f74fb31ab14981e',
+  '4-monster.webp': '004ecc9942b8c32ca3c4ee48dd695efeddc7b2bb37c8cee860fe178ac8e80cd7',
+  '5-human.webp': '67892a01afd1b128b427f416faa3092d2b6ab467640698cb8ec814b0470b0118',
+  '5-monster.webp': '4e1370233aef899939cd3c72dde1d5741c8381021449f2d289ad1100a676c174',
+  '6-human.webp': 'd8f897504dd8e4ecd138ca1246c471cea29f5e376b0c47a616e85b3f9d6d9be4',
+  '6-monster.webp': '30f653de2769f3a48c8164e4e0ed4c0c5fdc181605119a05e899003943630956',
+  '7-human.webp': 'd1f4f1d8dd5073b6306bdc3e729a8bcefd25fb6dea4e5f122b866fa49cbab207',
+  '7-monster.webp': '510f0696e22a38f2d7a0ff29851592e4060db6b4b79013d93f55ba2733fec223',
+  '8-human.webp': '5c716228d1bb1356bd875f58a89c1077066dd8bb3fb8e3a05846d73dac392713',
+  '8-monster.webp': '2b2658aa12a94c338971fe2ca575e225a87c8ce23d19d02ccd995869edf1a252',
+  '9-human.webp': 'b3354e94e777a39ec6fd3252e2aa697403d92f2149165cff85d8b17a255254b0',
+  '9-monster.webp': '5c3ebacb781f47cf96a5af7c69d643c17e2613267ae3ab727c62d860ecf57152',
+  '10-human.webp': '5640eebb5190673803eece36c8bd745bc32bf025385e1182a9f679374781ba22',
+  '10-monster.webp': 'ff264955ea9d5756c65036035836e46b970921325017daa7a6264ffacc304f74',
+  '11-human.webp': '9d9766bdd95ec8124a36e6c885fad1808f320440df9d75848beee19435a77f1e',
+  '11-monster.webp': 'ebff709c2bc46e7ce5fa5dcb1b9c87fa56826c9e6a4c0fcd10f99cfac2b9025e',
+  '12-human.webp': 'a4bf0cd231a52544ac1890cb1ff1e4f0dd1a616c1b287ae50dea7bea267838ab',
+  '12-monster.webp': 'a6a61d4374018ff87343045739ad34266b80dc9c390ad91dddf05fbb905b7d8c',
+  '13-human.webp': 'e4faeff56a84dc6a210f94362ef7f7dfcd477470c80e487623b409abfe5be32a',
+  '13-monster.webp': 'c1824634e169f7d30c5d2724c70dd5900c7315ffddf6be4cabbb344ec7311422',
+  '14-human.webp': 'e6a13bdb31760d1e405830ba8efff5146d12bd0a4bb6a467351c00d5bf7f8b92',
+  '14-monster.webp': 'bdd39a39118eceaed7c1844866b34e55875e272caca65fd6697b57d2e979f659',
+  '15-human.webp': 'd5775188a8118fcf55c7b8c097c10e4da8b42c11de947c5bd1950d14f2adf382',
+  '15-monster.webp': '683b8b854a38b0addcfeb15aaa5fe2c2a8cb7173524f5f9afa456eb91f965c43',
+  '16-human.webp': '1f39dba2b80ac4ce45be4b25857ac1a9d6faa925e52cd0bb1b829e9322e3d486',
+  '16-monster.webp': '079e53f2f8ef0549b07cd55022d83091b5e611fd61f50a6ed220b71a94a71b92',
+  '17-human.webp': 'afb6f802b6072e0be8fbc1c69e761b391b065f6aa4b5ec0615638937cb49f4de',
+  '17-monster.webp': 'e7fed021f4c0437b393db226415fee74018c043c20c4c0715de0990e0c4a77e4',
+  '18-human.webp': '35b4135451f5f8e5a287385aa95176adf39db91eaf70a7ecc51b9e36d073de50',
+  '18-monster.webp': 'e82bc7c597980d874daac7b7a753ee4535d97be8f663df6def9f68304ae34d9e',
+  '19-human.webp': '97853eb3fca6ad29a786788ff47336a0d29529008a5a3ce9ee4c767e11cc9f12',
+  '19-monster.webp': 'eaceaba0b1bb44950fe32ccbea40de1dbf94912a5aeced2d76c0c5be71609b46',
+  '20-human.webp': '5f66ac825836da5e068a89c58ee0f3a22044b7157c27cb177f28da8f36d7164a',
+  '20-monster.webp': '21e05f8237ed9efd284a49d4b4d185d9488dbc1d8f9001f641949dc7cae934de',
+};
+const OUTFIT_TACHIE: Record<string, string> = {
+  '1-human-ninety.webp': '6250b9ec5d16127bb471e08a08755a560ff7a7803bfcf27dc0167d53fbda0bab',
+  '1-human-perfect.webp': 'a72a9c2976e6e450191c2f48a60ba5480e12619891030851175caf132e62ae78',
+  '2-human-ninety.webp': '1936b96245cf00f822d0fb402a106fe398d623b369a7006e8ee8659cbc69c1a5',
+  '2-human-perfect.webp': '2014364a435426cee87da71aa025f204300d7602ce5a18f8c37ed4723cdfeda5',
+  '3-human-ninety.webp': 'c577dfd2437113d21acda2612b73842d74404c7b06838e24151b34ac5b33562c',
+  '3-human-perfect.webp': '8d03fafa96003c6e0b7b89c2813aeff955a3281fa93e5b1f256c67592fc67e0d',
+  '4-human-ninety.webp': 'ef43f4bcb4f3c68946d0497072628ae22135110746a0d42d6425fab8716d10d2',
+  '4-human-perfect.webp': '9ed696ec246cb82e714b3ab63a7925286e44643f28978acba045cd7fce4b8b84',
+  '5-human-ninety.webp': 'a1ceab0b27a6055d61ec630df4d109d838e97b57900519bbef651b2166bd8ad9',
+  '5-human-perfect.webp': 'a0ce17ec6319003f68098013e31fb92e252e034a8fafe36f9a2e2bad1f257b1f',
+};
+
+test('first-set tachie masters stay byte-identical and outfit masters match', () => {
+  const dir = resolve('art/review/tachie');
+  const names = readdirSync(dir).sort();
+  const first = Object.keys(FIRST_SET_TACHIE).sort();
+  const outfits = Object.keys(OUTFIT_TACHIE).sort();
+  expect(names.filter(name => /^\d+-(human|monster)\.webp$/.test(name))).toEqual(first);
+  expect(names.filter(name => /^\d+-human-(ninety|perfect)\.webp$/.test(name))).toEqual(outfits);
+  expect(names).toEqual([...first, ...outfits].sort());
+  const digest = (folder: string, name: string) => createHash('sha256').update(readFileSync(resolve(folder, name))).digest('hex');
+  for (const [name, hash] of Object.entries(FIRST_SET_TACHIE)) expect(digest(dir, name)).toBe(hash);
+  for (const [name, hash] of Object.entries(OUTFIT_TACHIE)) expect(digest(dir, name)).toBe(hash);
+  const published = resolve('public/review/tachie');
+  for (const name of [...first, ...outfits]) expect(digest(published, name)).toBe(digest(dir, name));
+});
 
 for (const width of [1280, 390]) {
   test(`phase-two approved artwork and masks use game assets at ${width}px`, async ({ page }) => {
@@ -84,10 +158,21 @@ for (const width of [1280, 390]) {
     await expect(types.locator('summary')).toHaveText('图片类型：已选 3 项');
     await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'true');
     await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('#levels figure[data-image-type="tachie"]')).toHaveCount(TACHIE_LEVELS.length);
+    await expect(page.locator('header')).toContainText('第 1–5 关人形另有满血通关、击败 Boss 立绘');
+    await expect(page.locator('#levels figure[data-image-type="tachie"]')).toHaveCount(TACHIE_CARD_COUNT);
     await expect(page.locator('#levels figure[data-image-type="tachie"] .mask-button')).toHaveCount(0);
     for (const id of LEVELS.map(level => level.id)) {
-      await expect(page.locator(`#levels section[data-level="${id}"] figure[data-image-type="tachie"]`)).toHaveCount(TACHIE_LEVELS.includes(id) ? 1 : 0);
+      const cards = page.locator(`#levels section[data-level="${id}"] figure[data-image-type="tachie"]`);
+      const outfit = TACHIE_OUTFIT_LEVELS.includes(id);
+      await expect(cards).toHaveCount(outfit ? 3 : TACHIE_LEVELS.includes(id) ? 1 : 0);
+      if (!TACHIE_LEVELS.includes(id)) continue;
+      await expect(cards.first().locator('.file')).toHaveText(`review/tachie/${id}-human.webp`);
+      await expect(cards.first().locator('figcaption > span').first()).toHaveText('立绘 · 人形');
+      if (!outfit) continue;
+      await expect(cards.nth(1).locator('.file')).toHaveText(`review/tachie/${id}-human-ninety.webp`);
+      await expect(cards.nth(1).locator('figcaption > span').first()).toHaveText('立绘 · 满血通关');
+      await expect(cards.nth(2).locator('.file')).toHaveText(`review/tachie/${id}-human-perfect.webp`);
+      await expect(cards.nth(2).locator('figcaption > span').first()).toHaveText('立绘 · 击败 Boss');
     }
     const presetBox = (await preset.boundingBox())!;
     const formBox = (await form.boundingBox())!;
@@ -133,34 +218,54 @@ for (const width of [1280, 390]) {
     await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'false');
     await expect(types.locator('summary')).toHaveText('图片类型：已选 1 项');
     await expect(page.locator('#levels section:visible')).toHaveCount(TACHIE_LEVELS.length);
-    await expect(visibleCards).toHaveCount(TACHIE_LEVELS.length);
+    await expect(visibleCards).toHaveCount(TACHIE_CARD_COUNT);
     await expect(visibleCards.first()).toHaveAttribute('data-image-type', 'tachie');
-    const first = visibleCards.first().locator('img');
-    await expect(first).toHaveAttribute('src', '../review/previews/1-tachie-human.webp');
-    await expect(first).toHaveAttribute('alt', /立绘 · 人形/);
-    await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 432 && img.naturalHeight === 576)).toBe(true);
-    const ratio = await first.evaluate(img => {
-      const box = img.getBoundingClientRect();
-      return box.width / box.height;
-    });
-    expect(ratio).toBeCloseTo(1.5, 2);
-    await expect(visibleCards.first().locator('.dimensions')).toHaveText('864 × 1152');
+    const outfitCards = [
+      { preview: 'review/previews/1-tachie-human.webp', full: 'review/tachie/1-human.webp', alt: /立绘 · 人形$/ },
+      { preview: 'review/previews/1-tachie-human-ninety.webp', full: 'review/tachie/1-human-ninety.webp', alt: /立绘 · 满血通关$/ },
+      { preview: 'review/previews/1-tachie-human-perfect.webp', full: 'review/tachie/1-human-perfect.webp', alt: /立绘 · 击败 Boss$/ },
+    ];
+    for (const [index, card] of outfitCards.entries()) {
+      const img = visibleCards.nth(index).locator('img');
+      await expect(img).toHaveAttribute('src', reviewed(card.preview));
+      await expect(img).toHaveAttribute('alt', card.alt);
+      await expect.poll(() => img.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth === 432 && image.naturalHeight === 576)).toBe(true);
+      const ratio = await img.evaluate(image => {
+        const box = image.getBoundingClientRect();
+        return box.width / box.height;
+      });
+      expect(ratio).toBeCloseTo(1.5, 2);
+      await expect(visibleCards.nth(index).locator('.dimensions')).toHaveText('864 × 1152');
+    }
     await visibleCards.first().locator(':scope > button').click();
-    await expect(page.locator('#position')).toHaveText(`1 / ${TACHIE_LEVELS.length}`);
-    await expect(page.locator('#full')).toHaveAttribute('src', '../review/tachie/1-human.webp');
-    await expect(page.locator('#caption')).toHaveText(/立绘 · 人形/);
-    await expect.poll(() => page.locator('#full').evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([864, 1152]);
+    for (const [index, card] of outfitCards.entries()) {
+      if (index) await page.locator('#next').click();
+      await expect(page.locator('#position')).toHaveText(`${index + 1} / ${TACHIE_CARD_COUNT}`);
+      await expect(page.locator('#full')).toHaveAttribute('src', reviewed(card.full));
+      await expect(page.locator('#caption')).toHaveText(card.alt);
+      await expect.poll(() => page.locator('#full').evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([864, 1152]);
+    }
     await page.locator('#next').click();
     await expect(page.locator('#full')).toHaveAttribute('src', '../review/tachie/2-human.webp');
     await page.locator('#close').click();
 
     await form.click();
     await expect(form).toHaveAttribute('aria-pressed', 'true');
-    await expect(first).toHaveAttribute('src', '../review/previews/1-tachie-monster.webp');
-    await expect(visibleCards.nth(4).locator('img')).toHaveAttribute('src', '../review/previews/5-tachie-monster.webp');
+    await expect(visibleCards.first().locator('img')).toHaveAttribute('src', '../review/previews/1-tachie-monster.webp');
+    await expect(visibleCards.nth(1).locator('img')).toHaveAttribute('src', reviewed('review/previews/1-tachie-human-ninety.webp'));
+    await expect(visibleCards.nth(1).locator('.file')).toHaveText('review/tachie/1-human-ninety.webp');
+    await expect(visibleCards.nth(2).locator('img')).toHaveAttribute('src', reviewed('review/previews/1-tachie-human-perfect.webp'));
+    await expect(visibleCards.nth(2).locator('.file')).toHaveText('review/tachie/1-human-perfect.webp');
+    await expect(visibleCards.nth(12).locator('img')).toHaveAttribute('src', '../review/previews/5-tachie-monster.webp');
+    await visibleCards.nth(1).locator(':scope > button').click();
+    await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/tachie/1-human-ninety.webp'));
+    await expect(page.locator('#caption')).toHaveText(/立绘 · 满血通关$/);
+    await page.locator('#close').click();
     await page.locator('#level-filter').selectOption('3');
-    await expect(visibleCards).toHaveCount(1);
-    await expect(visibleCards.locator('img')).toHaveAttribute('src', '../review/previews/3-tachie-monster.webp');
+    await expect(visibleCards).toHaveCount(3);
+    await expect(visibleCards.nth(0).locator('img')).toHaveAttribute('src', '../review/previews/3-tachie-monster.webp');
+    await expect(visibleCards.nth(1).locator('img')).toHaveAttribute('src', reviewed('review/previews/3-tachie-human-ninety.webp'));
+    await expect(visibleCards.nth(2).locator('img')).toHaveAttribute('src', reviewed('review/previews/3-tachie-human-perfect.webp'));
     await expect.poll(() => page.evaluate(() => ({
       types: localStorage.getItem('linkblock.review.image-types'),
       level: localStorage.getItem('linkblock.review.level'),
@@ -171,9 +276,11 @@ for (const width of [1280, 390]) {
     await expect(page.locator('#level-filter')).toHaveValue('3');
     await expect(types.locator('input[value="tachie"]')).toBeChecked();
     await expect(types.locator('input[value="clear"]')).not.toBeChecked();
-    await expect(visibleCards).toHaveCount(1);
-    await expect(visibleCards.locator('img')).toHaveAttribute('src', '../review/previews/3-tachie-monster.webp');
-    await expect(visibleCards.locator('.file')).toHaveText('review/tachie/3-monster.webp');
+    await expect(visibleCards).toHaveCount(3);
+    await expect(visibleCards.nth(0).locator('img')).toHaveAttribute('src', '../review/previews/3-tachie-monster.webp');
+    await expect(visibleCards.nth(0).locator('.file')).toHaveText('review/tachie/3-monster.webp');
+    await expect(visibleCards.nth(1).locator('.file')).toHaveText('review/tachie/3-human-ninety.webp');
+    await expect(visibleCards.nth(2).locator('.file')).toHaveText('review/tachie/3-human-perfect.webp');
 
     await preset.getByRole('button', { name: '关卡图' }).click();
     await expect(form).toHaveAttribute('aria-pressed', 'true');
@@ -184,6 +291,7 @@ for (const width of [1280, 390]) {
     await expect(types.locator('summary')).toHaveText('图片类型：已选 3 项');
     await expect(visibleCards).toHaveCount(3);
     await expect(page.locator('#levels figure[data-image-type="tachie"]:visible')).toHaveCount(0);
+    expect(await visibleCards.evaluateAll(figures => figures.map(figure => figure.getAttribute('data-image-type')))).toEqual(['clear', 'full', 'boss']);
     await types.locator('summary').click();
     await types.getByLabel('满血完成图').uncheck();
     await types.getByLabel('立绘').check();
@@ -209,7 +317,9 @@ function reviewed(file: string) {
   const path = file.replace(/^\.\.\//, '');
   const bust = /^levels\/(?:11|13|14|15|16|17|18|19|20)\/v2\//.test(path)
     || /^review\/previews\/(?:11|13|14|15|16|17|18|19|20)-[^-]+-human\.webp$/.test(path);
-  const revision = /^(?:levels\/(?:1[1-9]|20)\/alpha-v1|monster\/(?:1[1-9]|20))\/(?:mask\.png|(?:portrait-)?sealed\.webp)$/.test(path) ? '?v=alpha-detail-2' : /^monster\/(?:1[1-9]|20)\//.test(path) || /^review\/previews\/(?:8|10|1[1-9]|20)-[^-]+-monster\.webp$/.test(path) ? '?v=phase2-final' : path === 'levels/13/perfect-v1/perfect.webp' || path === 'review/previews/13-perfect-human.webp'
+  const outfit = /^review\/tachie\/[1-5]-human-(?:ninety|perfect)\.webp$/.test(path)
+    || /^review\/previews\/[1-5]-tachie-human-(?:ninety|perfect)\.webp$/.test(path);
+  const revision = outfit ? '?v=outfit-1' : /^(?:levels\/(?:1[1-9]|20)\/alpha-v1|monster\/(?:1[1-9]|20))\/(?:mask\.png|(?:portrait-)?sealed\.webp)$/.test(path) ? '?v=alpha-detail-2' : /^monster\/(?:1[1-9]|20)\//.test(path) || /^review\/previews\/(?:8|10|1[1-9]|20)-[^-]+-monster\.webp$/.test(path) ? '?v=phase2-final' : path === 'levels/13/perfect-v1/perfect.webp' || path === 'review/previews/13-perfect-human.webp'
     ? '?v=2' : /^review\/previews\/(?:1[1-9]|20)-(?:restored|ninety|perfect)-human\.webp$/.test(path) ? '?v=phase2-v26' : bust ? '?v=r9' : '';
   return `../${path}${revision}`;
 }
@@ -269,7 +379,7 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`/review/${pageName}.html`);
-    const tachieCount = pageName === 'rewards' ? TACHIE_LEVELS.length : 0;
+    const tachieCount = pageName === 'rewards' ? TACHIE_CARD_COUNT : 0;
     const art = page.locator(pageName === 'rewards' ? '#levels figure:not([data-image-type="tachie"])' : '#levels figure');
     await expect(page.locator('#levels section')).toHaveCount(LEVELS.length);
     await expect(page.locator('#levels img')).toHaveCount(count + tachieCount);
@@ -499,7 +609,7 @@ test('loads visible previews first, then retains all forms for later comparisons
     await expect.poll(() => visibleRequested).toBe(true);
     expect(requested.some(path => path.endsWith('/10-perfect-monster.webp'))).toBe(false);
     release();
-    const previewCount = LEVELS.length * 6 + TACHIE_LEVELS.length * 2;
+    const previewCount = LEVELS.length * 6 + TACHIE_LEVELS.length * 2 + TACHIE_OUTFIT_LEVELS.length * 2;
     await expect.poll(() => completed.size, { timeout: 30000 }).toBe(previewCount);
     const before = await page.evaluate(() => (window as any).__previewImagesCreated);
     expect(before).toBe(previewCount);

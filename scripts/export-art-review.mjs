@@ -26,18 +26,25 @@ for (const level of LEVELS) {
 }
 // Standing portraits are review-only. Masters live in art/review/tachie and are
 // copied here at export time; they are not gameplay plates, sprites, or music.
+// Levels 1–5 also have human outfit masters ({id}-human-ninety / -perfect).
+// There is no monster outfit set; those cards stay on the human file.
 const tachieLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const tachieOutfitLevels = [1, 2, 3, 4, 5];
 const tachiePublic = resolve(root, 'public/review/tachie');
 mkdirSync(tachiePublic, { recursive: true });
+async function publishTachie(stem) {
+  const source = resolve(root, 'art/review/tachie', `${stem}.webp`);
+  const meta = await sharp(source).metadata();
+  if (meta.width !== 864 || meta.height !== 1152) throw new Error(`${source} is ${meta.width}×${meta.height}; expected 864×1152`);
+  copyFileSync(source, resolve(tachiePublic, `${stem}.webp`));
+  await sharp(source).resize(432, 576).webp({ quality: 80 })
+    .toFile(resolve(previewFolder, `${stem.replace(/^(\d+)-/, '$1-tachie-')}.webp`));
+}
 for (const id of tachieLevels) {
-  for (const form of ['human', 'monster']) {
-    const source = resolve(root, 'art/review/tachie', `${id}-${form}.webp`);
-    const meta = await sharp(source).metadata();
-    if (meta.width !== 864 || meta.height !== 1152) throw new Error(`${source} is ${meta.width}×${meta.height}; expected 864×1152`);
-    copyFileSync(source, resolve(tachiePublic, `${id}-${form}.webp`));
-    await sharp(source).resize(432, 576).webp({ quality: 80 })
-      .toFile(resolve(previewFolder, `${id}-tachie-${form}.webp`));
-  }
+  for (const form of ['human', 'monster']) await publishTachie(`${id}-${form}`);
+}
+for (const id of tachieOutfitLevels) {
+  for (const outfit of ['ninety', 'perfect']) await publishTachie(`${id}-human-${outfit}`);
 }
 const offlineAt = process.argv.indexOf('--offline');
 if (offlineAt >= 0 && !process.argv[offlineAt + 1]) throw new Error('--offline requires an output folder');
@@ -69,12 +76,17 @@ for (const { folder, offline } of destinations) for (const kind of ['rewards', '
       file: ref(`review/tachie/${level.id}-human.webp`), monster: ref(`review/tachie/${level.id}-monster.webp`),
       preview: ref(`review/previews/${level.id}-tachie-human.webp`), monsterPreview: ref(`review/previews/${level.id}-tachie-monster.webp`),
     });
+    if (kind === 'rewards' && tachieOutfitLevels.includes(level.id)) for (const [outfit, label] of [['ninety', '立绘 · 满血通关'], ['perfect', '立绘 · 击败 Boss']]) items.push({
+      type: 'tachie', label, size: '864 × 1152',
+      file: ref(`review/tachie/${level.id}-human-${outfit}.webp`),
+      preview: ref(`review/previews/${level.id}-tachie-human-${outfit}.webp`),
+    });
     return { id: level.id, title: level.title, theme: level.theme, music: level.music, items };
   });
   if (kind === 'enemies') ref('sprites/player-spirit.webp');
   const title = kind === 'rewards' ? '全关卡奖励图片' : 'Boss、小怪与玩家标记';
   const minions = LEVELS.reduce((sum, level) => sum + level.names.straight.length + 2, 0);
-  const description = kind === 'rewards' ? `${LEVELS.length} 个关卡 · 每关依次为完整成图、满血通关、击败 Boss · 统一 1536 × 1024（3:2）。第 1–20 关另有 864 × 1152 立绘。右下角可在立绘与关卡图之间切换，并一键切换全部图片的人形／魔物形态。游戏设置中也可切换角色形态。` : `${LEVELS.length} 个 Boss · ${minions} 个小怪。保留图片原色，透明素材展示在深色底板上。`;
+  const description = kind === 'rewards' ? `${LEVELS.length} 个关卡 · 每关依次为完整成图、满血通关、击败 Boss · 统一 1536 × 1024（3:2）。第 1–20 关另有 864 × 1152 立绘。第 1–5 关人形另有满血通关、击败 Boss 立绘。右下角可在立绘与关卡图之间切换，并一键切换全部图片的人形／魔物形态。游戏设置中也可切换角色形态。` : `${LEVELS.length} 个 Boss · ${minions} 个小怪。保留图片原色，透明素材展示在深色底板上。`;
   const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>封林 · ${title}</title><style>
 *{box-sizing:border-box}html{color-scheme:dark;scroll-behavior:smooth}body{margin:0;background:#19191d;color:#eee8dd;font:15px/1.65 system-ui,sans-serif}header,main{max-width:1560px;margin:auto;padding:28px}header{padding-bottom:8px}h1{font-size:clamp(25px,3vw,34px);letter-spacing:.05em;margin:4px 0 10px}h2{font-size:21px;margin:0 0 8px}h2 small{font-size:14px;color:#c3b292;font-weight:400;margin-left:12px}.bgm{margin:0 0 14px}.bgm[aria-pressed="true"]{background:#584024;border-color:#bd9b61;color:#fff0cf}p{margin:6px 0;color:#bfb8ac}a{color:#ebcb8e}nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}nav a{text-decoration:none}button,select{font:inherit;border:1px solid #645a48;background:#2c2924;color:#f0e7d9;border-radius:6px;padding:7px 12px;cursor:pointer}button:hover,nav a:hover{color:#fff2d5}button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #f4cd7c;outline-offset:4px}section{margin:0 0 36px;scroll-margin:16px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.enemies .grid{grid-template-columns:repeat(6,minmax(0,1fr))}figure{margin:0;background:#232329;border:1px solid #3a3740;border-radius:10px;overflow:hidden;min-width:0}figure button{display:block;width:100%;padding:0;border:0;border-radius:0;background:#121319;cursor:zoom-in}figure img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain}.enemies figure img{height:180px;aspect-ratio:auto;padding:14px}.enemies figure:first-child{border-color:#8c7149}figcaption{padding:10px 12px;color:#ddd3c2;font-size:14px}.file{display:block;color:#8e8b94;font:10px/1.5 monospace;overflow-wrap:anywhere;margin-top:4px}dialog{padding:0;border:1px solid #695c48;border-radius:10px;background:#15151a;color:#f5ebd9;max-width:96vw;max-height:96dvh;overflow:auto}dialog::backdrop{background:#000d}dialog img{display:block;max-width:94vw;max-height:80dvh;width:auto;height:auto;object-fit:contain;margin:auto}dialog footer{padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}dialog footer span{flex:1}#player-preview{padding:20px;border:1px solid #65543a;border-radius:12px;background:#242127}.spirit-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:18px 0}.spirit-stage{display:flex;align-items:center;justify-content:center;width:224px;height:176px;border-radius:8px;background:#14171e}.spirit-stage.light{background:#d8be8b}.frames{display:flex;gap:10px;flex-wrap:wrap}.frames figure{text-align:center}.frames canvas{display:block;width:96px;height:96px}.frames figcaption{font-size:12px;padding:4px}.note{font-size:13px;color:#b7a98f}[hidden]{display:none!important}@media(max-width:950px){.enemies .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:650px){header,main{padding:18px 14px}.grid{grid-template-columns:1fr}.enemies .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.enemies figure img{height:140px}h2{font-size:18px}h2 small{display:block;margin:0}.spirit-stage{width:calc(50% - 8px);height:128px}.frames canvas{width:64px;height:64px}#player-preview{padding:14px}}
@@ -272,7 +284,7 @@ for(const level of levels){
     button.append(img);button.onclick=()=>openImage(level.id,item.file);
     file.className='file';size.className='dimensions';size.style.display='block';size.style.minHeight='1.65em';
     let nearby=false, generation=0;
-    function preloadBoth(priority){return [preparePreview(item.preview,priority),preparePreview(item.monsterPreview,priority)];}
+    function preloadBoth(priority){const jobs=[preparePreview(item.preview,priority)];if(item.monsterPreview)jobs.push(preparePreview(item.monsterPreview,priority));return jobs;}
     figure.updatePreload=visible=>{nearby=visible;if(visible)preloadBoth(true);};
     if(item.preview){previewCards.push({figure,preloadBoth});if(preloadObserver)preloadObserver.observe(figure);}
     cardUpdates.push(()=>{
