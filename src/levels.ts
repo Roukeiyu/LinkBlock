@@ -17,6 +17,9 @@ export function artworkRevision(file: string): string {
     return '?v=phase2-v26';
   if (/^levels\/(?:11|1[3-9]|20)\/v2\//.test(file) || /^review\/previews\/(?:11|1[3-9]|20)-[^-]+-human\.webp$/.test(file))
     return '?v=r9';
+  if (/^review\/tachie\/[1-5]-human-(?:ninety|perfect)\.webp$/.test(file)
+    || /^review\/previews\/[1-5]-tachie-human-(?:ninety|perfect)\.webp$/.test(file))
+    return '?v=outfit-1';
   return '';
 }
 
