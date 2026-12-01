@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { LEVELS } from '../src/levels';
 
-const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 
 for (const width of [1280, 390]) {
   test(`phase-two approved artwork and masks use game assets at ${width}px`, async ({ page }) => {
@@ -327,7 +327,7 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     await page.locator('#levels figure > button').first().click();
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('#position')).toHaveText(`${count} / ${count}`);
-    await expect(page.locator('#full')).toHaveAttribute('src', reviewed(await page.locator('#levels .grid .file').last().textContent() ?? ''));
+    await expect(page.locator('#full')).toHaveAttribute('src', reviewed(await page.locator('#levels .grid figure:visible .file').last().textContent() ?? ''));
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#position')).toHaveText(`1 / ${count}`);
     await page.locator('#close').click();
@@ -505,13 +505,13 @@ test('loads visible previews first, then retains all forms for later comparisons
     expect(before).toBe(previewCount);
     await page.locator('#levels section').last().scrollIntoViewIfNeeded();
     await page.locator('#form-toggle').click();
-    await expect(page.locator('#levels section').last().locator('img').last())
+    const last = page.locator('#levels section').last().locator('figure:visible img').last();
+    await expect(last)
       .toHaveAttribute('src', reviewed(`review/previews/${LEVELS.length}-perfect-monster.webp`));
     await page.locator('#form-toggle').click();
     await page.locator('#form-toggle').click();
-    await expect(page.locator('#levels section').last().locator('img').last())
+    await expect(last)
       .toHaveAttribute('src', reviewed(`review/previews/${LEVELS.length}-perfect-monster.webp`));
-    const last = page.locator('#levels section').last().locator('img').last();
     await expect.poll(() => last.evaluate((img: HTMLImageElement) =>
       img.complete && img.naturalWidth === 768 && img.naturalHeight === 512)).toBe(true);
     expect(await page.evaluate(() => (window as any).__previewImagesCreated)).toBe(before);
