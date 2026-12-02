@@ -13,8 +13,8 @@ const FIRST_SET_TACHIE: Record<string, string> = {
   '1-monster.webp': 'e7e753f1ac416bcfa18b037fd55d26cb9893ae12a06e36ef83b438b8180e353c',
   '2-human.webp': '77629f4e79c79cd9557bf9455142cff9fdec628f8ac30942de1916d0760952ec',
   '2-monster.webp': '2c1e2815f554f11ba1f33882ca986fc522ab3037afa33a4a8aa732e737ae89b6',
-  '3-human.webp': '37d9bf76296f57d1e8f49e15cbd15193e785074cd66c67df664da7e8ef03e5b6',
-  '3-monster.webp': 'd502f4b11ab5548143227e2fc068911b33a2a951bd661dee72b789c2bda49f47',
+  '3-human.webp': '6c6df0c5dc27ba53bcb8cd8f14dcce4efe0fa8b7a7e8ec36b4381f22d39f3159',
+  '3-monster.webp': 'f90b0c54c7aab2b0b2ed13cc17c012bf737e8d57f9a05d3141036059fede0f76',
   '4-human.webp': '866ac6dae76144c6f6d7b4728ca730402f741121d9a988b88f74fb31ab14981e',
   '4-monster.webp': '004ecc9942b8c32ca3c4ee48dd695efeddc7b2bb37c8cee860fe178ac8e80cd7',
   '5-human.webp': '67892a01afd1b128b427f416faa3092d2b6ab467640698cb8ec814b0470b0118',
@@ -32,21 +32,21 @@ const FIRST_SET_TACHIE: Record<string, string> = {
   '11-human.webp': '9d9766bdd95ec8124a36e6c885fad1808f320440df9d75848beee19435a77f1e',
   '11-monster.webp': 'ebff709c2bc46e7ce5fa5dcb1b9c87fa56826c9e6a4c0fcd10f99cfac2b9025e',
   '12-human.webp': 'a4bf0cd231a52544ac1890cb1ff1e4f0dd1a616c1b287ae50dea7bea267838ab',
-  '12-monster.webp': 'a6a61d4374018ff87343045739ad34266b80dc9c390ad91dddf05fbb905b7d8c',
+  '12-monster.webp': '973dc2ba82655d3f71342bdc432e4e205aef5ad8225100c5b66f858916b7d074',
   '13-human.webp': 'e4faeff56a84dc6a210f94362ef7f7dfcd477470c80e487623b409abfe5be32a',
-  '13-monster.webp': 'c1824634e169f7d30c5d2724c70dd5900c7315ffddf6be4cabbb344ec7311422',
+  '13-monster.webp': '9277dde79ef4ebfd2ca68db57894dcf27c459b289ee2ed5b75ff0f6b3e83880c',
   '14-human.webp': 'e6a13bdb31760d1e405830ba8efff5146d12bd0a4bb6a467351c00d5bf7f8b92',
   '14-monster.webp': 'bdd39a39118eceaed7c1844866b34e55875e272caca65fd6697b57d2e979f659',
   '15-human.webp': 'd5775188a8118fcf55c7b8c097c10e4da8b42c11de947c5bd1950d14f2adf382',
   '15-monster.webp': '683b8b854a38b0addcfeb15aaa5fe2c2a8cb7173524f5f9afa456eb91f965c43',
-  '16-human.webp': '1f39dba2b80ac4ce45be4b25857ac1a9d6faa925e52cd0bb1b829e9322e3d486',
-  '16-monster.webp': '079e53f2f8ef0549b07cd55022d83091b5e611fd61f50a6ed220b71a94a71b92',
+  '16-human.webp': '61f66d5b610bd0362b3ed9d476143e896b61de88dd4230614cc4587808e6b5ae',
+  '16-monster.webp': '0b657e2eed5e8e6189b024cf8943e18582dce8bc741bef8c8276320804e37f2a',
   '17-human.webp': 'afb6f802b6072e0be8fbc1c69e761b391b065f6aa4b5ec0615638937cb49f4de',
-  '17-monster.webp': 'e7fed021f4c0437b393db226415fee74018c043c20c4c0715de0990e0c4a77e4',
+  '17-monster.webp': 'ff22636c5bb6c071463434f4814422c701434f4163da44771db270171a8c23ac',
   '18-human.webp': '35b4135451f5f8e5a287385aa95176adf39db91eaf70a7ecc51b9e36d073de50',
   '18-monster.webp': 'e82bc7c597980d874daac7b7a753ee4535d97be8f663df6def9f68304ae34d9e',
   '19-human.webp': '97853eb3fca6ad29a786788ff47336a0d29529008a5a3ce9ee4c767e11cc9f12',
-  '19-monster.webp': 'eaceaba0b1bb44950fe32ccbea40de1dbf94912a5aeced2d76c0c5be71609b46',
+  '19-monster.webp': '388790fe70d1575c1b95183aa76891a5e37897dc0f946e47c05bd2a3d49720c2',
   '20-human.webp': '5f66ac825836da5e068a89c58ee0f3a22044b7157c27cb177f28da8f36d7164a',
   '20-monster.webp': '21e05f8237ed9efd284a49d4b4d185d9488dbc1d8f9001f641949dc7cae934de',
 };
@@ -93,46 +93,46 @@ const OUTFIT_TACHIE: Record<string, string> = {
   '20-human-perfect.webp': '3de882589f57265115298f4a1ea69eb3c9277507d88b97b86d0ff594df9602da',
 };
 const MONSTER_OUTFIT_TACHIE: Record<string, string> = {
-  '1-monster-ninety.webp': '0b367ab5951aab87ca9623c0f2a3db729013a419a319409d87922b1c25cfd5d0',
-  '1-monster-perfect.webp': '6a2953cb870fc6af064462d26a1d6ad03ef51b39d5e56d2b05f5619912bf01e3',
-  '2-monster-ninety.webp': 'e1b047d85e69abdf900dea0ed0730804a4a9c27723ead97c0dec7e6a3bd6907c',
-  '2-monster-perfect.webp': 'cc003da18bfdafbe4983f5cfe26db79cd77634d7a6f96afd995aa6eb40202436',
+  '1-monster-ninety.webp': 'c56c2a5f33bb16c6724e5c0c27fb75c805460837af4f65abb0b1878749d45b11',
+  '1-monster-perfect.webp': 'b10daaf427af3506e325931b1190ada19d11d5ab4fd1ac007d0e974b4e128031',
+  '2-monster-ninety.webp': '3269097a20ba3d6ae71d2f14e455674cafd84d032f468afcf38773ff3b68236c',
+  '2-monster-perfect.webp': 'f7eaf556161ac61cf0a3ca353002518669206193b660f575b6f880200cba6a7f',
   '3-monster-ninety.webp': '0ad235fa24dab2b880c9c79b35a2fa1d46f2d4fcedfb1ca8587f36d7f2b7a1f8',
-  '3-monster-perfect.webp': '638fb40a3c0f924f2ea5fb64fafa7cc4298179e99890e76e432100de7c0cfaaf',
+  '3-monster-perfect.webp': '21aa5ffffb20b4d213a0ce698b67a3abdf0a41bc8c65015214f0a2daf43d0b91',
   '4-monster-ninety.webp': '8acdb20fe23cc0cc3cf2342d633e0ae21e658e2ae062ed72c3e99722362e0178',
   '4-monster-perfect.webp': 'a34534b5a4d756fbba28586f30e23a920419071f86ad5e671fabf23b29bb24cb',
   '5-monster-ninety.webp': 'ad1504c8f91367cf45403241e3c128a38832d1ca99cac17c721fc70ee8f27ad7',
-  '5-monster-perfect.webp': '5eb868f1aefe2a794ab9f868aa73e9294ba06b4c87bc16aa94a81d5ec18d6e4c',
+  '5-monster-perfect.webp': '9244cd50fc372f693051cd1eebd56edb3cbf11d40bda3383596edca05c557513',
   '6-monster-ninety.webp': 'e6bbe78aee092dd728d7fa4605ac1cdedcdc200493b4227a5f024c0f27d312b0',
   '6-monster-perfect.webp': '50b679abc7b7d49de53e5d9b0e2911edd9e82e235ed40934444fffec1959ec2a',
-  '7-monster-ninety.webp': '871ba3c994cc1b94b69c4df3b267856b63b622d219a9bd7d29d8c966d2948e4b',
-  '7-monster-perfect.webp': '77fad201c5b46ed73439e6754f3edf6e58d537b72dff4e77762beeb881f326e0',
+  '7-monster-ninety.webp': '27ec1a5a4264ffc5aa39dba3a8fc309e0310d1b50f6f1f3c68cf0f8a231afb44',
+  '7-monster-perfect.webp': 'd15aa6a602ad431f4823ac1b4919fe5053cf0d1c9064a30f6307801be81765aa',
   '8-monster-ninety.webp': '5d9543ec3efd0f3ae644e7f1d998b6da9729aa1b4d60499847175bbed1c935cd',
   '8-monster-perfect.webp': '82873046b99e7bd2b1fc2952a41042d309b9bd52a4f55838a596638705d4defb',
-  '9-monster-ninety.webp': 'df7cac3574898c2019b050f38b7bdf5c22da8c464c2885c1cf5ef64e706ed407',
+  '9-monster-ninety.webp': '673767d786d99f8dd6e1c9379a05d4dc96b778f13e926459c2e5ba6a247395bc',
   '9-monster-perfect.webp': '894f26c3db87b0a55d8269cda7f31f69d6d66a5e13e1e5e7f32f013ee7cc7171',
   '10-monster-ninety.webp': 'f9226c5a448281f560ad4c7636633e5445a8be69f56b328e0da4fa2016797460',
   '10-monster-perfect.webp': 'fa8a27626999456e2133994e8f83f1c935cee43467d6e2f5225baeb0d3f25e4c',
-  '11-monster-ninety.webp': 'f79ed70dd79d274a517650bedf9b5a99f0bcbdc84b7ff3c46512b8fbb342166f',
-  '11-monster-perfect.webp': '6cd7d4cb20306540215f7780b751e41c1e8074cd2a8b6a8c92be04d3d7d94e83',
-  '12-monster-ninety.webp': 'f2f4dc3890db2c8451d59950eccac1a70777e011aee3508e4b86b02b6a6d6f8c',
-  '12-monster-perfect.webp': '9bc8ee04a4c33b15d56940266de7bc65290a59c39f001fff54faf2aac8f04d5a',
-  '13-monster-ninety.webp': '24872485d79570808db88622e9286a4e859bac99e20929990ecf6ec124df541f',
+  '11-monster-ninety.webp': '72c057726ef5c0a11a062a6c70b8391c05437f5c98cd883dc4d4d646c7674ca1',
+  '11-monster-perfect.webp': '770a886541c3d7dcd5abc39a7e19cc26e8040bd205c45e0c7f90bc3123cefb2e',
+  '12-monster-ninety.webp': 'cad303fbe663d7ed49c6be70c0121d4bae28b4992db0cb802c3fa73dfb81f858',
+  '12-monster-perfect.webp': '5611bbde571d1ea377ddbe97ae1ab07e9a8725decb8dfd0d5384a582234c508e',
+  '13-monster-ninety.webp': 'd5325beb63674be247d147cc8a34216d418309d1fd64fb37714197a2ef8e52ae',
   '13-monster-perfect.webp': '539595ed5a6c4dea0c24fb17feecdab2060e34a44b405011893b26ec40722388',
   '14-monster-ninety.webp': 'c494154a787c01fda90900da1120a903c1b03fa14005a5cabf191ed9603fd184',
-  '14-monster-perfect.webp': 'cb83ca3c982dad39c0ad5b34d49200e7952c23b22eb58c3608a1077c5d2698da',
-  '15-monster-ninety.webp': '191e567b2b974c5090a9469f997b658ef6eab5d264283d83fd15f5010f563884',
-  '15-monster-perfect.webp': '3047e91fca33718eb638e920d4cb2a56cd910ea9e3ee7b5deb8970744e3e58de',
+  '14-monster-perfect.webp': '8876d144fa092913fd917f83b8db71dfdc11d59fd35ffb727b3f66c07dcf6536',
+  '15-monster-ninety.webp': '82f63b69f5a287600c557ebe89fef2b54b8f46299c34bf1d7654946fe3448ed6',
+  '15-monster-perfect.webp': '2516a781091da39d2d78ecd336915d72f7f133e94f51b8f72b17ee775c5fc6a1',
   '16-monster-ninety.webp': '1d627fdc97aa462d55225b5c461cf7ae1d5abc28fcb3e91d77d6853a25b29b32',
   '16-monster-perfect.webp': '594d759100e1b039d67e042697a7e74b1e92ed4855972032b44e0e53415405f7',
-  '17-monster-ninety.webp': '6fdece55d7d64b07ba57484eb3ac20af1b2f0b6c9a9b590e14dfc40ce73954c9',
-  '17-monster-perfect.webp': '0924105b61b7df60f73d19be829f3e593e13c7f116a9a3b53083ef4dc637114f',
+  '17-monster-ninety.webp': '5e2b1e45c1cc3304f24218a9efd5d38a57f8499a7dd4964761e37af421019a7d',
+  '17-monster-perfect.webp': '8eef0d354396df474c5abeb3a34f7a1ccf55f43cba12e6c71c8c960e95a87a50',
   '18-monster-ninety.webp': '6d75272b64a59ca98dd6f6841617137d7c6e8a4e91e9d799546d7046984d43e5',
   '18-monster-perfect.webp': 'cf5093c42bfedd4c4cf53742c8b710adcb8e215a389ec74a9fddf26eed74adbb',
-  '19-monster-ninety.webp': '3d0bd0200c5699e0f3453ce26ca72f119719face9cf7c75a861e5471aa24efa8',
-  '19-monster-perfect.webp': '652ba8a7cd37f7fbd4a1d3e3dbcd87b86177bd861a6e25ea7ed33f76b1a9e6b6',
-  '20-monster-ninety.webp': '0a3bdc84175dd4a4c8b32209b186de3147d5bf77923b4eb1fbebddd406c06733',
-  '20-monster-perfect.webp': 'cfdd42f1d766922095c76fad9edb016a1465432c214443d036be94099640d031',
+  '19-monster-ninety.webp': 'f9de7b446f94026d948fd6f0fd8e51e54430640b509ee1810c0273399e6d5b89',
+  '19-monster-perfect.webp': '3d7800800822ec7b2f3fa62d364064a64e195df3e2599a65f3f85220795612c7',
+  '20-monster-ninety.webp': 'fb29b467772fead7040a4fa8eed6b2fbca6598d1e1c520e0284a8d438f7d3d59',
+  '20-monster-perfect.webp': '51bd24bc50b024f6854f653450dac3d75a031f0a7f53dfee36a4b544f1a36d42',
 };
 
 test('first-set tachie masters stay byte-identical and outfit masters match', () => {
@@ -349,7 +349,7 @@ for (const width of [1280, 390]) {
     await page.locator('#close').click();
     await page.locator('#level-filter').selectOption('3');
     await expect(visibleCards).toHaveCount(3);
-    await expect(visibleCards.nth(0).locator('img')).toHaveAttribute('src', '../review/previews/3-tachie-monster.webp');
+    await expect(visibleCards.nth(0).locator('img')).toHaveAttribute('src', reviewed('review/previews/3-tachie-monster.webp'));
     await expect(visibleCards.nth(1).locator('img')).toHaveAttribute('src', reviewed('review/previews/3-tachie-monster-ninety.webp'));
     await expect(visibleCards.nth(2).locator('img')).toHaveAttribute('src', reviewed('review/previews/3-tachie-monster-perfect.webp'));
     await expect.poll(() => page.evaluate(() => ({
@@ -363,7 +363,7 @@ for (const width of [1280, 390]) {
     await expect(types.locator('input[value="tachie"]')).toBeChecked();
     await expect(types.locator('input[value="clear"]')).not.toBeChecked();
     await expect(visibleCards).toHaveCount(3);
-    await expect(visibleCards.nth(0).locator('img')).toHaveAttribute('src', '../review/previews/3-tachie-monster.webp');
+    await expect(visibleCards.nth(0).locator('img')).toHaveAttribute('src', reviewed('review/previews/3-tachie-monster.webp'));
     await expect(visibleCards.nth(0).locator('.file')).toHaveText('review/tachie/3-monster.webp');
     await expect(visibleCards.nth(1).locator('.file')).toHaveText('review/tachie/3-monster-ninety.webp');
     await expect(visibleCards.nth(2).locator('.file')).toHaveText('review/tachie/3-monster-perfect.webp');
@@ -470,9 +470,32 @@ test('review layout fills wide screens and grows tachie with the plate column', 
   }
 });
 
+/** Standing portraits replaced in fix round 1. Must match artworkRevision(). */
+const FIX_R1_TACHIE = new Set([
+  '1-monster-ninety', '1-monster-perfect',
+  '2-monster-ninety', '2-monster-perfect',
+  '3-human', '3-monster', '3-monster-perfect',
+  '5-monster-perfect',
+  '7-monster-ninety', '7-monster-perfect',
+  '9-monster-ninety',
+  '11-monster-ninety', '11-monster-perfect',
+  '12-monster', '12-monster-ninety', '12-monster-perfect',
+  '13-monster', '13-monster-ninety',
+  '14-monster-perfect',
+  '15-monster-ninety', '15-monster-perfect',
+  '16-human', '16-monster',
+  '17-monster', '17-monster-ninety', '17-monster-perfect',
+  '19-monster', '19-monster-ninety', '19-monster-perfect',
+  '20-monster-ninety', '20-monster-perfect',
+]);
+
 /** Human plates replaced in place for r9. Level 12 kept the previous file. */
 function reviewed(file: string) {
   const path = file.replace(/^\.\.\//, '');
+  const master = /^review\/tachie\/(.+)\.webp$/.exec(path);
+  const preview = /^review\/previews\/(\d+)-tachie-(.+)\.webp$/.exec(path);
+  const fixStem = master?.[1] ?? (preview ? `${preview[1]}-${preview[2]}` : undefined);
+  if (fixStem && FIX_R1_TACHIE.has(fixStem)) return `../${path}?v=fix-r1`;
   const bust = /^levels\/(?:11|13|14|15|16|17|18|19|20)\/v2\//.test(path)
     || /^review\/previews\/(?:11|13|14|15|16|17|18|19|20)-[^-]+-human\.webp$/.test(path);
   const outfit = /^review\/tachie\/[1-5]-human-(?:ninety|perfect)\.webp$/.test(path)
