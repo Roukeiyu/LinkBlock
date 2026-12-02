@@ -23,6 +23,9 @@ export function artworkRevision(file: string): string {
   if (/^review\/tachie\/(?:[6-9]|1[0-5])-human-(?:ninety|perfect)\.webp$/.test(file)
     || /^review\/previews\/(?:[6-9]|1[0-5])-tachie-human-(?:ninety|perfect)\.webp$/.test(file))
     return '?v=outfit-2';
+  if (/^review\/tachie\/(?:1[6-9]|20)-human-(?:ninety|perfect)\.webp$/.test(file)
+    || /^review\/previews\/(?:1[6-9]|20)-tachie-human-(?:ninety|perfect)\.webp$/.test(file))
+    return '?v=outfit-3';
   return '';
 }
 

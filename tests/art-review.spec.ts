@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { LEVELS } from '../src/levels';
 
 const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-const TACHIE_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const TACHIE_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const TACHIE_CARD_COUNT = TACHIE_LEVELS.length + TACHIE_OUTFIT_LEVELS.length * 2;
 const FIRST_SET_TACHIE: Record<string, string> = {
   '1-human.webp': '8f26c472e0e7b305756a1517f59037a363f2313b9d9776008729cbb5e8b30e00',
@@ -80,6 +80,16 @@ const OUTFIT_TACHIE: Record<string, string> = {
   '14-human-perfect.webp': 'cc852eaaedccc4c47ce6c0c37444d2629c7b900c1a08fb01eb96abbaea6af75e',
   '15-human-ninety.webp': 'e5a46d092d3888f489efa9cc99d72777139fc2ee9352d2fa97565a0a566d048f',
   '15-human-perfect.webp': '5059d38681ee46d3763cc1c19976e9b21f4370636caf96ac0603180cbc44c86f',
+  '16-human-ninety.webp': '85ede9146806eed4e9781b1317fefbd65fc8f8cff43e05149e6969a8fd1c601b',
+  '16-human-perfect.webp': '699a5f36e9df1e5636a2bc005491c2b79d5a9daa046b6f3e097965642b1bc1f0',
+  '17-human-ninety.webp': 'e4cb6935a5abd93252b73906d90f23cdf110ee9f6a1ee36a49dff1c688f239ee',
+  '17-human-perfect.webp': '2cb90ea57dc96cd9b2b22f69f8468262142cb08206be60e49e639a61ec094eb9',
+  '18-human-ninety.webp': 'da3f1bed688a970fbabf6c544165c38bc8960f29c6f397de79fe756ea4f7f605',
+  '18-human-perfect.webp': 'de6adeae9f01159387db8ff56fe24869aa8b43ff5fdec1b435d6d33249c9250d',
+  '19-human-ninety.webp': '79aa2ab43f90e61fea5053598dfbfd8ea1272337a6838ae4355c7a496cee12e5',
+  '19-human-perfect.webp': '54b758c7e1c8c9b6160eb673e0bc2ea9d06b8daa064ef685e0af9a371abdcccf',
+  '20-human-ninety.webp': 'e4e1fcbab9206c3ab85041ae5b00a90b455dc1a1ade9a7c3b876ae29cf95b680',
+  '20-human-perfect.webp': '3de882589f57265115298f4a1ea69eb3c9277507d88b97b86d0ff594df9602da',
 };
 
 test('first-set tachie masters stay byte-identical and outfit masters match', () => {
@@ -178,7 +188,7 @@ for (const width of [1280, 390]) {
     await expect(types.locator('summary')).toHaveText('图片类型：已选 3 项');
     await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'true');
     await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('header')).toContainText('第 1–15 关人形另有满血通关、击败 Boss 立绘');
+    await expect(page.locator('header')).toContainText('第 1–20 关人形另有满血通关、击败 Boss 立绘');
     await expect(page.locator('#levels figure[data-image-type="tachie"]')).toHaveCount(TACHIE_CARD_COUNT);
     await expect(page.locator('#levels figure[data-image-type="tachie"] .mask-button')).toHaveCount(0);
     for (const id of LEVELS.map(level => level.id)) {
@@ -277,6 +287,9 @@ for (const width of [1280, 390]) {
     await expect(visibleCards.nth(16).locator('img')).toHaveAttribute('src', reviewed('review/previews/6-tachie-human-ninety.webp'));
     await expect(visibleCards.nth(16).locator('.file')).toHaveText('review/tachie/6-human-ninety.webp');
     await expect(visibleCards.nth(17).locator('.file')).toHaveText('review/tachie/6-human-perfect.webp');
+    await expect(visibleCards.nth(46).locator('img')).toHaveAttribute('src', reviewed('review/previews/16-tachie-human-ninety.webp'));
+    await expect(visibleCards.nth(46).locator('.file')).toHaveText('review/tachie/16-human-ninety.webp');
+    await expect(visibleCards.nth(47).locator('.file')).toHaveText('review/tachie/16-human-perfect.webp');
     await visibleCards.nth(1).locator(':scope > button').click();
     await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/tachie/1-human-ninety.webp'));
     await expect(page.locator('#caption')).toHaveText(/立绘 · 满血通关$/);
@@ -413,7 +426,9 @@ function reviewed(file: string) {
     || /^review\/previews\/[1-5]-tachie-human-(?:ninety|perfect)\.webp$/.test(path);
   const outfitNext = /^review\/tachie\/(?:[6-9]|1[0-5])-human-(?:ninety|perfect)\.webp$/.test(path)
     || /^review\/previews\/(?:[6-9]|1[0-5])-tachie-human-(?:ninety|perfect)\.webp$/.test(path);
-  const revision = outfit ? '?v=outfit-1' : outfitNext ? '?v=outfit-2' : /^(?:levels\/(?:1[1-9]|20)\/alpha-v1|monster\/(?:1[1-9]|20))\/(?:mask\.png|(?:portrait-)?sealed\.webp)$/.test(path) ? '?v=alpha-detail-2' : /^monster\/(?:1[1-9]|20)\//.test(path) || /^review\/previews\/(?:8|10|1[1-9]|20)-[^-]+-monster\.webp$/.test(path) ? '?v=phase2-final' : path === 'levels/13/perfect-v1/perfect.webp' || path === 'review/previews/13-perfect-human.webp'
+  const outfitLast = /^review\/tachie\/(?:1[6-9]|20)-human-(?:ninety|perfect)\.webp$/.test(path)
+    || /^review\/previews\/(?:1[6-9]|20)-tachie-human-(?:ninety|perfect)\.webp$/.test(path);
+  const revision = outfit ? '?v=outfit-1' : outfitNext ? '?v=outfit-2' : outfitLast ? '?v=outfit-3' : /^(?:levels\/(?:1[1-9]|20)\/alpha-v1|monster\/(?:1[1-9]|20))\/(?:mask\.png|(?:portrait-)?sealed\.webp)$/.test(path) ? '?v=alpha-detail-2' : /^monster\/(?:1[1-9]|20)\//.test(path) || /^review\/previews\/(?:8|10|1[1-9]|20)-[^-]+-monster\.webp$/.test(path) ? '?v=phase2-final' : path === 'levels/13/perfect-v1/perfect.webp' || path === 'review/previews/13-perfect-human.webp'
     ? '?v=2' : /^review\/previews\/(?:1[1-9]|20)-(?:restored|ninety|perfect)-human\.webp$/.test(path) ? '?v=phase2-v26' : bust ? '?v=r9' : '';
   return `../${path}${revision}`;
 }
