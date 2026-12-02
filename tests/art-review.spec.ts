@@ -180,38 +180,28 @@ for (const width of [1280, 390]) {
     expect(presetBox.x + presetBox.width).toBeCloseTo(width, 0);
     expect(formBox.x + formBox.width).toBeCloseTo(width, 0);
 
-    const portraitAlign = width === 1280 ? await page.evaluate(() => ({
-      scroll: scrollY,
-      rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(id => {
-        const section = document.querySelector(`#levels section[data-level="${id}"]`)!;
-        const next = document.querySelector(`#levels section[data-level="${id + 1}"] h2`)!;
-        return {
-          image: section.querySelector('figure[data-image-type="clear"] img')!.getBoundingClientRect().height,
-          title: section.querySelector('h2')!.getBoundingClientRect().top,
-          nextTitle: id < 10 ? next.getBoundingClientRect().top : null,
-        };
-      }),
-    })) : null;
+    const plateBox = width === 1280 ? await page.locator('#levels figure[data-image-type="clear"] img').first().evaluate(img => {
+      const box = img.getBoundingClientRect();
+      const grid = img.closest('.grid')!;
+      return {
+        width: box.width,
+        height: box.height,
+        columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+      };
+    }) : null;
     await preset.getByRole('button', { name: '立绘', exact: true }).click();
-    if (portraitAlign) {
-      const after = await page.evaluate(() => ({
-        scroll: scrollY,
-        rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(id => {
-          const section = document.querySelector(`#levels section[data-level="${id}"]`)!;
-          const next = document.querySelector(`#levels section[data-level="${id + 1}"] h2`)!;
-          return {
-            image: section.querySelector('figure[data-image-type="tachie"] img')!.getBoundingClientRect().height,
-            title: section.querySelector('h2')!.getBoundingClientRect().top,
-            nextTitle: id < 10 ? next.getBoundingClientRect().top : null,
-          };
-        }),
-      }));
-      expect(after.scroll).toBe(portraitAlign.scroll);
-      for (let index = 0; index < portraitAlign.rows.length; index++) {
-        expect(after.rows[index].image).toBeCloseTo(portraitAlign.rows[index].image, 1);
-        expect(after.rows[index].title).toBeCloseTo(portraitAlign.rows[index].title, 1);
-        if (portraitAlign.rows[index].nextTitle != null) expect(after.rows[index].nextTitle).toBeCloseTo(portraitAlign.rows[index].nextTitle!, 1);
-      }
+    if (plateBox) {
+      // A column-width 3:4 portrait is taller than a 3:2 plate, so later headings move.
+      const tachieBox = await page.locator('#levels figure[data-image-type="tachie"] img').first().evaluate(img => {
+        const box = img.getBoundingClientRect();
+        return { width: box.width, height: box.height, aspect: getComputedStyle(img).aspectRatio };
+      });
+      expect(plateBox.columns).toBe(3);
+      expect(plateBox.width / plateBox.height).toBeCloseTo(1.5, 2);
+      expect(tachieBox.aspect).toBe('3 / 4');
+      expect(tachieBox.width / tachieBox.height).toBeCloseTo(0.75, 2);
+      expect(tachieBox.width).toBeCloseTo(plateBox.width, 0);
+      expect(tachieBox.height).toBeGreaterThan(plateBox.height * 1.8);
     }
     await expect(form).toHaveAttribute('aria-pressed', 'false');
     await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -234,7 +224,7 @@ for (const width of [1280, 390]) {
         const box = image.getBoundingClientRect();
         return box.width / box.height;
       });
-      expect(ratio).toBeCloseTo(1.5, 2);
+      expect(ratio).toBeCloseTo(0.75, 2);
       await expect(visibleCards.nth(index).locator('.dimensions')).toHaveText('864 × 1152');
     }
     await visibleCards.first().locator(':scope > button').click();
@@ -244,6 +234,11 @@ for (const width of [1280, 390]) {
       await expect(page.locator('#full')).toHaveAttribute('src', reviewed(card.full));
       await expect(page.locator('#caption')).toHaveText(card.alt);
       await expect.poll(() => page.locator('#full').evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([864, 1152]);
+      const fullRatio = await page.locator('#full').evaluate(img => {
+        const box = img.getBoundingClientRect();
+        return box.width / box.height;
+      });
+      expect(fullRatio).toBeCloseTo(0.75, 2);
     }
     await page.locator('#next').click();
     await expect(page.locator('#full')).toHaveAttribute('src', '../review/tachie/2-human.webp');
@@ -311,6 +306,78 @@ for (const width of [1280, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+test('review layout fills wide screens and grows tachie with the plate column', async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem('linkblock.review.image-types'));
+  const columnCount = () => page.locator('#levels .grid').first().evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+  const placement = () => page.evaluate(() => {
+    const main = document.querySelector('main')!.getBoundingClientRect();
+    const [first, second] = [...document.querySelectorAll('#levels section')].slice(0, 2).map(section => section.getBoundingClientRect());
+    const plate = document.querySelector('#levels figure[data-image-type="clear"], #levels figure')!.getBoundingClientRect();
+    return {
+      main: main.width,
+      maxWidth: getComputedStyle(document.querySelector('main')!).maxWidth,
+      contentRight: main.right - 28,
+      sideBySide: Math.abs(first.top - second.top) < 2 && second.left > first.right - 1,
+      filledTo: Math.max(first.right, second.right),
+      plate: plate.width,
+      scroll: document.documentElement.scrollWidth,
+    };
+  });
+  for (const [width, rewardColumns, enemyColumns, sideBySide] of [[1280, 3, 6, false], [1920, 3, 6, false], [2560, 3, 6, true], [3840, 3, 6, true]] as const) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto('/review/rewards.html');
+    await expect.poll(columnCount).toBe(rewardColumns);
+    const layout = await placement();
+    expect(layout.maxWidth).toBe('3840px');
+    expect(layout.main).toBeCloseTo(width, 0);
+    expect(layout.sideBySide).toBe(sideBySide);
+    expect(layout.filledTo).toBeGreaterThan(width - 40);
+    expect(layout.scroll).toBeLessThanOrEqual(width);
+    const plateRatio = await page.locator('#levels figure[data-image-type="clear"] img').first().evaluate(img => {
+      const box = img.getBoundingClientRect();
+      return box.width / box.height;
+    });
+    expect(plateRatio).toBeCloseTo(1.5, 2);
+    const nextHeading = sideBySide ? '3' : '2';
+    const beforeHeading = await page.locator(`#levels section[data-level="${nextHeading}"] h2`).evaluate(el => el.getBoundingClientRect().top);
+    await page.locator('#type-preset').getByRole('button', { name: '立绘', exact: true }).click();
+    const tachie = await page.locator('#levels figure[data-image-type="tachie"]:visible').first().evaluate(figure => {
+      const img = figure.querySelector('img')!.getBoundingClientRect();
+      return { card: figure.getBoundingClientRect().width, width: img.width, height: img.height };
+    });
+    expect(tachie.width / tachie.height).toBeCloseTo(0.75, 2);
+    expect(tachie.card).toBeCloseTo(layout.plate, 0);
+    expect(tachie.height).toBeGreaterThan(tachie.width);
+    const afterHeading = await page.locator(`#levels section[data-level="${nextHeading}"] h2`).evaluate(el => el.getBoundingClientRect().top);
+    expect(afterHeading).toBeGreaterThan(beforeHeading + 100);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.goto('/review/enemies.html');
+    await expect.poll(columnCount).toBe(enemyColumns);
+    const enemies = await placement();
+    expect(enemies.sideBySide).toBe(sideBySide);
+    expect(enemies.filledTo).toBeGreaterThan(width - 40);
+    expect(enemies.scroll).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 3840, height: 1000 });
+  await page.goto('/review/rewards.html');
+  await page.locator('#image-type-filter summary').click();
+  await page.locator('#image-type-filter').getByLabel('立绘').check();
+  const mixed = await page.locator('#levels section').first().evaluate(section => {
+    const plate = section.querySelector('figure[data-image-type="clear"] img')!.getBoundingClientRect();
+    const portraits = [...section.querySelectorAll('figure[data-image-type="tachie"] img')].map(img => img.getBoundingClientRect());
+    return {
+      plate: { width: plate.width, height: plate.height },
+      portraits: portraits.map(box => ({ width: box.width, height: box.height, ratio: box.width / box.height })),
+    };
+  });
+  expect(mixed.portraits).toHaveLength(3);
+  for (const portrait of mixed.portraits) {
+    expect(portrait.width).toBeCloseTo(mixed.plate.width, 0);
+    expect(portrait.ratio).toBeCloseTo(0.75, 2);
+    expect(portrait.height).toBeGreaterThan(mixed.plate.height * 1.8);
+  }
+});
 
 /** Human plates replaced in place for r9. Level 12 kept the previous file. */
 function reviewed(file: string) {
