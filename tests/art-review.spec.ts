@@ -32,7 +32,7 @@ const FIRST_SET_TACHIE: Record<string, string> = {
   '11-human.webp': '9d9766bdd95ec8124a36e6c885fad1808f320440df9d75848beee19435a77f1e',
   '11-monster.webp': 'ebff709c2bc46e7ce5fa5dcb1b9c87fa56826c9e6a4c0fcd10f99cfac2b9025e',
   '12-human.webp': 'a4bf0cd231a52544ac1890cb1ff1e4f0dd1a616c1b287ae50dea7bea267838ab',
-  '12-monster.webp': '973dc2ba82655d3f71342bdc432e4e205aef5ad8225100c5b66f858916b7d074',
+  '12-monster.webp': 'dd2d77dbc32497eca66109ddf640aa122cf363865fe5dad67939823c08cd43aa',
   '13-human.webp': 'e4faeff56a84dc6a210f94362ef7f7dfcd477470c80e487623b409abfe5be32a',
   '13-monster.webp': '9277dde79ef4ebfd2ca68db57894dcf27c459b289ee2ed5b75ff0f6b3e83880c',
   '14-human.webp': 'e6a13bdb31760d1e405830ba8efff5146d12bd0a4bb6a467351c00d5bf7f8b92',
@@ -96,7 +96,7 @@ const MONSTER_OUTFIT_TACHIE: Record<string, string> = {
   '1-monster-ninety.webp': 'c56c2a5f33bb16c6724e5c0c27fb75c805460837af4f65abb0b1878749d45b11',
   '1-monster-perfect.webp': 'b10daaf427af3506e325931b1190ada19d11d5ab4fd1ac007d0e974b4e128031',
   '2-monster-ninety.webp': '3269097a20ba3d6ae71d2f14e455674cafd84d032f468afcf38773ff3b68236c',
-  '2-monster-perfect.webp': 'f7eaf556161ac61cf0a3ca353002518669206193b660f575b6f880200cba6a7f',
+  '2-monster-perfect.webp': 'f3f2be69634f1d5f1a95f3b5ba9a9d9d47d77667da7f457e1aa04c80f8299aa8',
   '3-monster-ninety.webp': '0ad235fa24dab2b880c9c79b35a2fa1d46f2d4fcedfb1ca8587f36d7f2b7a1f8',
   '3-monster-perfect.webp': '21aa5ffffb20b4d213a0ce698b67a3abdf0a41bc8c65015214f0a2daf43d0b91',
   '4-monster-ninety.webp': '8acdb20fe23cc0cc3cf2342d633e0ae21e658e2ae062ed72c3e99722362e0178',
@@ -114,13 +114,13 @@ const MONSTER_OUTFIT_TACHIE: Record<string, string> = {
   '10-monster-ninety.webp': 'f9226c5a448281f560ad4c7636633e5445a8be69f56b328e0da4fa2016797460',
   '10-monster-perfect.webp': 'fa8a27626999456e2133994e8f83f1c935cee43467d6e2f5225baeb0d3f25e4c',
   '11-monster-ninety.webp': '72c057726ef5c0a11a062a6c70b8391c05437f5c98cd883dc4d4d646c7674ca1',
-  '11-monster-perfect.webp': '770a886541c3d7dcd5abc39a7e19cc26e8040bd205c45e0c7f90bc3123cefb2e',
-  '12-monster-ninety.webp': 'cad303fbe663d7ed49c6be70c0121d4bae28b4992db0cb802c3fa73dfb81f858',
-  '12-monster-perfect.webp': '5611bbde571d1ea377ddbe97ae1ab07e9a8725decb8dfd0d5384a582234c508e',
+  '11-monster-perfect.webp': 'd572721a72e87a28ac4a94dff42bec6e92d568e7260c60f6f93ce98538ef801d',
+  '12-monster-ninety.webp': '5028bdff0b55cc03502f4e0c096a1110b86566216fc1141c8e4743077b6cbabd',
+  '12-monster-perfect.webp': 'c5f90542e9d30570de4254a8d6a798605c9a1e9aab8e4e06e028ef57adccef77',
   '13-monster-ninety.webp': 'd5325beb63674be247d147cc8a34216d418309d1fd64fb37714197a2ef8e52ae',
   '13-monster-perfect.webp': '539595ed5a6c4dea0c24fb17feecdab2060e34a44b405011893b26ec40722388',
   '14-monster-ninety.webp': 'c494154a787c01fda90900da1120a903c1b03fa14005a5cabf191ed9603fd184',
-  '14-monster-perfect.webp': '8876d144fa092913fd917f83b8db71dfdc11d59fd35ffb727b3f66c07dcf6536',
+  '14-monster-perfect.webp': 'eef1a59913cedb6ea217edae3e0f2eb6e2438a09c76eb69aca07ccafa06d4ec0',
   '15-monster-ninety.webp': '82f63b69f5a287600c557ebe89fef2b54b8f46299c34bf1d7654946fe3448ed6',
   '15-monster-perfect.webp': '2516a781091da39d2d78ecd336915d72f7f133e94f51b8f72b17ee775c5fc6a1',
   '16-monster-ninety.webp': '1d627fdc97aa462d55225b5c461cf7ae1d5abc28fcb3e91d77d6853a25b29b32',
@@ -130,9 +130,9 @@ const MONSTER_OUTFIT_TACHIE: Record<string, string> = {
   '18-monster-ninety.webp': '6d75272b64a59ca98dd6f6841617137d7c6e8a4e91e9d799546d7046984d43e5',
   '18-monster-perfect.webp': 'cf5093c42bfedd4c4cf53742c8b710adcb8e215a389ec74a9fddf26eed74adbb',
   '19-monster-ninety.webp': 'f9de7b446f94026d948fd6f0fd8e51e54430640b509ee1810c0273399e6d5b89',
-  '19-monster-perfect.webp': '3d7800800822ec7b2f3fa62d364064a64e195df3e2599a65f3f85220795612c7',
-  '20-monster-ninety.webp': 'fb29b467772fead7040a4fa8eed6b2fbca6598d1e1c520e0284a8d438f7d3d59',
-  '20-monster-perfect.webp': '51bd24bc50b024f6854f653450dac3d75a031f0a7f53dfee36a4b544f1a36d42',
+  '19-monster-perfect.webp': '322fb3eeeec57e72cd9cf45ded14ccf5356e05abd550dd8a8095c0dd399b52fe',
+  '20-monster-ninety.webp': 'd115694106717791fdb1299012ecc9a6b7c9729f4b2055e027fb3839d76e2ac8',
+  '20-monster-perfect.webp': '711bc3d44ce024e8ccf900f8992ea9110ae47563c9dbbef99cc9faeef3b20692',
 };
 
 test('first-set tachie masters stay byte-identical and outfit masters match', () => {
@@ -470,23 +470,30 @@ test('review layout fills wide screens and grows tachie with the plate column', 
   }
 });
 
+/** Standing portraits replaced in fix round 2. Must match artworkRevision(). */
+const FIX_R2_TACHIE = new Set([
+  '2-monster-perfect',
+  '11-monster-perfect',
+  '12-monster', '12-monster-ninety', '12-monster-perfect',
+  '14-monster-perfect',
+  '19-monster-perfect',
+  '20-monster-ninety', '20-monster-perfect',
+]);
+
 /** Standing portraits replaced in fix round 1. Must match artworkRevision(). */
 const FIX_R1_TACHIE = new Set([
   '1-monster-ninety', '1-monster-perfect',
-  '2-monster-ninety', '2-monster-perfect',
+  '2-monster-ninety',
   '3-human', '3-monster', '3-monster-perfect',
   '5-monster-perfect',
   '7-monster-ninety', '7-monster-perfect',
   '9-monster-ninety',
-  '11-monster-ninety', '11-monster-perfect',
-  '12-monster', '12-monster-ninety', '12-monster-perfect',
+  '11-monster-ninety',
   '13-monster', '13-monster-ninety',
-  '14-monster-perfect',
   '15-monster-ninety', '15-monster-perfect',
   '16-human', '16-monster',
   '17-monster', '17-monster-ninety', '17-monster-perfect',
-  '19-monster', '19-monster-ninety', '19-monster-perfect',
-  '20-monster-ninety', '20-monster-perfect',
+  '19-monster', '19-monster-ninety',
 ]);
 
 /** Human plates replaced in place for r9. Level 12 kept the previous file. */
@@ -495,6 +502,7 @@ function reviewed(file: string) {
   const master = /^review\/tachie\/(.+)\.webp$/.exec(path);
   const preview = /^review\/previews\/(\d+)-tachie-(.+)\.webp$/.exec(path);
   const fixStem = master?.[1] ?? (preview ? `${preview[1]}-${preview[2]}` : undefined);
+  if (fixStem && FIX_R2_TACHIE.has(fixStem)) return `../${path}?v=fix-r2`;
   if (fixStem && FIX_R1_TACHIE.has(fixStem)) return `../${path}?v=fix-r1`;
   const bust = /^levels\/(?:11|13|14|15|16|17|18|19|20)\/v2\//.test(path)
     || /^review\/previews\/(?:11|13|14|15|16|17|18|19|20)-[^-]+-human\.webp$/.test(path);
