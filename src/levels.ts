@@ -5,24 +5,38 @@ import { faceProtection, monsterFaceProtection, type FaceArtwork } from './faces
 import type { GameOptions } from './engine';
 import type { SpriteSheet } from './render-enemies';
 
+/** Standing portraits replaced in fix round 2, plus their review previews. */
+const FIX_R2_TACHIE = new Set([
+  '2-monster-perfect',
+  '11-monster-perfect',
+  '12-monster', '12-monster-ninety', '12-monster-perfect',
+  '14-monster-perfect',
+  '19-monster-perfect',
+  '20-monster-ninety', '20-monster-perfect',
+]);
+
 /** Standing portraits replaced in fix round 1, plus their review previews. */
 const FIX_R1_TACHIE = new Set([
   '1-monster-ninety', '1-monster-perfect',
-  '2-monster-ninety', '2-monster-perfect',
+  '2-monster-ninety',
   '3-human', '3-monster', '3-monster-perfect',
   '5-monster-perfect',
   '7-monster-ninety', '7-monster-perfect',
   '9-monster-ninety',
-  '11-monster-ninety', '11-monster-perfect',
-  '12-monster', '12-monster-ninety', '12-monster-perfect',
+  '11-monster-ninety',
   '13-monster', '13-monster-ninety',
-  '14-monster-perfect',
   '15-monster-ninety', '15-monster-perfect',
   '16-human', '16-monster',
   '17-monster', '17-monster-ninety', '17-monster-perfect',
-  '19-monster', '19-monster-ninety', '19-monster-perfect',
-  '20-monster-ninety', '20-monster-perfect',
+  '19-monster', '19-monster-ninety',
 ]);
+
+function fixR2Tachie(file: string): boolean {
+  const master = /^review\/tachie\/(.+)\.webp$/.exec(file);
+  if (master) return FIX_R2_TACHIE.has(master[1]);
+  const preview = /^review\/previews\/(\d+)-tachie-(.+)\.webp$/.exec(file);
+  return preview !== null && FIX_R2_TACHIE.has(`${preview[1]}-${preview[2]}`);
+}
 
 function fixR1Tachie(file: string): boolean {
   const master = /^review\/tachie\/(.+)\.webp$/.exec(file);
@@ -33,6 +47,7 @@ function fixR1Tachie(file: string): boolean {
 
 /** Cache key for artwork shared by the game and the review gallery. */
 export function artworkRevision(file: string): string {
+  if (fixR2Tachie(file)) return '?v=fix-r2';
   if (fixR1Tachie(file)) return '?v=fix-r1';
   if (/^(?:levels\/(?:1[1-9]|20)\/alpha-v1|monster\/(?:1[1-9]|20))\/(?:mask\.png|(?:portrait-)?sealed\.webp)$/.test(file))
     return '?v=alpha-detail-2';
