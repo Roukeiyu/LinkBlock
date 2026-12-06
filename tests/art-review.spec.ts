@@ -197,8 +197,8 @@ test('avg review cache keys stay ahead of older preview revisions', () => {
   for (const id of [1, 8, 11, 12, 20]) {
     for (const stem of ['human', 'monster', 'human-ninety', 'monster-perfect']) {
       for (const file of [`review/cutouts/${id}-${stem}.webp`, `review/previews/${id}-cutout-${stem}.webp`]) {
-        expect(artworkRevision(file)).toBe('?v=avg-1');
-        expect(reviewed(file)).toBe(`../${file}?v=avg-1`);
+        expect(artworkRevision(file)).toBe('?v=avg-cutout-r2');
+        expect(reviewed(file)).toBe(`../${file}?v=avg-cutout-r2`);
       }
     }
     for (const kind of ['clear', 'boss']) {
@@ -697,8 +697,10 @@ const FIX_R1_TACHIE = new Set([
 /** Human plates replaced in place for r9. Level 12 kept the previous file. */
 function reviewed(file: string) {
   const path = file.replace(/^\.\.\//, '');
-  if (/^review\/(?:cutouts|backgrounds)\/\d+-.+\.webp$/.test(path)
-    || /^review\/previews\/\d+-(?:cutout-.+|bg-(?:clear|boss))\.webp$/.test(path)) {
+  if (/^review\/cutouts\/\d+-.+\.webp$/.test(path) || /^review\/previews\/\d+-cutout-.+\.webp$/.test(path)) {
+    return `../${path}?v=avg-cutout-r2`;
+  }
+  if (/^review\/(?:backgrounds|previews)\/\d+-bg-(?:clear|boss)\.webp$/.test(path)) {
     return `../${path}?v=avg-1`;
   }
   const master = /^review\/tachie\/(.+)\.webp$/.exec(path);

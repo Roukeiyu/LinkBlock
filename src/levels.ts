@@ -56,15 +56,21 @@ function fixR1Tachie(file: string): boolean {
   return preview !== null && FIX_R1_TACHIE.has(`${preview[1]}-${preview[2]}`);
 }
 
-/** AVG review cutouts and completed plates, plus their review previews. */
-function avgReviewAsset(file: string): boolean {
-  return /^review\/(?:cutouts|backgrounds)\/\d+-.+\.webp$/.test(file)
-    || /^review\/previews\/\d+-(?:cutout-.+|bg-(?:clear|boss))\.webp$/.test(file);
+/** AVG cutouts use the current alpha-mask revision, independent of plates. */
+function avgReviewCutout(file: string): boolean {
+  return /^review\/cutouts\/\d+-.+\.webp$/.test(file)
+    || /^review\/previews\/\d+-cutout-.+\.webp$/.test(file);
+}
+
+/** Completed background plates and their previews. */
+function avgReviewBackground(file: string): boolean {
+  return /^review\/(?:backgrounds|previews)\/\d+-bg-(?:clear|boss)\.webp$/.test(file);
 }
 
 /** Cache key for artwork shared by the game and the review gallery. */
 export function artworkRevision(file: string): string {
-  if (avgReviewAsset(file)) return '?v=avg-1';
+  if (avgReviewCutout(file)) return '?v=avg-cutout-r2';
+  if (avgReviewBackground(file)) return '?v=avg-1';
   if (tachieL12L20(file)) return '?v=tachie-l12-l20';
   if (fixR2Tachie(file)) return '?v=fix-r2';
   if (fixR1Tachie(file)) return '?v=fix-r1';
