@@ -1,3 +1,4 @@
+import { AVG_STORAGE_KEY } from './avg/storage';
 import { LEVELS } from './levels';
 import { rewardsFor, type Codex, type LevelRewards } from './rewards';
 
@@ -43,7 +44,7 @@ export const LINE_HIT_PADDING = 0.12;
  */
 export const SLAY_LENGTH_PER_RANK = 6;
 export const STATS_KEY = 'linkblock.fenglin.stats';
-export const PROGRESS_STORAGE_KEYS = ['linkblock.fenglin.levels', 'linkblock.fenglin.codex', STATS_KEY] as const;
+export const PROGRESS_STORAGE_KEYS = ['linkblock.fenglin.levels', 'linkblock.fenglin.codex', STATS_KEY, AVG_STORAGE_KEY] as const;
 /** Most badge points a full allocation can spend. Saves are not trimmed below this on write. */
 export const STAT_POINT_BUDGET = STAT_IDS.reduce((sum, id) => sum + STAT_CAP * STAT_COST[id], 0);
 

@@ -11,6 +11,7 @@ import { useSpriteSheet } from './render-enemies';
 import { lakeAudio, MENU_MUSIC } from './audio';
 import { POWER_UP_COLORS, POWER_UP_KINDS, POWER_UP_LABELS, POWER_UP_RADIUS, POWER_UP_RESPAWN_SECONDS, WARD_RADIUS, type PowerUp } from './powerups';
 import { SLAY_INK, SLAY_INK_GLOW } from './slay-ink';
+import { mountStory } from './avg/view';
 import { STAT_CAP, STAT_COST, STAT_IDS, STAT_LABELS, STAT_NOTES, adjustAllocation, badgePoints, emptyAllocation, modifiersFor, readAllocation, spent, writeAllocation, PROGRESS_STORAGE_KEYS, type StatAllocation, type StatId } from './stats';
 
 const ui = (name: string) => `${import.meta.env.BASE_URL}ui/${name}`;
@@ -57,6 +58,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button id="menu-stats" class="ink-tab" type="button">属性分配</button>
         <button id="clear-progress" class="ink-tab clear-progress-button" type="button">清空进度</button>
       </div>
+      <button id="menu-story" class="menu-btn menu-story" type="button">${icon('guide')}<span>剧情<small aria-hidden="true">重看已解开的章</small></span></button>
       <button id="cover-stats" class="menu-btn cover-stats" type="button">${icon('stats')}<span>属性分配<small id="cover-stats-note">暂无点数</small></span></button>
       <div class="menu-progress"><div class="menu-progress-heading"><span>封印进度</span><p id="seal-count" class="seal-count"></p></div><div id="seal-row" class="seal-row"></div></div>
     </div>
@@ -119,11 +121,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </main>
   <div id="modal-shade" hidden></div>
   <div id="overlay" class="overlay" hidden>
-    <div class="overlay-card"><p id="overlay-kicker" class="eyebrow">解封</p><div class="territory-symbol" aria-hidden="true"><img id="overlay-seal" class="overlay-seal" alt="" src="${ui('wax_seal_red.png')}" /></div><h2 id="overlay-title">封印还在。<br>这一关在等你。</h2><p id="overlay-copy">按空格或动作键选定随机起点，5 秒后自动选定。<br>净化 75%，解开这一关的封印。</p><p id="reward-note"></p><button id="primary" class="primary-button">开始探索 ${icon('arrow')}</button><button id="next-level" class="primary-button" type="button" hidden>下一关</button><button id="open-levels" class="ghost-button ink-tab" type="button">选关</button><button id="open-gallery" class="ghost-button ink-tab" type="button">图鉴</button><button id="back-menu" class="ghost-button ink-tab" type="button">返回主界面</button><span id="overlay-hint" class="overlay-hint">方向键移动 · 按住空格画线</span></div>
+    <div class="overlay-card"><p id="overlay-kicker" class="eyebrow">解封</p><div class="territory-symbol" aria-hidden="true"><img id="overlay-seal" class="overlay-seal" alt="" src="${ui('wax_seal_red.png')}" /></div><h2 id="overlay-title">封印还在。<br>这一关在等你。</h2><p id="overlay-copy">按空格或动作键选定随机起点，5 秒后自动选定。<br>净化 75%，解开这一关的封印。</p><p id="reward-note"></p><button id="primary" class="primary-button">开始探索 ${icon('arrow')}</button><button id="next-level" class="primary-button" type="button" hidden>下一关</button><button id="open-levels" class="ghost-button ink-tab" type="button">选关</button><button id="open-gallery" class="ghost-button ink-tab" type="button">图鉴</button><button id="open-story" class="ghost-button ink-tab" type="button">剧情</button><button id="back-menu" class="ghost-button ink-tab" type="button">返回主界面</button><span id="overlay-hint" class="overlay-hint">方向键移动 · 按住空格画线</span></div>
   </div>
   <div id="gallery" class="gallery" hidden>
     <div class="gallery-card" role="dialog" aria-labelledby="gallery-title">
-      <div class="gallery-head"><h2 id="gallery-title">图鉴</h2><button id="gallery-form" class="ink-tab form-preview" type="button">按住查看魔物</button><button id="gallery-close" class="ink-tab" type="button">返回</button></div>
+      <div class="gallery-head"><h2 id="gallery-title">图鉴</h2><button id="gallery-story" class="ink-tab" type="button">剧情</button><button id="gallery-form" class="ink-tab form-preview" type="button">按住查看魔物</button><button id="gallery-close" class="ink-tab" type="button">返回</button></div>
       <div id="gallery-grid" class="gallery-sections"></div>
     </div>
   </div>
@@ -161,9 +163,26 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div id="clear-progress-dialog" class="gallery confirm-progress" hidden>
     <div class="gallery-card" role="alertdialog" aria-modal="true" aria-labelledby="clear-progress-title" aria-describedby="clear-progress-copy">
       <h2 id="clear-progress-title">清空所有进度？</h2>
-      <p id="clear-progress-copy">关卡进度和图鉴奖励将被清空，属性分配也会一起重置，无法恢复。音乐、音效和角色形态设置会保留。</p>
+      <p id="clear-progress-copy">关卡进度和图鉴奖励将被清空，剧情记录也会一并抹去。属性分配也会一起重置，无法恢复。音乐、音效和角色形态设置会保留。</p>
       <p id="clear-progress-error" role="alert" hidden></p>
       <div class="confirm-actions"><button id="cancel-clear-progress" class="ink-tab" type="button">取消</button><button id="confirm-clear-progress" class="ink-tab" type="button">确认清空</button></div>
+    </div>
+  </div>
+  <div id="avg" class="avg" hidden>
+    <div id="avg-stage" class="avg-stage">
+      <div class="avg-plate"><img id="avg-bg" alt="" /><img id="avg-figure" alt="" /></div>
+    </div>
+    <div class="avg-dock">
+      <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button">上一句</button><button id="avg-log" type="button" aria-pressed="false">记录</button><button id="avg-auto" type="button" aria-pressed="false">自动</button><button id="avg-skip" type="button">跳过本段</button><button id="avg-skip-all" type="button">全部跳过</button></div></div>
+      <button id="avg-advance" class="avg-box" type="button"><span id="avg-speaker" class="avg-speaker"></span><span id="avg-text"></span></button>
+    </div>
+    <div id="avg-log-panel" class="avg-log" hidden><div class="avg-log-card" role="dialog" aria-label="剧情记录"><div class="avg-log-head"><h2>回溯</h2><button id="avg-log-close" type="button">关闭</button></div><div id="avg-log-list"></div></div></div>
+  </div>
+  <div id="story" class="gallery" hidden>
+    <div class="gallery-card" role="dialog" aria-labelledby="story-title">
+      <div class="gallery-head"><h2 id="story-title">剧情</h2><button id="story-close" class="ink-tab" type="button">返回</button></div>
+      <p class="story-lead">巡印者沈照微不能留下。已解开的章可以重看，跳过也算读过。</p>
+      <div id="story-list" class="story-list"></div>
     </div>
   </div>`;
 
@@ -253,6 +272,16 @@ let allocation: StatAllocation = readAllocation(badgePoints(codex));
 function bindModifiers(target: Game = game) { target.modifiers = modifiersFor(allocation); }
 bindModifiers();
 let freshNote = '';
+const story = mountStory({
+  asset,
+  useTrack: stem => lakeAudio.useTrack(stem),
+  menuMusic: MENU_MUSIC,
+  currentMusic: () => current.music,
+  onMenu: () => !$('#title-screen').hidden,
+  rewardsFor: levelId => rewardsFor(codex, levelId),
+  onVictoryDone: () => { refreshCard = true; sync(); },
+  shade: () => placeShade(),
+});
 const rewardNames: Record<RewardId, string> = { clear: '通关', ninety: '满血', perfect: '击破' };
 interface GalleryCard { level: number; id: RewardId; title: string; src: string; blurb: string; locked: string }
 function galleryCards(): GalleryCard[] {
@@ -367,7 +396,7 @@ function paintSealRow() {
 }
 function placeShade() {
   const shade = $('#modal-shade');
-  const open = ['#overlay', '#level-select', '#gallery', '#viewer', '#combat-guide', '#stats-dialog', '#clear-progress-dialog'].map(selector => $(selector)).filter(el => !el.hidden);
+  const open = ['#overlay', '#level-select', '#gallery', '#viewer', '#combat-guide', '#stats-dialog', '#clear-progress-dialog', '#story'].map(selector => $(selector)).filter(el => !el.hidden);
   if (!open.length) { shade.hidden = true; return; }
   open.forEach((el, index) => { el.style.zIndex = String(40 + index * 2); });
   shade.style.zIndex = String(40 + (open.length - 1) * 2 - 1);
@@ -378,6 +407,7 @@ function hideMenu() {
   lakeAudio.useTrack(current.music);
 }
 function showMenu() {
+  story.closeAll();
   paintSealRow();
   paintMenu(0);
   lakeAudio.useTrack(MENU_MUSIC);
@@ -444,6 +474,7 @@ function loadLevelMask(level: LevelDef) {
   image.src = asset(monsterForm ? monsterAsset(level.id, 'mask') : level.mask);
 }
 function beginLevel(id: number) {
+  story.closeAll();
   current = levelById(id);
   hideMenu(); $('#combat-guide').hidden = true;
   closeGallery(); closeLevels(); clearInput(); freshNote = '';
@@ -556,11 +587,14 @@ const keyDirections: Record<string, Direction> = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
 };
 function menuOpen() {
-  return $('#clear-progress-dialog').hidden && $('#combat-guide').hidden && $('#stats-dialog').hidden && !$('#title-screen').hidden && $('#gallery').hidden && $('#level-select').hidden && $('#viewer').hidden;
+  return $('#clear-progress-dialog').hidden && $('#combat-guide').hidden && $('#stats-dialog').hidden && !$('#title-screen').hidden && $('#gallery').hidden && $('#level-select').hidden && $('#viewer').hidden && !story.journalOpen() && !story.avgOpen();
 }
+window.addEventListener('keydown', event => {
+  if (story.handleKey(event)) { event.preventDefault(); event.stopImmediatePropagation(); }
+}, true);
 window.addEventListener('keydown', e => {
   if (isEditableTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (!$('#combat-guide').hidden || !$('#stats-dialog').hidden || !$('#title-screen').hidden || !$('#gallery').hidden || !$('#level-select').hidden || !$('#viewer').hidden) return;
+  if (story.avgOpen() || story.journalOpen() || !$('#combat-guide').hidden || !$('#stats-dialog').hidden || !$('#title-screen').hidden || !$('#gallery').hidden || !$('#level-select').hidden || !$('#viewer').hidden) return;
   if (e.code === 'Space' && game.phase === 'opening') {
     if (e.target instanceof HTMLButtonElement && !e.target.matches('#touch-draw, #joystick')) return;
     e.preventDefault(); if (!e.repeat) confirmOpening(); return;
@@ -580,6 +614,7 @@ window.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('keyup', e => {
+  if (story.avgOpen() || story.journalOpen()) return;
   if (menuConsumed.delete(e.code)) return;
   if (e.code === 'Space') {
     drawHeld = false;
@@ -791,6 +826,8 @@ function handleEvent(event: GameEvent) {
     codex = result.codex; writeCodex(codex);
     const unlocked = result.fresh.map(id => current.id === 1 ? rewardNames[id] : `${current.theme}·${rewardNames[id]}`);
     freshNote = unlocked.length ? `新解开：${unlocked.join('、')}` : '这些纪念都已经在图鉴里了。';
+    if (result.fresh.length) freshNote += ' 剧情已写入记录。';
+    story.noteVictory(current.id, result.fresh);
     progress = noteClear(progress, current.id); writeLevelProgress(progress);
     effects.push(sealBreak(reducedMotion.matches));
     lakeAudio.play('seal');
@@ -832,7 +869,8 @@ function sync() {
   const mobileHp = document.getElementById('mobile-boss-hp');
   if (mobileHp) mobileHp.textContent = `${hp} / ${game.bossMaxHealth}`;
   pauseButton.disabled = !['playing', 'opening', 'paused'].includes(game.phase);
-  overlay.hidden = !$('#title-screen').hidden || game.phase === 'playing' || selecting || (game.phase === 'won' && effects.length > 0);
+  if (game.phase === 'won' && effects.length === 0) story.maybeStart();
+  overlay.hidden = story.avgOpen() || !$('#title-screen').hidden || game.phase === 'playing' || selecting || (game.phase === 'won' && effects.length > 0);
   placeShade();
   $('#level-title').textContent = current.title;
   $('#combat-help').title = `${current.difficulty} · ${game.bossAttack?.name ?? current.names.boss}：${current.tactic}`;
@@ -1214,6 +1252,9 @@ $('#menu-start').addEventListener('click', () => {
 });
 $('#menu-levels').addEventListener('click', openLevels);
 $('#menu-gallery').addEventListener('click', openGallery);
+$('#menu-story').addEventListener('click', () => story.openJournal());
+$('#open-story').addEventListener('click', () => story.openJournal());
+$('#gallery-story').addEventListener('click', () => story.openJournal());
 $('#menu-form').addEventListener('click', () => {
   monsterForm = !monsterForm;
   try { localStorage.setItem(FORM_KEY, monsterForm ? 'monster' : 'human'); } catch { /* Storage may be unavailable. */ }
@@ -1261,6 +1302,7 @@ $('#confirm-clear-progress').addEventListener('click', () => {
     const error = $('#clear-progress-error'); error.textContent = '无法清空进度，请检查浏览器存储设置。'; error.hidden = false; return;
   }
   progress = readLevelProgress(); codex = codexForProgress(readCodex(), progress.cleared);
+  story.resetSave(); story.closeAll();
   allocation = emptyAllocation();
   current = LEVELS[0]; game = new Game(72, 48, gameOptionsFor(current, monsterForm));
   bindModifiers();
@@ -1299,8 +1341,8 @@ window.addEventListener('keydown', event => {
   const buttons = menuItems();
   const focused = buttons.indexOf(event.target as HTMLButtonElement);
   const index = focused >= 0 ? focused : Math.max(0, buttons.findIndex(button => button.classList.contains('is-selected')));
-  // 0 start; 1 levels, 2 gallery; 3 guide, 4 settings; 5 full-width stat entry.
-  const moves: Record<string, number[]> = { ArrowUp: [5, 0, 0, 1, 2, 3], ArrowDown: [1, 3, 4, 5, 5, 0], ArrowLeft: [0, 2, 1, 4, 3, 5], ArrowRight: [0, 2, 1, 4, 3, 5] };
+  // 0 start; 1 levels, 2 gallery; 3 guide, 4 settings; 5 story; 6 full-width stat entry.
+  const moves: Record<string, number[]> = { ArrowUp: [6, 0, 0, 1, 2, 4, 5], ArrowDown: [1, 3, 4, 5, 5, 6, 0], ArrowLeft: [0, 2, 1, 4, 3, 5, 6], ArrowRight: [0, 2, 1, 4, 3, 5, 6] };
   const key = ({ KeyW: 'ArrowUp', KeyS: 'ArrowDown', KeyA: 'ArrowLeft', KeyD: 'ArrowRight' } as Record<string, string>)[event.code] ?? event.code;
   if (moves[key]) {
     event.preventDefault();
