@@ -96,8 +96,9 @@ export function normalizeAllocation(raw: unknown, points: number): StatAllocatio
   return next;
 }
 
-/** Free respec. Rejects a step that would go below zero, past the cap, or past the earned points. */
-export function adjustAllocation(current: StatAllocation, id: StatId, delta: number, points: number): StatAllocation {
+/** Free respec. Rejects a step that would go below zero, past the cap, past the earned points, or onto a locked stat. */
+export function adjustAllocation(current: StatAllocation, id: StatId, delta: number, points: number, unlocked?: readonly StatId[]): StatAllocation {
+  if (unlocked && !unlocked.includes(id)) return current;
   if (!Number.isInteger(delta) || delta === 0) return current;
   const next = { ...current, [id]: current[id] + delta };
   if (next[id] < 0 || next[id] > STAT_CAP) return current;

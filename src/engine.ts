@@ -15,7 +15,7 @@ export type { Point } from './geometry';
 export type Direction = 'up' | 'down' | 'left' | 'right';
 export type Phase = 'ready' | 'opening' | 'playing' | 'paused' | 'won' | 'lost';
 export type GameEvent = 'start' | 'capture' | 'hit' | 'won' | 'lost' | 'partition' | 'bossAttack' | 'characterComplete' | { type: 'defeat'; enemies: DefeatedEnemy[] } | { type: 'slay'; enemies: DefeatedEnemy[] } | { type: 'bossHit'; hit: BossHitVisual } | { type: 'powerup'; kind: PowerUpKind };
-export interface GameOptions { opening?: boolean; openingFace?: OpeningFace; enemies?: Enemy[]; boss?: Enemy | null; createBossAttack?: BossAttackFactory; bossConfig?: BossConfig; victory?: VictoryConfig; random?: () => number; squad?: Partial<Record<'straight' | 'orbit' | 'zigzag', number>>; speedScale?: number; bossSpeedScale?: number; enemyMotion?: EnemyMotion; powerUps?: boolean }
+export interface GameOptions { opening?: boolean; openingFace?: OpeningFace; enemies?: Enemy[]; boss?: Enemy | null; createBossAttack?: BossAttackFactory; bossConfig?: BossConfig; victory?: VictoryConfig; random?: () => number; squad?: Partial<Record<'straight' | 'orbit' | 'zigzag', number>>; speedScale?: number; bossSpeedScale?: number; enemyMotion?: EnemyMotion; powerUps?: boolean; powerUpKinds?: readonly PowerUpKind[]; powerUpQueue?: readonly PowerUpKind[] }
 const vectors: Record<Direction, Point> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 export const PLAYER_SPEED = 80 / 3;
 export const RETRACT_SPEED = PLAYER_SPEED * 3;
@@ -88,6 +88,8 @@ export class Game {
   /** True after this pickup's rectangle has been committed. The timer may still be running. */
   private shuffleCommitted = false;
   private powerUpWait = 0;
+  /** Lesson drops still waiting to appear, in order. Later spawns use the weighted draw. */
+  private powerUpPlan: PowerUpKind[] = [];
   protection = 0;
   events: GameEvent[] = [];
 
@@ -116,6 +118,18 @@ export class Game {
     this.anchor = { ...this.player };
     if (options.boss === null && !this.territoryVictory) throw new Error('Boss-only victory needs a boss');
     if (!(options.opening ?? false)) this.spawnActors();
+    this.powerUpPlan = [...(options.powerUpQueue ?? [])];
+  }
+  private powerUpsEnabled() {
+    return !!this.options.powerUps && (!this.options.powerUpKinds || this.options.powerUpKinds.length > 0);
+  }
+  private nextPowerUpKind(): PowerUpKind {
+    const allowed = this.options.powerUpKinds;
+    while (this.powerUpPlan.length) {
+      const kind = this.powerUpPlan.shift()!;
+      if (!allowed || allowed.includes(kind)) return kind;
+    }
+    return pickPowerUp(this.random, allowed);
   }
   private spawnActors() {
     this.actorsReady = true;
@@ -172,7 +186,7 @@ export class Game {
       const region = openingRectangle(this.width, this.height, this.random, this.options.boss ?? undefined, this.options.openingFace);
       this.opening = { region, elapsed: 0, nextAt: 1 / OPENING_HZ, candidates: 1 }; this.phase = 'opening'; return;
     }
-    this.phase = 'playing'; this.events.push('start'); if (this.options.powerUps) this.spawnPowerUp();
+    this.phase = 'playing'; this.events.push('start'); if (this.powerUpsEnabled()) this.spawnPowerUp();
   }
   confirmOpening() {
     if (this.phase !== 'opening' || !this.opening) return false;
@@ -181,7 +195,7 @@ export class Game {
     this.island = new Island(this.outline, region); this.territories = this.island.regions; this.captured = [region, ...this.island.sealedGaps];
     this.player = openingSpawn(region, this.random); this.anchor = { ...this.player };
     this.phase = 'playing'; this.spawnActors(); this.events.push('start'); this.recomputeCompletion(); this.checkWin();
-    if (this.options.powerUps && this.phase === 'playing') this.spawnPowerUp();
+    if (this.powerUpsEnabled() && this.phase === 'playing') this.spawnPowerUp();
     return true;
   }
   private findPowerUpPosition() {
@@ -189,10 +203,10 @@ export class Game {
     return powerUpPosition(this.width, this.height, this.territories, this.boundarySegments, this.player, bodies, this.trail, this.random);
   }
   private spawnPowerUp() {
-    if (!this.options.powerUps || this.powerUp) return;
+    if (!this.powerUpsEnabled() || this.powerUp) return;
     const point = this.findPowerUpPosition();
     if (!point) { this.powerUpWait = 0.5; return; }
-    this.powerUp = { ...point, kind: pickPowerUp(this.random) };
+    this.powerUp = { ...point, kind: this.nextPowerUpKind() };
   }
   private reach() { return contactReach(this.modifiers.range); }
   /** True when collecting shuffle, which relocates the player and clears the stroke. */
@@ -749,7 +763,7 @@ export class Game {
           bodies = this.boss ? [...this.enemies, this.boss] : this.enemies;
         }
       }
-      if (this.options.powerUps && !itemAtStart && !this.powerUp) {
+      if (this.powerUpsEnabled() && !itemAtStart && !this.powerUp) {
         this.powerUpWait -= dt;
         if (this.powerUpWait <= EPS) this.spawnPowerUp();
       }

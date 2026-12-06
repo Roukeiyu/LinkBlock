@@ -23,7 +23,7 @@ test('in-run allocation is fixed, the cover can change the save, and the next ru
     await route.fulfill({ response, body: `${await response.text()}\nwindow.battle = () => game;` });
   });
   await page.addInitScript(() => {
-    localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 1, cleared: [1] }));
+    localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 8, cleared: [1] }));
     localStorage.setItem('linkblock.fenglin.codex', JSON.stringify({ clear: true, ninety: true, perfect: true }));
   });
   const errors: string[] = [];
@@ -57,7 +57,7 @@ test('in-run allocation is fixed, the cover can change the save, and the next ru
 
   await page.locator('#menu-start').click();
   await dismissAvgIfOpen(page);
-  await expect(page.locator('#level-title')).toContainText('第二关');
+  await expect(page.locator('#level-title')).toContainText('第八关');
   await expect(page.locator('#state-label')).toHaveText('选择起点');
   await expect.poll(() => modifiers(page)).toMatchObject({ speed: 1 + SPEED_PER_POINT, range: RANGE_PER_POINT, slay: 0 });
 
