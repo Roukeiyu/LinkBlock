@@ -50,7 +50,8 @@ describe('twenty-chapter script', () => {
     expect(clear).toEqual({ background: 'review/backgrounds/1-bg-clear.webp', cutout: 'review/cutouts/1-human.webp' });
     expect(chapterById(1).main.some(line => line.cutout === undefined)).toBe(true);
     expect(artworkRevision(clear.background)).toBe('?v=avg-1');
-    expect(plateUrl(clear.cutout!)).toBe('review/cutouts/1-human.webp?v=avg-1');
+    expect(artworkRevision(clear.cutout!)).toBe('?v=avg-cutout-r2');
+    expect(plateUrl(clear.cutout!)).toBe(`review/cutouts/1-human.webp${artworkRevision(clear.cutout!)}`);
     expect(scenePlate(7, 'extra', { text: '余韵' })).toEqual({
       background: 'review/backgrounds/7-bg-clear.webp', cutout: 'review/cutouts/7-human-ninety.webp',
     });
