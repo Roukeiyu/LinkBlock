@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { LEVELS } from '../src/levels';
+import { LEVELS, artworkRevision } from '../src/levels';
 
 const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const TACHIE_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
@@ -151,6 +151,67 @@ test('first-set tachie masters stay byte-identical and outfit masters match', ()
   for (const [name, hash] of Object.entries(MONSTER_OUTFIT_TACHIE)) expect(digest(dir, name)).toBe(hash);
   const published = resolve('public/review/tachie');
   for (const name of [...first, ...outfits, ...monsterOutfits]) expect(digest(published, name)).toBe(digest(dir, name));
+});
+
+test('avg cutout and background masters stay 864×1152 and match the published copies', async () => {
+  const sharp = (await import('sharp')).default;
+  const digest = (folder: string, name: string) => createHash('sha256').update(readFileSync(resolve(folder, name))).digest('hex');
+  const expectNames = (folder: string, names: string[]) => {
+    expect(readdirSync(resolve(folder)).sort()).toEqual([...names].sort());
+  };
+  const cutouts: string[] = [];
+  const backgrounds: string[] = [];
+  for (let id = 1; id <= 20; id++) {
+    for (const form of ['human', 'monster']) {
+      cutouts.push(`${id}-${form}.webp`, `${id}-${form}-ninety.webp`, `${id}-${form}-perfect.webp`);
+    }
+    backgrounds.push(`${id}-bg-clear.webp`, `${id}-bg-boss.webp`);
+  }
+  expect(cutouts).toHaveLength(120);
+  expect(backgrounds).toHaveLength(40);
+  expectNames('art/review/cutouts', cutouts);
+  expectNames('art/review/backgrounds', backgrounds);
+  const transparent = async (file: string) => {
+    const { data } = await sharp(file).resize(32, 32, { kernel: 'nearest' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    let clear = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] === 0) clear++;
+    return clear;
+  };
+  for (const name of cutouts) {
+    const master = resolve('art/review/cutouts', name);
+    const meta = await sharp(master).metadata();
+    expect({ name, width: meta.width, height: meta.height, alpha: meta.hasAlpha }).toEqual({ name, width: 864, height: 1152, alpha: true });
+    expect(await transparent(master)).toBeGreaterThan(8);
+    expect(digest('public/review/cutouts', name)).toBe(digest('art/review/cutouts', name));
+  }
+  for (const name of backgrounds) {
+    const master = resolve('art/review/backgrounds', name);
+    const meta = await sharp(master).metadata();
+    expect({ name, width: meta.width, height: meta.height, alpha: meta.hasAlpha }).toEqual({ name, width: 864, height: 1152, alpha: false });
+    expect(await transparent(master)).toBe(0);
+    expect(digest('public/review/backgrounds', name)).toBe(digest('art/review/backgrounds', name));
+  }
+});
+
+test('avg review cache keys stay ahead of older preview revisions', () => {
+  for (const id of [1, 8, 11, 12, 20]) {
+    for (const stem of ['human', 'monster', 'human-ninety', 'monster-perfect']) {
+      for (const file of [`review/cutouts/${id}-${stem}.webp`, `review/previews/${id}-cutout-${stem}.webp`]) {
+        expect(artworkRevision(file)).toBe('?v=avg-1');
+        expect(reviewed(file)).toBe(`../${file}?v=avg-1`);
+      }
+    }
+    for (const kind of ['clear', 'boss']) {
+      for (const file of [`review/backgrounds/${id}-bg-${kind}.webp`, `review/previews/${id}-bg-${kind}.webp`]) {
+        expect(artworkRevision(file)).toBe('?v=avg-1');
+        expect(reviewed(file)).toBe(`../${file}?v=avg-1`);
+      }
+    }
+  }
+  expect(artworkRevision('review/tachie/12-monster.webp')).toBe('?v=tachie-l12-l20');
+  expect(artworkRevision('review/previews/8-restored-monster.webp')).toBe('?v=phase2-final');
+  expect(artworkRevision('review/previews/11-restored-human.webp')).toBe('?v=phase2-v26');
+  expect(artworkRevision('levels/11/v2/restored.webp')).toBe('?v=r9');
 });
 
 for (const width of [1280, 390]) {
@@ -393,7 +454,140 @@ for (const width of [1280, 390]) {
     await expect(form).toHaveAttribute('aria-pressed', 'true');
     await types.locator('summary').click();
     await types.getByLabel('满血完成图').check();
-    await expect(types.locator('summary')).toHaveText('图片类型：全部');
+    await expect(types.locator('summary')).toHaveText('图片类型：已选 4 项');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`avg cutouts and backgrounds filter, toggle, and zoom at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/review/rewards.html');
+    const types = page.locator('#image-type-filter');
+    const preset = page.locator('#type-preset');
+    const visible = page.locator('#levels figure:visible');
+    await expect(page.locator('header')).toContainText('透明扣图（立绘、立绘·满血通关、立绘·击败 Boss）');
+    await expect(page.locator('header')).toContainText('背景·满血+完成、背景·击败 Boss');
+    await expect(page.locator('#levels figure[data-image-type="cutout"]')).toHaveCount(LEVELS.length * 3);
+    await expect(page.locator('#levels figure[data-image-type="bg-clear"]')).toHaveCount(LEVELS.length);
+    await expect(page.locator('#levels figure[data-image-type="bg-boss"]')).toHaveCount(LEVELS.length);
+    await expect(page.locator('#levels figure[data-image-type="cutout"] .mask-button')).toHaveCount(0);
+    await expect(types.getByLabel('扣图')).not.toBeChecked();
+    await expect(types.getByLabel('背景·满血+完成')).not.toBeChecked();
+    await expect(types.getByLabel('背景·击败 Boss')).not.toBeChecked();
+    for (const id of [1, 9, 15, 16, 20]) {
+      const cutouts = page.locator(`#levels section[data-level="${id}"] figure[data-image-type="cutout"]`);
+      await expect(cutouts).toHaveCount(3);
+      await expect(cutouts.nth(0).locator('.file')).toHaveText(`review/cutouts/${id}-human.webp`);
+      await expect(cutouts.nth(0).locator('figcaption > span').first()).toHaveText('立绘 · 人形');
+      await expect(cutouts.nth(0).locator('img')).toHaveAttribute('src', reviewed(`review/previews/${id}-cutout-human.webp`));
+      await expect(cutouts.nth(1).locator('.file')).toHaveText(`review/cutouts/${id}-human-ninety.webp`);
+      await expect(cutouts.nth(1).locator('figcaption > span').first()).toHaveText('立绘·满血通关 · 人形');
+      await expect(cutouts.nth(2).locator('.file')).toHaveText(`review/cutouts/${id}-human-perfect.webp`);
+      await expect(cutouts.nth(2).locator('figcaption > span').first()).toHaveText('立绘·击败 Boss · 人形');
+      const clear = page.locator(`#levels section[data-level="${id}"] figure[data-image-type="bg-clear"]`);
+      const boss = page.locator(`#levels section[data-level="${id}"] figure[data-image-type="bg-boss"]`);
+      await expect(clear.locator('.file')).toHaveText(`review/backgrounds/${id}-bg-clear.webp`);
+      await expect(clear.locator('figcaption > span').first()).toHaveText('背景·满血+完成');
+      await expect(clear.locator('img')).toHaveAttribute('src', reviewed(`review/previews/${id}-bg-clear.webp`));
+      await expect(boss.locator('.file')).toHaveText(`review/backgrounds/${id}-bg-boss.webp`);
+      await expect(boss.locator('figcaption > span').first()).toHaveText('背景·击败 Boss');
+    }
+
+    await preset.getByRole('button', { name: '扣图', exact: true }).click();
+    await expect(preset.getByRole('button', { name: '扣图', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(types.locator('summary')).toHaveText('图片类型：已选 1 项');
+    await expect(visible).toHaveCount(LEVELS.length * 3);
+    await expect(visible.first()).toHaveAttribute('data-image-type', 'cutout');
+    const board = await visible.first().locator('button').evaluate(el => getComputedStyle(el).backgroundImage);
+    expect(board).toContain('linear-gradient');
+    const preview = visible.first().locator('img');
+    await expect(preview).toHaveAttribute('src', reviewed('review/previews/1-cutout-human.webp'));
+    await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth === 432 && image.naturalHeight === 576)).toBe(true);
+    const ratio = await preview.evaluate(image => {
+      const box = image.getBoundingClientRect();
+      return box.width / box.height;
+    });
+    expect(ratio).toBeCloseTo(0.75, 2);
+    await visible.first().locator(':scope > button').click();
+    await expect(page.locator('#position')).toHaveText(`1 / ${LEVELS.length * 3}`);
+    await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/cutouts/1-human.webp'));
+    await expect(page.locator('#full')).toHaveClass(/checker/);
+    expect(await page.locator('#full').evaluate(el => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
+    await expect.poll(() => page.locator('#full').evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([864, 1152]);
+    await expect(page.locator('#download')).toHaveAttribute('href', new URL(reviewed('review/cutouts/1-human.webp'), page.url()).href);
+    await expect(page.locator('#download')).toHaveAttribute('download', 'level-1-1-human.webp');
+    await page.locator('#next').click();
+    await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/cutouts/1-human-ninety.webp'));
+    await expect(page.locator('#caption')).toHaveText(/立绘·满血通关 · 人形$/);
+    await page.locator('#viewer-form-toggle').click();
+    await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/cutouts/1-monster-ninety.webp'));
+    await expect(page.locator('#caption')).toHaveText(/立绘·满血通关 · 魔物形态$/);
+    await expect(page.locator('#full')).toHaveClass(/checker/);
+    await page.locator('#close').click();
+    await expect(visible.nth(1).locator('.file')).toHaveText('review/cutouts/1-monster-ninety.webp');
+    await expect(visible.nth(1).locator('img')).toHaveAttribute('src', reviewed('review/previews/1-cutout-monster-ninety.webp'));
+    await page.locator('#level-filter').selectOption('16');
+    await expect(visible).toHaveCount(3);
+    await expect(visible.nth(0).locator('.file')).toHaveText('review/cutouts/16-monster.webp');
+    await expect(visible.nth(2).locator('.file')).toHaveText('review/cutouts/16-monster-perfect.webp');
+    await visible.nth(2).locator(':scope > button').click();
+    await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/cutouts/16-monster-perfect.webp'));
+    await page.locator('#close').click();
+
+    await preset.getByRole('button', { name: '背景', exact: true }).click();
+    await expect(visible).toHaveCount(2);
+    await expect(page.locator('#form-status')).toContainText('魔物形态');
+    await expect(visible.nth(0)).toHaveAttribute('data-image-type', 'bg-clear');
+    await expect(visible.nth(0).locator('.file')).toHaveText('review/backgrounds/16-bg-clear.webp');
+    await expect(visible.nth(0).locator('figcaption > span').first()).toHaveText('背景·满血+完成');
+    await expect(visible.nth(1).locator('.file')).toHaveText('review/backgrounds/16-bg-boss.webp');
+    expect(await visible.nth(0).locator('button').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
+    const bg = visible.nth(0).locator('img');
+    await expect(bg).toHaveAttribute('src', reviewed('review/previews/16-bg-clear.webp'));
+    await expect.poll(() => bg.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth === 432 && image.naturalHeight === 576)).toBe(true);
+    expect(await bg.evaluate(image => {
+      const box = image.getBoundingClientRect();
+      return box.width / box.height;
+    })).toBeCloseTo(0.75, 2);
+    await page.locator('#form-toggle').click();
+    await expect(page.locator('#form-status')).toContainText('人形');
+    await expect(visible.nth(0).locator('.file')).toHaveText('review/backgrounds/16-bg-clear.webp');
+    await expect(visible.nth(0).locator('figcaption > span').first()).toHaveText('背景·满血+完成');
+    await expect(visible.nth(1).locator('figcaption > span').first()).toHaveText('背景·击败 Boss');
+    await visible.nth(0).locator(':scope > button').click();
+    await expect(page.locator('#full')).not.toHaveClass(/checker/);
+    await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/backgrounds/16-bg-clear.webp'));
+    expect(await page.locator('#full').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
+    await expect.poll(() => page.locator('#full').evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([864, 1152]);
+    await page.locator('#next').click();
+    await expect(page.locator('#position')).toHaveText('2 / 2');
+    await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/backgrounds/16-bg-boss.webp'));
+    await expect(page.locator('#download')).toHaveAttribute('download', 'level-16-16-bg-boss.webp');
+    await page.locator('#close').click();
+
+    await page.locator('#level-filter').selectOption('all');
+    await expect(visible).toHaveCount(LEVELS.length * 2);
+    await types.locator('summary').click();
+    await types.getByLabel('背景·击败 Boss').uncheck();
+    await expect(visible).toHaveCount(LEVELS.length);
+    await expect(visible.first()).toHaveAttribute('data-image-type', 'bg-clear');
+    await types.getByLabel('扣图').check();
+    await types.getByLabel('完成图', { exact: true }).check();
+    await expect(page.locator('#levels figure[data-image-type="clear"]:visible')).toHaveCount(LEVELS.length);
+    await expect(page.locator('#levels figure[data-image-type="cutout"]:visible')).toHaveCount(LEVELS.length * 3);
+    await expect(page.locator('#levels figure[data-image-type="tachie"]:visible')).toHaveCount(0);
+    await expect(page.locator('#levels figure[data-image-type="bg-boss"]:visible')).toHaveCount(0);
+    await types.getByLabel('背景·满血+完成').uncheck();
+    await types.getByLabel('扣图').uncheck();
+    await types.getByLabel('完成图', { exact: true }).uncheck();
+    await expect(page.locator('#filter-empty')).toBeVisible();
+    await preset.getByRole('button', { name: '关卡图' }).click();
+    await expect(visible).toHaveCount(LEVELS.length * 3);
+    await expect(page.locator('#levels figure[data-image-type="clear"] .file').first()).toHaveText(LEVELS[0].restored);
+    await expect(page.locator('#levels figure[data-image-type="tachie"]:visible')).toHaveCount(0);
+    await expect(page.locator('#levels figure[data-image-type="cutout"]:visible')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
@@ -503,6 +697,10 @@ const FIX_R1_TACHIE = new Set([
 /** Human plates replaced in place for r9. Level 12 kept the previous file. */
 function reviewed(file: string) {
   const path = file.replace(/^\.\.\//, '');
+  if (/^review\/(?:cutouts|backgrounds)\/\d+-.+\.webp$/.test(path)
+    || /^review\/previews\/\d+-(?:cutout-.+|bg-(?:clear|boss))\.webp$/.test(path)) {
+    return `../${path}?v=avg-1`;
+  }
   const master = /^review\/tachie\/(.+)\.webp$/.exec(path);
   const preview = /^review\/previews\/(\d+)-tachie-(.+)\.webp$/.exec(path);
   const fixStem = master?.[1] ?? (preview ? `${preview[1]}-${preview[2]}` : undefined);
@@ -582,9 +780,11 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`/review/${pageName}.html`);
     const tachieCount = pageName === 'rewards' ? TACHIE_CARD_COUNT : 0;
-    const art = page.locator(pageName === 'rewards' ? '#levels figure:not([data-image-type="tachie"])' : '#levels figure');
+    const cutoutCount = pageName === 'rewards' ? LEVELS.length * 3 : 0;
+    const backgroundCount = pageName === 'rewards' ? LEVELS.length * 2 : 0;
+    const art = page.locator(pageName === 'rewards' ? '#levels figure[data-image-type="clear"], #levels figure[data-image-type="full"], #levels figure[data-image-type="boss"]' : '#levels figure');
     await expect(page.locator('#levels section')).toHaveCount(LEVELS.length);
-    await expect(page.locator('#levels img')).toHaveCount(count + tachieCount);
+    await expect(page.locator('#levels img')).toHaveCount(count + tachieCount + cutoutCount + backgroundCount);
     // Trigger lazy assets, including the final chapters below the viewport.
     const broken = await page.locator('#levels img').evaluateAll(async images => {
       await Promise.all(images.map(image => {
@@ -664,7 +864,7 @@ for (const width of [1280, 390]) {
   test(`review switches all rewards and downloads without losing place at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/review/rewards.html');
-    const images = page.locator('#levels figure:not([data-image-type="tachie"]) img');
+    const images = page.locator('#levels figure[data-image-type="clear"] img, #levels figure[data-image-type="full"] img, #levels figure[data-image-type="boss"] img');
     const toggle = page.locator('#form-toggle');
     const previewPaths = (form: string) => LEVELS.flatMap(l => ['restored', 'ninety', 'perfect'].map(kind => `review/previews/${l.id}-${kind}-${form}.webp`));
     const humanPaths = previewPaths('human'), monsterPaths = previewPaths('monster');
@@ -811,7 +1011,7 @@ test('loads visible previews first, then retains all forms for later comparisons
     await expect.poll(() => visibleRequested).toBe(true);
     expect(requested.some(path => path.endsWith('/10-perfect-monster.webp'))).toBe(false);
     release();
-    const previewCount = LEVELS.length * 6 + TACHIE_LEVELS.length * 2 + TACHIE_OUTFIT_LEVELS.length * 2 + TACHIE_MONSTER_OUTFIT_LEVELS.length * 2;
+    const previewCount = LEVELS.length * 6 + TACHIE_LEVELS.length * 2 + TACHIE_OUTFIT_LEVELS.length * 2 + TACHIE_MONSTER_OUTFIT_LEVELS.length * 2 + LEVELS.length * 3 * 2 + LEVELS.length * 2;
     await expect.poll(() => completed.size, { timeout: 30000 }).toBe(previewCount);
     const before = await page.evaluate(() => (window as any).__previewImagesCreated);
     expect(before).toBe(previewCount);
