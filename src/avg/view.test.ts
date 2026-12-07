@@ -23,6 +23,32 @@ describe('avg stage presentation', () => {
     expect(nameLabel).toContain('id="avg-name-roll"');
   });
 
+  it('uses icon-only story controls on phones and keeps the Chinese names', () => {
+    const html = readFileSync(new URL('../main.ts', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+    const view = readFileSync(new URL('./view.ts', import.meta.url), 'utf8');
+    for (const label of ['上一句', '记录', '自动', '隐藏', '跳过本段', '全部跳过', '返回', '显示']) {
+      expect(html).toContain(`aria-label="${label}"`);
+      expect(html).toContain(`>${label}</span>`);
+    }
+    for (const name of ['back', 'log', 'play', 'eye', 'eyeOff', 'skip', 'skipAll', 'leave']) {
+      expect(html).toContain(`${name}:`);
+    }
+    expect(html).toContain('avg-ico-play');
+    expect(html).toContain('avg-ico-pause');
+    expect(view).toContain('自动中');
+    expect(view).not.toMatch(/autoButton\.textContent/);
+    expect(view).toContain("querySelector('.avg-ico-play')");
+    expect(view).toContain("querySelector('.avg-ico-pause')");
+    const phone = css.slice(css.indexOf('icon-only squares'));
+    expect(phone).toMatch(/@media\(max-width:620px\),\(orientation:landscape\) and \(max-height:560px\) and \(max-width:1000px\)/);
+    expect(phone).toMatch(/\.avg-controls\{[^}]*flex-wrap:nowrap/);
+    expect(phone).toMatch(/\.avg-controls button,\.avg-reveal\{[^}]*width:44px[^}]*height:44px[^}]*min-width:44px/);
+    expect(phone).toMatch(/\.avg-label[^}]*clip-path:inset\(50%\)/);
+    expect(css).toMatch(/\.avg-controls button>svg,\.avg-reveal>svg,\.avg-controls \.avg-ico\{display:none\}/);
+    expect(css).toMatch(/\.avg-controls button\[hidden\],\.avg-reveal\[hidden\],\.avg-controls \.avg-ico\[hidden\]\{display:none !important\}/);
+  });
+
   it('uses the typed name on the nameplate and in the line', () => {
     const line = presentLine({ speaker: '沈照微', text: '沈照微。巡印者。', askName: true }, '阿宁');
     expect(line).toMatchObject({ speaker: '阿宁', text: '阿宁。巡印者。', askName: true });
