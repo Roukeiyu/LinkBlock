@@ -11,6 +11,7 @@ import { useSpriteSheet } from './render-enemies';
 import { lakeAudio, MENU_MUSIC } from './audio';
 import { POWER_UP_COLORS, POWER_UP_KINDS, POWER_UP_LABELS, POWER_UP_RADIUS, POWER_UP_RESPAWN_SECONDS, WARD_RADIUS, type PowerUp } from './powerups';
 import { SLAY_INK, SLAY_INK_GLOW } from './slay-ink';
+import { CHARACTER_FORM_KEY } from './avg/form';
 import { rollPlayerName } from './avg/names';
 import { mountStory } from './avg/view';
 import { STAT_CAP, STAT_COST, STAT_IDS, STAT_LABELS, STAT_NOTES, adjustAllocation, badgePoints, emptyAllocation, modifiersFor, readAllocation, spent, writeAllocation, PROGRESS_STORAGE_KEYS, type StatAllocation, type StatId } from './stats';
@@ -254,7 +255,7 @@ const sameAsset = (src: string, file: string) => {
   try { return new URL(src, location.href).pathname.endsWith(file); }
   catch { return src.split('?')[0].endsWith(file); }
 };
-const FORM_KEY = 'linkblock.fenglin.character-form';
+const FORM_KEY = CHARACTER_FORM_KEY;
 let monsterForm = false;
 try { monsterForm = localStorage.getItem(FORM_KEY) === 'monster'; } catch { /* Storage may be unavailable. */ }
 function pageGameOptions(level: LevelDef) {
@@ -330,6 +331,7 @@ const story = mountStory({
   onEnterLevel: levelId => beginLevel(levelId, 'story'),
   onLeave: () => showMenu(),
   shade: () => placeShade(),
+  characterForm: () => monsterForm ? 'monster' : 'human',
 });
 const menuName = $<HTMLInputElement>('#menu-name');
 menuName.value = story.protagonistName();
@@ -1426,7 +1428,7 @@ $('#menu-form').addEventListener('click', () => {
   monsterForm = !monsterForm;
   try { localStorage.setItem(FORM_KEY, monsterForm ? 'monster' : 'human'); } catch { /* Storage may be unavailable. */ }
   game.setOpeningFace(gameOptionsFor(current, monsterForm).openingFace);
-  loadLevelArt(current); paintFormControls(); sync();
+  loadLevelArt(current); paintFormControls(); story.refreshForm(); sync();
 });
 for (const button of document.querySelectorAll<HTMLButtonElement>('.form-preview')) {
   const setPreview = (on: boolean) => { previewOtherForm = on; paintGalleryForm(); };

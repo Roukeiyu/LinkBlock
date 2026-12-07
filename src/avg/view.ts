@@ -1,6 +1,8 @@
 import { LEVELS, levelById } from '../levels';
 import type { RewardId } from '../rewards';
+import { presentFormLine } from './appearance';
 import { scenePlate } from './art';
+import type { CharacterForm } from './form';
 import {
   advance, autoDelayMs, back, bookFromChapters, choose, sceneUnlocked, skipAll, skipScene,
   startPlayback, toggleAuto, toggleLog, viewOf, type PlayState, type SceneRef,
@@ -9,7 +11,7 @@ import { planVictory, type VictoryPlan } from './loop';
 import { rollPlayerName } from './names';
 import { presentLine, substituteProtagonist } from './present';
 import { chapterById, CHAPTERS } from './story';
-import type { SceneKind } from './script';
+import type { AvgLine, SceneKind } from './script';
 import { hasSeen, markSeen, normalizePlayerName, protagonistName, readAvg, writeAvg, type AvgSave } from './storage';
 
 const book = bookFromChapters(CHAPTERS);
@@ -29,6 +31,8 @@ export interface StoryHooks {
   /** Leave the story for the title menu without finishing the current scene. */
   onLeave: () => void;
   shade: () => void;
+  /** Current 角色形态. Read again on every paint so a toggle updates the open scene. */
+  characterForm: () => CharacterForm;
 }
 
 type Mode = 'opening' | 'victory' | 'journal';
@@ -138,16 +142,25 @@ export function mountStory(hooks: StoryHooks) {
     choices.hidden = labels.length === 0;
   }
 
+  function formed(line: AvgLine, ref: SceneRef): AvgLine {
+    return presentFormLine(ref.levelId, ref.kind, line, hooks.characterForm());
+  }
+
+  function voiced(line: AvgLine, ref: SceneRef, name: string): AvgLine {
+    return presentLine(formed(line, ref), name);
+  }
+
   function paint() {
     if (!state) return;
     const view = viewOf(state, book);
     if (!view) { finish(); return; }
     const level = levelById(view.ref.levelId);
     const chapter = chapterById(view.ref.levelId);
-    const plate = scenePlate(view.ref.levelId, view.ref.kind, view.line);
+    const formedLine = formed(view.line, view.ref);
+    const plate = scenePlate(view.ref.levelId, view.ref.kind, formedLine, hooks.characterForm());
     setImage(bg, plate.background, '');
     setImage(figure, plate.cutout, plate.cutout ? `${chapter.name}` : '');
-    if (view.line.expression) figure.dataset.expression = view.line.expression;
+    if (formedLine.expression) figure.dataset.expression = formedLine.expression;
     else delete figure.dataset.expression;
     const savedName = protagonistName(save);
     const lineKey = `${view.ref.levelId}:${view.ref.kind}:${view.lineIndex}:${view.waitingChoice ? 'choice' : 'shown'}`;
@@ -159,11 +172,11 @@ export function mountStory(hooks: StoryHooks) {
     }
     if (!asking) nameKey = '';
     const activeName = asking ? (normalizePlayerName(nameInput.value) || savedName) : savedName;
-    const shown = presentLine(view.line, activeName);
-    speaker.hidden = asking || !shown.speaker;
-    speaker.textContent = shown.speaker ?? '';
+    const spoken = presentLine(formedLine, activeName);
+    speaker.hidden = asking || !spoken.speaker;
+    speaker.textContent = spoken.speaker ?? '';
     nameField.hidden = !asking;
-    text.textContent = shown.text;
+    text.textContent = spoken.text;
     const count = view.sceneCount > 1 ? ` · ${view.sceneIndex + 1}/${view.sceneCount}` : '';
     meta.textContent = `${level.title} · ${KIND_LABEL[view.ref.kind]}${count}`;
     backButton.disabled = !view.canBack;
@@ -176,9 +189,9 @@ export function mountStory(hooks: StoryHooks) {
     logButton.setAttribute('aria-pressed', String(state.logOpen));
     logPanel.hidden = !state.logOpen;
     if (state.logOpen) {
-      logList.innerHTML = view.log.map((line, index) => {
+      logList.innerHTML = view.log.map((entry, index) => {
         const name = index === view.log.length - 1 ? activeName : savedName;
-        const spoken = presentLine(line, name);
+        const spoken = voiced(entry, view.ref, name);
         const who = spoken.speaker ? `<b>${escapeHtml(spoken.speaker)}</b>` : '<b>旁白</b>';
         const mark = index === view.log.length - 1 ? ' is-current' : '';
         return `<p class="avg-log-line${mark}">${who}<span>${escapeHtml(spoken.text)}</span></p>`;
@@ -249,7 +262,7 @@ export function mountStory(hooks: StoryHooks) {
     if (!state?.auto || state.logOpen || textHidden) return;
     const view = viewOf(state, book);
     if (!view || view.waitingChoice || view.line.askName) return;
-    timer = window.setTimeout(goAdvance, autoDelayMs(view.line.text));
+    timer = window.setTimeout(goAdvance, autoDelayMs(voiced(view.line, view.ref, protagonistName(save)).text));
   }
 
   function begin(queue: readonly SceneRef[], nextMode: Mode) {
@@ -438,5 +451,6 @@ export function mountStory(hooks: StoryHooks) {
       if (!journal.hidden && event.code === 'Escape') { closeJournal(); return true; }
       return false;
     },
+    refreshForm() { if (state) paint(); },
   };
 }

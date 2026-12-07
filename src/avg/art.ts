@@ -1,4 +1,5 @@
 import { artworkRevision } from '../levels';
+import type { CharacterForm } from './form';
 import type { SceneKind, AvgLine, CutoutId, ExpressionId } from './script';
 
 export type PlateBg = 'clear' | 'boss';
@@ -11,8 +12,19 @@ export function backgroundFile(levelId: number, bg: PlateBg): string {
   return `review/backgrounds/${levelId}-bg-${bg}.webp`;
 }
 
-export function defaultCutout(kind: SceneKind): CutoutId {
+const MONSTER_PLATE: Record<CutoutId, CutoutId> = {
+  human: 'monster',
+  'human-ninety': 'monster-ninety',
+  'human-perfect': 'monster-perfect',
+  monster: 'monster',
+  'monster-ninety': 'monster-ninety',
+  'monster-perfect': 'monster-perfect',
+};
+
+/** Reward scenes always use the monster plates. Other scenes follow the character-form setting. */
+export function defaultCutout(kind: SceneKind, form: CharacterForm = 'human'): CutoutId {
   if (kind === 'reward') return 'monster';
+  if (form === 'monster') return kind === 'extra' ? 'monster-ninety' : 'monster';
   if (kind === 'extra') return 'human-ninety';
   return 'human';
 }
@@ -36,11 +48,20 @@ const MONSTER_MOOD: Partial<Record<ExpressionId, CutoutId>> = {
   smile: 'monster-perfect',
 };
 
-/** Explicit cutout wins. An expression with no plate returns undefined so the scene default is used. */
-export function expressionCutout(kind: SceneKind, line: AvgLine): CutoutId | null | undefined {
-  if (line.cutout !== undefined) return line.cutout;
+function plateForForm(cutout: CutoutId, kind: SceneKind, form: CharacterForm): CutoutId {
+  if (kind === 'reward' || form === 'human') return cutout;
+  return MONSTER_PLATE[cutout];
+}
+
+/**
+ * Explicit `@none` and `@monster` tags win.
+ * A human plate on opening / main / extra follows the form, so monster form does not keep a human standee.
+ * An expression with no plate returns undefined so the scene default is used.
+ */
+export function expressionCutout(kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): CutoutId | null | undefined {
+  if (line.cutout !== undefined) return line.cutout === null ? null : plateForForm(line.cutout, kind, form);
   if (!line.expression) return undefined;
-  const table = kind === 'reward' ? MONSTER_MOOD : HUMAN_MOOD;
+  const table = kind === 'reward' || form === 'monster' ? MONSTER_MOOD : HUMAN_MOOD;
   return table[line.expression];
 }
 
@@ -49,10 +70,10 @@ export function defaultBackground(kind: SceneKind): PlateBg {
 }
 
 /** Cutout layered on the completed plate. A checkerboard is never used in play. */
-export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine): { background: string; cutout: string | null } {
+export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): { background: string; cutout: string | null } {
   const bg = line.bg ?? defaultBackground(kind);
-  const resolved = expressionCutout(kind, line);
-  const figure = resolved === undefined ? defaultCutout(kind) : resolved;
+  const resolved = expressionCutout(kind, line, form);
+  const figure = resolved === undefined ? defaultCutout(kind, form) : resolved;
   return {
     background: backgroundFile(levelId, bg),
     cutout: figure ? cutoutFile(levelId, figure) : null,
