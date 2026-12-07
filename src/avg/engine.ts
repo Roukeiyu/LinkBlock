@@ -3,7 +3,7 @@ import { type AvgChapter, type AvgLine, type SceneKind, linesOf } from './script
 
 export interface SceneRef { levelId: number; kind: SceneKind }
 
-export const SCENE_KINDS: readonly SceneKind[] = ['main', 'extra', 'reward'];
+export const SCENE_KINDS: readonly SceneKind[] = ['opening', 'main', 'extra', 'reward'];
 
 const REWARD_ORDER: readonly RewardId[] = ['clear', 'ninety', 'perfect'];
 
@@ -14,7 +14,7 @@ export function sceneKey(ref: SceneRef): string {
 }
 
 export function parseSceneKey(key: string): SceneRef | undefined {
-  const match = /^([1-9]|1\d|20):(main|extra|reward)$/.exec(key);
+  const match = /^([1-9]|1\d|20):(opening|main|extra|reward)$/.exec(key);
   if (!match) return undefined;
   return { levelId: Number(match[1]), kind: match[2] as SceneKind };
 }
@@ -26,6 +26,7 @@ export function queueFromFresh(levelId: number, fresh: readonly RewardId[]): Sce
 }
 
 export function sceneUnlocked(rewards: { clear: boolean; ninety: boolean; perfect: boolean }, kind: SceneKind): boolean {
+  if (kind === 'opening') return false;
   if (kind === 'main') return rewards.clear;
   if (kind === 'extra') return rewards.ninety;
   return rewards.perfect;
@@ -53,56 +54,138 @@ export interface PlayState {
   queue: SceneRef[];
   sceneIndex: number;
   lineIndex: number;
+  /** Option index whose reply is on screen. Null means the prompt, with buttons if this line chooses. */
+  reply: number | null;
+  /** Picks in the current scene, by line index. Missing entries are unanswered. */
+  picks: number[];
   auto: boolean;
   logOpen: boolean;
 }
 
 export function startPlayback(queue: readonly SceneRef[]): PlayState {
-  return { queue: queue.map(ref => ({ ...ref })), sceneIndex: 0, lineIndex: 0, auto: false, logOpen: false };
+  return { queue: queue.map(ref => ({ ...ref })), sceneIndex: 0, lineIndex: 0, reply: null, picks: [], auto: false, logOpen: false };
 }
+
+export interface ChoiceDefault { levelId: number; kind: SceneKind; lineIndex: number; optionIndex: number }
 
 export interface AdvanceResult {
   state: PlayState;
   /** Scenes finished by this action, including ones skipped. */
   seen: SceneRef[];
   finished: boolean;
+  /** The current line is a choice and is still waiting for a click. */
+  needsChoice: boolean;
+  /** Choices a skip resolved with the neutral first option, or a pick already made. */
+  defaults: ChoiceDefault[];
 }
 
 function clone(state: PlayState, patch: Partial<PlayState> = {}): PlayState {
-  return { ...state, queue: state.queue.map(ref => ({ ...ref })), ...patch };
+  return { ...state, queue: state.queue.map(ref => ({ ...ref })), picks: state.picks.slice(), ...patch };
+}
+
+function currentLine(state: PlayState, book: ScriptBook): AvgLine | undefined {
+  const ref = state.queue[state.sceneIndex];
+  if (!ref) return undefined;
+  return book.line(ref, state.lineIndex);
+}
+
+export function waitingForChoice(state: PlayState, book: ScriptBook): boolean {
+  if (state.reply !== null) return false;
+  return Boolean(currentLine(state, book)?.choice?.length);
+}
+
+/** First option. Skipping a scene uses this so the script can continue without a click. */
+export function defaultChoiceIndex(): number {
+  return 0;
+}
+
+function defaultsIn(ref: SceneRef, book: ScriptBook, picks: readonly number[]): ChoiceDefault[] {
+  const found: ChoiceDefault[] = [];
+  for (let lineIndex = 0; lineIndex < book.lineCount(ref); lineIndex++) {
+    const choice = book.line(ref, lineIndex).choice;
+    if (!choice?.length) continue;
+    const picked = picks[lineIndex];
+    const optionIndex = picked >= 0 && picked < choice.length ? picked : defaultChoiceIndex();
+    found.push({ levelId: ref.levelId, kind: ref.kind, lineIndex, optionIndex });
+  }
+  return found;
+}
+
+function finishScene(state: PlayState, book: ScriptBook): AdvanceResult {
+  const ref = state.queue[state.sceneIndex];
+  const next = state.sceneIndex + 1;
+  if (next >= state.queue.length) return { state: clone(state, { reply: null, logOpen: false }), seen: [ref], finished: true, needsChoice: false, defaults: [] };
+  return {
+    state: clone(state, { sceneIndex: next, lineIndex: 0, reply: null, picks: [], logOpen: false }),
+    seen: [ref], finished: false, needsChoice: false, defaults: [],
+  };
 }
 
 export function advance(state: PlayState, book: ScriptBook): AdvanceResult {
   const ref = state.queue[state.sceneIndex];
-  if (!ref) return { state, seen: [], finished: true };
+  if (!ref) return { state, seen: [], finished: true, needsChoice: false, defaults: [] };
+  if (waitingForChoice(state, book)) return { state, seen: [], finished: false, needsChoice: true, defaults: [] };
   const lastLine = state.lineIndex >= book.lineCount(ref) - 1;
-  if (!lastLine) return { state: clone(state, { lineIndex: state.lineIndex + 1, logOpen: false }), seen: [], finished: false };
-  const next = state.sceneIndex + 1;
-  if (next >= state.queue.length) return { state: clone(state, { logOpen: false }), seen: [ref], finished: true };
-  return { state: clone(state, { sceneIndex: next, lineIndex: 0, logOpen: false }), seen: [ref], finished: false };
+  if (state.reply !== null) {
+    if (lastLine) return finishScene(state, book);
+    return { state: clone(state, { lineIndex: state.lineIndex + 1, reply: null, logOpen: false }), seen: [], finished: false, needsChoice: false, defaults: [] };
+  }
+  if (!lastLine) return { state: clone(state, { lineIndex: state.lineIndex + 1, reply: null, logOpen: false }), seen: [], finished: false, needsChoice: false, defaults: [] };
+  return finishScene(state, book);
 }
 
-/** Step back one line. From the first line of a later scene, return to the previous scene's last line. */
+export function choose(state: PlayState, book: ScriptBook, optionIndex: number): PlayState {
+  const line = currentLine(state, book);
+  if (!line?.choice || state.reply !== null) return state;
+  if (optionIndex < 0 || optionIndex >= line.choice.length) return state;
+  const picks = state.picks.slice();
+  picks[state.lineIndex] = optionIndex;
+  return clone(state, { reply: optionIndex, picks, logOpen: false });
+}
+
+/** Step back one line. From a reply, return to its choice. From the next line, return to the reply that was picked. */
 export function back(state: PlayState, book: ScriptBook): PlayState {
-  if (state.lineIndex > 0) return clone(state, { lineIndex: state.lineIndex - 1, logOpen: false });
+  if (state.reply !== null) return clone(state, { reply: null, logOpen: false });
+  if (state.lineIndex > 0) {
+    const lineIndex = state.lineIndex - 1;
+    const ref = state.queue[state.sceneIndex];
+    const previous = book.line(ref, lineIndex);
+    const picked = state.picks[lineIndex];
+    const reply = previous.choice && picked >= 0 && picked < previous.choice.length ? picked : null;
+    return clone(state, { lineIndex, reply, logOpen: false });
+  }
   if (state.sceneIndex <= 0) return state;
   const sceneIndex = state.sceneIndex - 1;
   const ref = state.queue[sceneIndex];
-  return clone(state, { sceneIndex, lineIndex: Math.max(0, book.lineCount(ref) - 1), logOpen: false });
+  return clone(state, { sceneIndex, lineIndex: Math.max(0, book.lineCount(ref) - 1), reply: null, picks: [], logOpen: false });
 }
 
 export function skipScene(state: PlayState, book: ScriptBook): AdvanceResult {
   const ref = state.queue[state.sceneIndex];
-  if (!ref) return { state, seen: [], finished: true };
+  if (!ref) return { state, seen: [], finished: true, needsChoice: false, defaults: [] };
+  const defaults = defaultsIn(ref, book, state.picks);
   const next = state.sceneIndex + 1;
-  if (next >= state.queue.length) return { state: clone(state, { lineIndex: Math.max(0, book.lineCount(ref) - 1), logOpen: false }), seen: [ref], finished: true };
-  return { state: clone(state, { sceneIndex: next, lineIndex: 0, logOpen: false }), seen: [ref], finished: false };
+  if (next >= state.queue.length) {
+    return {
+      state: clone(state, { lineIndex: Math.max(0, book.lineCount(ref) - 1), reply: null, logOpen: false }),
+      seen: [ref], finished: true, needsChoice: false, defaults,
+    };
+  }
+  return {
+    state: clone(state, { sceneIndex: next, lineIndex: 0, reply: null, picks: [], logOpen: false }),
+    seen: [ref], finished: false, needsChoice: false, defaults,
+  };
 }
 
-export function skipAll(state: PlayState): AdvanceResult {
+export function skipAll(state: PlayState, book: ScriptBook): AdvanceResult {
+  const defaults: ChoiceDefault[] = [];
+  for (let index = state.sceneIndex; index < state.queue.length; index++) {
+    const ref = state.queue[index];
+    defaults.push(...defaultsIn(ref, book, index === state.sceneIndex ? state.picks : []));
+  }
   const seen = state.queue.slice(state.sceneIndex);
   const last = state.queue.length - 1;
-  return { state: clone(state, { sceneIndex: Math.max(0, last), logOpen: false }), seen, finished: true };
+  return { state: clone(state, { sceneIndex: Math.max(0, last), reply: null, logOpen: false }), seen, finished: true, needsChoice: false, defaults };
 }
 
 export function toggleAuto(state: PlayState): PlayState {
@@ -123,6 +206,8 @@ export interface PlayView {
   canBack: boolean;
   /** Lines already revealed in this scene, including the current one. */
   log: AvgLine[];
+  waitingChoice: boolean;
+  choices: { label: string }[];
 }
 
 export function viewOf(state: PlayState, book: ScriptBook): PlayView | undefined {
@@ -130,12 +215,20 @@ export function viewOf(state: PlayState, book: ScriptBook): PlayView | undefined
   if (!ref) return undefined;
   const lineCount = book.lineCount(ref);
   const lineIndex = Math.min(state.lineIndex, lineCount - 1);
-  const all = Array.from({ length: lineIndex + 1 }, (_, index) => book.line(ref, index));
+  const scriptLine = book.line(ref, lineIndex);
+  const waitingChoice = waitingForChoice(state, book);
+  const option = scriptLine.choice && state.reply !== null ? scriptLine.choice[state.reply] : undefined;
+  const line: AvgLine = option
+    ? { speaker: option.speaker, text: option.reply, ...(option.expression ? { expression: option.expression } : {}) }
+    : scriptLine;
+  const log = Array.from({ length: lineIndex + 1 }, (_, index) => index === lineIndex ? line : book.line(ref, index));
   return {
-    ref, line: all[lineIndex], lineIndex, lineCount,
+    ref, line, lineIndex, lineCount,
     sceneIndex: state.sceneIndex, sceneCount: state.queue.length,
-    canBack: lineIndex > 0 || state.sceneIndex > 0,
-    log: all,
+    canBack: state.reply !== null || lineIndex > 0 || state.sceneIndex > 0,
+    log,
+    waitingChoice,
+    choices: waitingChoice ? scriptLine.choice!.map(item => ({ label: item.label })) : [],
   };
 }
 

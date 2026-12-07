@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 import type { Game } from '../src/engine';
 
 declare global { interface Window { powerUpGame: () => Game } }
@@ -18,7 +19,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
         };` });
     });
     await page.clock.install(); await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-    await page.goto('/'); await page.locator('#menu-start').click();
+    await page.goto('/'); await page.locator('#menu-start').click(); await dismissAvgIfOpen(page);
     await page.locator('#board').focus(); await page.keyboard.press('Space'); await page.clock.runFor(160);
     const item = await page.evaluate(() => window.powerUpGame().powerUp);
     expect(item).toBeDefined(); expect(['slow', 'stop', 'speed', 'bomb', 'shuffle', 'shield', 'ward']).toContain(item!.kind);

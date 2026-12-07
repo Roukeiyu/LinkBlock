@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 import { LEVELS } from '../src/levels';
 
 // Face centres measured from the actual artwork, independent of opening bounds.
@@ -36,6 +37,7 @@ for (const sample of [
     await page.clock.install();
     await page.locator('#menu-levels').click();
     await page.locator(`#level-list [data-level="${sample.level}"]`).click();
+    await dismissAvgIfOpen(page);
     await page.evaluate(async sealed => {
       const image = new Image(); image.src = sealed; await image.decode();
     }, LEVELS[sample.level - 1].sealed);
@@ -96,6 +98,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       await page.goto('/');
       await page.locator('#menu-levels').click();
       await page.locator(`#level-list [data-level="${level}"]`).click();
+      await dismissAvgIfOpen(page);
       await page.clock.runFor(16);
       let state = await read();
       expect(state.phase).toBe('opening'); safe(state.opening.region, state.face);

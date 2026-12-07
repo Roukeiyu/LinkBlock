@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_CODEX, applyUnlocks, freshUnlocks } from '../rewards';
 import {
-  advance, autoDelayMs, back, bookFromChapters, parseSceneKey, queueFromFresh, sceneKey, sceneUnlocked,
-  skipAll, skipScene, startPlayback, toggleAuto, toggleLog, viewOf, type SceneRef, type ScriptBook,
+  advance, autoDelayMs, back, bookFromChapters, choose, parseSceneKey, queueFromFresh, sceneKey, sceneUnlocked,
+  skipAll, skipScene, startPlayback, toggleAuto, toggleLog, viewOf, waitingForChoice, type SceneRef, type ScriptBook,
 } from './engine';
+import { planVictory, shouldPlayOpening } from './loop';
 import type { AvgLine } from './script';
 import { EMPTY_AVG, hasSeen, markSeen, readAvg, writeAvg } from './storage';
 
@@ -47,6 +48,7 @@ describe('story unlock queue', () => {
     expect(sceneUnlocked({ clear: true, ninety: true, perfect: true }, 'reward')).toBe(true);
     expect(sceneKey({ levelId: 12, kind: 'extra' })).toBe('12:extra');
     expect(parseSceneKey('20:reward')).toEqual({ levelId: 20, kind: 'reward' });
+    expect(parseSceneKey('3:opening')).toEqual({ levelId: 3, kind: 'opening' });
     expect(parseSceneKey('0:main')).toBeUndefined();
     expect(parseSceneKey('21:main')).toBeUndefined();
     expect(parseSceneKey('1:nope')).toBeUndefined();
@@ -85,7 +87,7 @@ describe('playback, skip, and replay', () => {
     expect(skipped.seen).toEqual([ref('main')]);
     expect(skipped.finished).toBe(false);
     expect(viewOf(skipped.state, script)?.ref.kind).toBe('extra');
-    const rest = skipAll(skipped.state);
+    const rest = skipAll(skipped.state, script);
     expect(rest.finished).toBe(true);
     expect(rest.seen.map(scene => scene.kind)).toEqual(['extra', 'reward']);
     const only = skipScene(startPlayback([ref('reward')]), script);
@@ -102,6 +104,54 @@ describe('playback, skip, and replay', () => {
     const logged = toggleLog(toggleAuto(replay));
     expect(logged.auto).toBe(true);
     expect(logged.logOpen).toBe(true);
+  });
+
+  it('pauses on a choice, merges back, and lets skip take the neutral option', () => {
+    const choiceLine: AvgLine = {
+      text: '他等你。',
+      choice: [
+        { label: '先听着', reply: '你继续。' },
+        { label: '靠近一点', reply: '那我走近半步。', speaker: '阿澈', expression: 'soft' },
+      ],
+    };
+    const lines: AvgLine[] = [choiceLine, { text: '下一句仍是同一件。' }];
+    const scriptBook = book(lines);
+    let state = startPlayback([ref('opening')]);
+    expect(waitingForChoice(state, scriptBook)).toBe(true);
+    const blocked = advance(state, scriptBook);
+    expect(blocked.needsChoice).toBe(true);
+    expect(blocked.state).toBe(state);
+    const warm = choose(state, scriptBook, 1);
+    expect(viewOf(warm, scriptBook)?.line).toMatchObject({ speaker: '阿澈', text: '那我走近半步。', expression: 'soft' });
+    expect(waitingForChoice(warm, scriptBook)).toBe(false);
+    const merged = advance(warm, scriptBook);
+    expect(viewOf(merged.state, scriptBook)?.line.text).toBe('下一句仍是同一件。');
+    const other = advance(choose(state, scriptBook, 0), scriptBook);
+    expect(viewOf(other.state, scriptBook)?.line.text).toBe('下一句仍是同一件。');
+    expect(viewOf(back(warm, scriptBook), scriptBook)?.waitingChoice).toBe(true);
+    const skipped = skipScene(state, scriptBook);
+    expect(skipped.finished).toBe(true);
+    expect(skipped.defaults).toEqual([{ levelId: 1, kind: 'opening', lineIndex: 0, optionIndex: 0 }]);
+  });
+
+  it('plays an opening before a new level and continues a first clear into the next one', () => {
+    expect(shouldPlayOpening({ levelId: 1, cleared: false, seenOpening: false, resume: false })).toBe(true);
+    expect(shouldPlayOpening({ levelId: 1, cleared: false, seenOpening: true, resume: false })).toBe(false);
+    expect(shouldPlayOpening({ levelId: 1, cleared: true, seenOpening: false, resume: false })).toBe(false);
+    expect(shouldPlayOpening({ levelId: 4, cleared: false, seenOpening: false, resume: true })).toBe(false);
+    const first = planVictory({ levelId: 6, levelCount: 20, fresh: ['clear', 'ninety'], seenOpening: () => false });
+    expect(first.after).toBe('next-level');
+    expect(first.nextLevelId).toBe(7);
+    expect(first.queue.map(scene => `${scene.levelId}:${scene.kind}`)).toEqual(['6:main', '6:extra', '7:opening']);
+    const seenNext = planVictory({ levelId: 6, levelCount: 20, fresh: ['clear'], seenOpening: id => id === 7 });
+    expect(seenNext.queue.map(scene => scene.kind)).toEqual(['main']);
+    expect(seenNext.after).toBe('next-level');
+    const improved = planVictory({ levelId: 6, levelCount: 20, fresh: ['perfect'], seenOpening: () => false });
+    expect(improved).toMatchObject({ after: 'settlement', queue: [{ levelId: 6, kind: 'reward' }] });
+    const finale = planVictory({ levelId: 20, levelCount: 20, fresh: ['clear', 'ninety', 'perfect'], seenOpening: () => false });
+    expect(finale.after).toBe('settlement');
+    expect(finale.queue.map(scene => scene.kind)).toEqual(['main', 'extra', 'reward']);
+    expect(planVictory({ levelId: 3, levelCount: 20, fresh: [], seenOpening: () => false })).toEqual({ queue: [], after: 'settlement' });
   });
 
   it('waits longer on a longer line', () => {
@@ -137,7 +187,7 @@ describe('story progress storage', () => {
   });
 
   it('uses the real chapter book only as a line source', () => {
-    const sample = bookFromChapters([{ levelId: 2, name: '临沙', main: three, extra: three, reward: three }]);
+    const sample = bookFromChapters([{ levelId: 2, name: '临沙', opening: three, main: three, extra: three, reward: three }]);
     expect(sample.lineCount({ levelId: 2, kind: 'extra' })).toBe(3);
     expect(sample.line({ levelId: 2, kind: 'main' }, 1).speaker).toBe('甲');
   });

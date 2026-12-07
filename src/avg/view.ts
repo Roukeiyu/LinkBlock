@@ -2,15 +2,17 @@ import { LEVELS, levelById } from '../levels';
 import type { RewardId } from '../rewards';
 import { scenePlate } from './art';
 import {
-  advance, autoDelayMs, back, bookFromChapters, queueFromFresh, sceneUnlocked, skipAll, skipScene,
+  advance, autoDelayMs, back, bookFromChapters, choose, sceneUnlocked, skipAll, skipScene,
   startPlayback, toggleAuto, toggleLog, viewOf, type PlayState, type SceneRef,
 } from './engine';
+import { planVictory, type VictoryPlan } from './loop';
 import { chapterById, CHAPTERS, PROTAGONIST } from './story';
 import type { SceneKind } from './script';
 import { hasSeen, markSeen, readAvg, writeAvg, type AvgSave } from './storage';
 
 const book = bookFromChapters(CHAPTERS);
-const KIND_LABEL: Record<SceneKind, string> = { main: '通关解封', extra: '满血余韵', reward: '魔物相认' };
+const KIND_LABEL: Record<SceneKind, string> = { opening: '初见', main: '通关解封', extra: '满血余韵', reward: '魔物相认' };
+const JOURNAL_KINDS: readonly SceneKind[] = ['opening', 'main', 'extra', 'reward'];
 
 export interface StoryHooks {
   asset: (file: string) => string;
@@ -20,10 +22,14 @@ export interface StoryHooks {
   onMenu: () => boolean;
   rewardsFor: (levelId: number) => { clear: boolean; ninety: boolean; perfect: boolean };
   onVictoryDone: () => void;
+  /** Opening finished, or a first clear walked into the next chapter. */
+  onEnterLevel: (levelId: number) => void;
+  /** Leave the story for the title menu without finishing the current scene. */
+  onLeave: () => void;
   shade: () => void;
 }
 
-type Mode = 'victory' | 'journal';
+type Mode = 'opening' | 'victory' | 'journal';
 
 export function mountStory(hooks: StoryHooks) {
   const root = document.querySelector<HTMLElement>('#avg')!;
@@ -41,11 +47,13 @@ export function mountStory(hooks: StoryHooks) {
   const logPanel = document.querySelector<HTMLElement>('#avg-log-panel')!;
   const logList = document.querySelector<HTMLElement>('#avg-log-list')!;
   const logButton = document.querySelector<HTMLButtonElement>('#avg-log')!;
+  const choices = document.querySelector<HTMLElement>('#avg-choices')!;
 
   let save: AvgSave = readAvg();
   let state: PlayState | null = null;
   let mode: Mode | null = null;
   let pending: SceneRef[] | null = null;
+  let afterPlan: VictoryPlan | null = null;
   let started = false;
   let timer = 0;
 
@@ -68,14 +76,21 @@ export function mountStory(hooks: StoryHooks) {
 
   function finish() {
     const ending = mode;
+    const openingLevel = ending === 'opening' ? state?.queue[0]?.levelId : undefined;
+    const plan = afterPlan;
     stopAuto();
     state = null;
     mode = null;
     root.hidden = true;
     logPanel.hidden = true;
-    if (ending === 'victory') {
+    choices.hidden = true;
+    if (ending === 'opening' && openingLevel) {
+      hooks.onEnterLevel(openingLevel);
+    } else if (ending === 'victory') {
       pending = null;
-      hooks.onVictoryDone();
+      afterPlan = null;
+      if (plan?.after === 'next-level' && plan.nextLevelId) hooks.onEnterLevel(plan.nextLevelId);
+      else hooks.onVictoryDone();
     } else if (ending === 'journal') {
       restoreMusic();
       renderJournal();
@@ -93,9 +108,22 @@ export function mountStory(hooks: StoryHooks) {
   }
 
   function goAdvance() {
-    if (!state) return;
+    if (!state || state.logOpen) return;
     const step = advance(state, book);
+    if (step.needsChoice) return;
     apply(step.state, step.seen, step.finished);
+  }
+
+  function paintChoices(labels: { label: string }[]) {
+    choices.replaceChildren();
+    labels.forEach((item, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.choice = String(index);
+      button.textContent = item.label;
+      choices.append(button);
+    });
+    choices.hidden = labels.length === 0;
   }
 
   function paint() {
@@ -107,6 +135,8 @@ export function mountStory(hooks: StoryHooks) {
     const plate = scenePlate(view.ref.levelId, view.ref.kind, view.line);
     setImage(bg, plate.background, '');
     setImage(figure, plate.cutout, plate.cutout ? `${chapter.name}` : '');
+    if (view.line.expression) figure.dataset.expression = view.line.expression;
+    else delete figure.dataset.expression;
     speaker.hidden = !view.line.speaker;
     speaker.textContent = view.line.speaker ?? '';
     text.textContent = view.line.text;
@@ -116,16 +146,23 @@ export function mountStory(hooks: StoryHooks) {
     autoButton.setAttribute('aria-pressed', String(state.auto));
     autoButton.textContent = state.auto ? '自动中' : '自动';
     skipAllButton.hidden = view.sceneCount < 2;
+    advanceButton.disabled = view.waitingChoice;
+    advanceButton.setAttribute('aria-disabled', String(view.waitingChoice));
+    paintChoices(view.choices);
     logButton.setAttribute('aria-pressed', String(state.logOpen));
     logPanel.hidden = !state.logOpen;
     if (state.logOpen) {
       logList.innerHTML = view.log.map((line, index) => {
         const who = line.speaker ? `<b>${line.speaker}</b>` : '<b>旁白</b>';
-        const mark = index === view.lineIndex ? ' is-current' : '';
+        const mark = index === view.log.length - 1 ? ' is-current' : '';
         return `<p class="avg-log-line${mark}">${who}<span>${line.text}</span></p>`;
       }).join('');
       const current = logList.querySelector('.is-current');
       current?.scrollIntoView({ block: 'nearest' });
+    }
+    hooks.useTrack(level.music);
+    if (view.waitingChoice && !state.logOpen && !choices.contains(document.activeElement)) {
+      choices.querySelector('button')?.focus();
     }
     schedule();
   }
@@ -149,7 +186,7 @@ export function mountStory(hooks: StoryHooks) {
     stopAuto();
     if (!state?.auto || state.logOpen) return;
     const view = viewOf(state, book);
-    if (!view) return;
+    if (!view || view.waitingChoice) return;
     timer = window.setTimeout(goAdvance, autoDelayMs(view.line.text));
   }
 
@@ -159,19 +196,22 @@ export function mountStory(hooks: StoryHooks) {
     state = startPlayback(queue);
     journal.hidden = true;
     root.hidden = false;
-    const first = queue[0];
-    if (first) hooks.useTrack(levelById(first.levelId).music);
     paint();
     hooks.shade();
     advanceButton.focus();
+  }
+
+  function journalOpenFor(levelId: number, kind: SceneKind, rewards: { clear: boolean; ninety: boolean; perfect: boolean }) {
+    if (kind === 'opening') return hasSeen(save, { levelId, kind: 'opening' }) || rewards.clear;
+    return sceneUnlocked(rewards, kind);
   }
 
   function renderJournal() {
     $('#story-list').innerHTML = LEVELS.map(level => {
       const chapter = chapterById(level.id);
       const rewards = hooks.rewardsFor(level.id);
-      const items = (['main', 'extra', 'reward'] as const).map(kind => {
-        const open = sceneUnlocked(rewards, kind);
+      const items = JOURNAL_KINDS.map(kind => {
+        const open = journalOpenFor(level.id, kind, rewards);
         const seen = hasSeen(save, { levelId: level.id, kind });
         const note = open ? (seen ? '已读 · 重看' : '阅读') : '未解锁';
         return `<button type="button" class="story-item${open ? '' : ' is-locked'}" data-level="${level.id}" data-kind="${kind}" ${open ? '' : 'disabled'}>
@@ -199,9 +239,11 @@ export function mountStory(hooks: StoryHooks) {
     state = null;
     mode = null;
     pending = null;
+    afterPlan = null;
     started = true;
     root.hidden = true;
     logPanel.hidden = true;
+    choices.hidden = true;
     journal.hidden = true;
     if (wasJournal) restoreMusic();
     hooks.shade();
@@ -209,6 +251,13 @@ export function mountStory(hooks: StoryHooks) {
 
   stage.addEventListener('click', () => { if (state && !state.logOpen) goAdvance(); });
   advanceButton.addEventListener('click', () => { if (state && !state.logOpen) goAdvance(); });
+  choices.addEventListener('click', event => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('button[data-choice]');
+    if (!button || !state) return;
+    event.stopPropagation();
+    state = choose(state, book, Number(button.dataset.choice));
+    paint();
+  });
   $('#avg-back').addEventListener('click', () => { if (state) { state = back(state, book); paint(); } });
   $('#avg-skip').addEventListener('click', () => {
     if (!state) return;
@@ -217,12 +266,13 @@ export function mountStory(hooks: StoryHooks) {
   });
   skipAllButton.addEventListener('click', () => {
     if (!state) return;
-    const step = skipAll(state);
+    const step = skipAll(state, book);
     apply(step.state, step.seen, step.finished);
   });
   autoButton.addEventListener('click', () => { if (state) { state = toggleAuto(state); paint(); } });
   logButton.addEventListener('click', () => { if (state) { state = toggleLog(state); paint(); } });
   $('#avg-log-close').addEventListener('click', () => { if (state) { state = toggleLog({ ...state, logOpen: true }); paint(); } });
+  $('#avg-leave').addEventListener('click', () => hooks.onLeave());
   $('#story-list').addEventListener('click', event => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button[data-kind]');
     if (!button || button.disabled) return;
@@ -238,9 +288,22 @@ export function mountStory(hooks: StoryHooks) {
     openJournal,
     closeJournal,
     closeAll,
+    seen: (ref: SceneRef) => hasSeen(save, ref),
     noteVictory(levelId: number, fresh: readonly RewardId[]) {
-      pending = queueFromFresh(levelId, fresh);
+      afterPlan = planVictory({
+        levelId,
+        levelCount: LEVELS.length,
+        fresh,
+        seenOpening: id => hasSeen(save, { levelId: id, kind: 'opening' }),
+      });
+      pending = afterPlan.queue;
       started = false;
+    },
+    playOpening(levelId: number) {
+      pending = null;
+      afterPlan = null;
+      started = true;
+      begin([{ levelId, kind: 'opening' }], 'opening');
     },
     maybeStart() {
       if (started || !pending?.length || state) return;
@@ -264,6 +327,11 @@ export function mountStory(hooks: StoryHooks) {
         if (state.logOpen) return false;
         if (event.code === 'ArrowLeft' || event.code === 'ArrowUp') {
           state = back(state, book); paint(); return true;
+        }
+        const view = viewOf(state, book);
+        if (view?.waitingChoice) {
+          if (event.code === 'Tab' || event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Space') return false;
+          return true;
         }
         if (event.code === 'ArrowRight' || event.code === 'ArrowDown' || event.code === 'Space' || event.code === 'Enter' || event.code === 'NumpadEnter') {
           goAdvance(); return true;

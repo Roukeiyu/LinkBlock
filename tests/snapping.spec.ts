@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 
 for (const phone of [false, true]) for (const scenario of ['corner', 'frame']) {
   test(`${phone ? 'phone joystick' : 'keyboard'} magnetism at ${scenario}`, async ({ page }) => {
@@ -31,7 +32,7 @@ for (const phone of [false, true]) for (const scenario of ['corner', 'frame']) {
       ` });
     });
     await page.clock.install(); await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-    await page.goto('/'); await page.locator('#menu-start').click();
+    await page.goto('/'); await page.locator('#menu-start').click(); await dismissAvgIfOpen(page);
     await page.locator('#board').focus(); await page.keyboard.press('Space');
     const read = () => page.evaluate(() => (window as unknown as { readSnap: () => {
       player: { x: number; y: number }; trail: unknown[]; claimed: number; score: number;

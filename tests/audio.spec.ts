@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 import { LEVELS } from '../src/levels';
 
 for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
@@ -11,6 +12,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     for (const level of LEVELS.filter(level => level.id >= 5 && level.id <= 10)) {
       await page.locator('#menu-levels').click();
       await page.locator(`#level-list [data-level="${level.id}"]`).click();
+      await dismissAvgIfOpen(page);
       const track = page.locator('audio');
       await expect(track).toHaveCount(1);
       await expect(track).toHaveAttribute('src', new RegExp(`${level.music}\\.ogg$`));
@@ -48,6 +50,7 @@ test('all six MP3 fallbacks decode and play in the actual music controller', asy
   for (const level of LEVELS.filter(level => level.id >= 5 && level.id <= 10)) {
     await page.locator('#menu-levels').click();
     await page.locator(`#level-list [data-level="${level.id}"]`).click();
+    await dismissAvgIfOpen(page);
     const track = page.locator('audio');
     await expect(track).toHaveAttribute('src', new RegExp(`${level.music}\\.mp3$`));
     await expect.poll(() => track.evaluate((a: HTMLAudioElement) => !a.paused && a.currentTime > 0)).toBe(true);
@@ -87,11 +90,13 @@ for (const [width, format] of [[1280, 'ogg'], [390, 'mp3']] as const) {
     await expect(track).toHaveAttribute('src', /curious-pages-suno-v1/);
     await page.locator('#gallery-close').click();
     await page.locator('#menu-start').click();
+    await dismissAvgIfOpen(page);
     await expect(track).toHaveAttribute('src', new RegExp(`moonlit-grove\\.${format}$`));
     await page.locator('#home').click();
     await expect(page.locator('#title-screen')).toBeVisible();
     await expect(track).toHaveAttribute('src', /curious-pages-suno-v1/);
     await page.locator('#menu-start').click();
+    await dismissAvgIfOpen(page);
     await expect(track).toHaveAttribute('src', /moonlit-grove/);
     await expect(track).toHaveCount(1);
     await page.reload();

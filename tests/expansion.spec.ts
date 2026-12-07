@@ -1,14 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LEVELS } from '../src/levels';
+import { dismissAvg } from './story-flow';
 
-/** A first clear opens the chapter over the settlement. Skip it, then wait for the usual result card. */
-async function dismissVictoryStory(page: Page) {
-  const story = page.locator('#avg');
-  if (!(await story.isVisible())) return;
-  const skipAll = page.locator('#avg-skip-all');
-  if (await skipAll.isVisible()) await skipAll.click();
-  else await page.locator('#avg-skip').click();
-  await expect(story).toBeHidden();
+/** Skip the opening or the post-clear queue. A first clear then drops into the next level. */
+async function dismissStory(page: Page) {
+  if (!(await page.locator('#avg').isVisible())) return;
+  await dismissAvg(page);
 }
 
 test('all chapter art, masks, enemies, rewards and audio load from real bundled files', async ({ page, request }) => {
@@ -84,22 +81,23 @@ test('old five-clear save opens level six, new rewards persist, and only level t
   await expect(page.locator('#level-list button')).toHaveCount(20);
   await expect(page.locator('#level-list button:not([disabled])')).toHaveCount(6);
   await page.locator('#level-list [data-level="6"]').click();
+  await dismissStory(page);
   await expect(page.locator('#level-title')).toContainText('第六关');
   await page.evaluate(() => (window as unknown as { expansionWin: () => void }).expansionWin());
   await page.clock.runFor(4000);
-  await dismissVictoryStory(page);
-  await expect(page.locator('#next-level')).toBeVisible();
-  await page.locator('#next-level').click();
+  await dismissStory(page);
   await expect(page.locator('#level-title')).toContainText('第七关');
+  await expect(page.locator('#state-label')).toHaveText('选择起点');
   await page.reload();
   await expect(page.locator('#seal-count')).toHaveText('已解封 6/20');
   await page.evaluate(() => localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 20, cleared: Array.from({ length: 19 }, (_, index) => index + 1) })));
   await page.reload();
   await page.locator('#menu-start').click();
+  await dismissStory(page);
   await expect(page.locator('#level-title')).toContainText('第二十关');
   await page.evaluate(() => (window as unknown as { expansionWin: () => void }).expansionWin());
   await page.clock.runFor(4000);
-  await dismissVictoryStory(page);
+  await dismissStory(page);
   await expect(page.locator('#next-level')).toBeHidden();
   await expect(page.locator('#overlay-title')).toHaveText('20 关都解开了。');
   await expect(page.locator('#primary')).toContainText('从第一关再来');

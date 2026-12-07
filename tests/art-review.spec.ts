@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 import { LEVELS, artworkRevision } from '../src/levels';
 
 const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
@@ -1143,6 +1144,7 @@ test('player uses four frames, freezes on pause, and respects reduced motion', a
   await page.goto('/');
   await page.clock.install();
   await page.locator('#menu-start').click();
+  await dismissAvgIfOpen(page);
   await page.keyboard.press('Space');
   await expect(page.locator('#state-label')).toHaveText('探索中');
   await page.evaluate(() => {
