@@ -99,7 +99,7 @@ describe('twenty-chapter script', () => {
     expect(scenePlate(1, 'opening', { text: '紧', expression: 'tense' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(scenePlate(1, 'opening', { text: '伤', expression: 'hurt' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(chapterById(1).main.some(line => line.cutout === undefined)).toBe(true);
-    expect(artworkRevision(clear.background)).toBe('?v=avg-bg-170');
+    expect(artworkRevision(clear.background)).toBe('?v=avg-bg-171');
     const named = chapterById(1).opening.find(line => line.askName);
     expect(named?.speaker).toBe('沈照微');
     expect(named?.text).toBe('沈照微。巡印者。');
