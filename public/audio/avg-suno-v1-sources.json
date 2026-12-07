@@ -1,0 +1,350 @@
+[
+  {
+    "stem": "night-water",
+    "chosen_take": "a",
+    "chosen_reason": "default take A passed hard quality checks",
+    "source_url": "https://suno.com/song/1114b6e0-d520-4c3d-9e08-d4e11aaf2069",
+    "source_sha256": "a452411965a24899d6ed1610a87b1231e15450c7f41d6c97d593a7b2a439d470",
+    "original_duration_seconds": 149.592,
+    "trim_end_seconds": 149.592,
+    "crossfade_seconds": 3,
+    "endpoint_declick_seconds": 0.01,
+    "loop_duration_seconds": 146.56,
+    "subjective_listening_verified": false,
+    "outputs": [
+      {
+        "file": "processed/avg-night-water-suno-v1.ogg",
+        "integrated_lufs": -20.0,
+        "true_peak_dbtp": -8.39,
+        "endpoint_sample_jump": 0.0021816527587361634,
+        "sha256": "dd2fdd1976874939d2c48ede305a9d074e49d631007e0e7ff808d71e19a51af5"
+      },
+      {
+        "file": "processed/avg-night-water-suno-v1.mp3",
+        "integrated_lufs": -20.44,
+        "true_peak_dbtp": -8.93,
+        "endpoint_sample_jump": 0.0009123234340222552,
+        "sha256": "56c3cd27638d717bef06a1b6c8f53a2ea8ba5f3db3a4faa35b087ba30d08f4b8"
+      }
+    ],
+    "takes": {
+      "a": {
+        "ok": true,
+        "error": null,
+        "source_url": "https://suno.com/song/1114b6e0-d520-4c3d-9e08-d4e11aaf2069",
+        "source_sha256": "a452411965a24899d6ed1610a87b1231e15450c7f41d6c97d593a7b2a439d470",
+        "original_duration_seconds": 149.592,
+        "trim_end_seconds": 149.592,
+        "loop_duration_seconds": 146.56,
+        "warnings": [
+          "no terminal silence trimmed"
+        ],
+        "variant_outputs": [
+          {
+            "file": "processed/variants/avg-night-water-a-suno-v1.ogg",
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -8.39,
+            "endpoint_sample_jump": 0.0021816527587361634,
+            "sha256": "dd2fdd1976874939d2c48ede305a9d074e49d631007e0e7ff808d71e19a51af5"
+          },
+          {
+            "file": "processed/variants/avg-night-water-a-suno-v1.mp3",
+            "integrated_lufs": -20.44,
+            "true_peak_dbtp": -8.93,
+            "endpoint_sample_jump": 0.0009123234340222552,
+            "sha256": "56c3cd27638d717bef06a1b6c8f53a2ea8ba5f3db3a4faa35b087ba30d08f4b8"
+          }
+        ]
+      },
+      "b": {
+        "ok": true,
+        "error": null,
+        "source_url": "https://suno.com/song/73fddc4a-01f7-4d04-affb-b682cae38150",
+        "source_sha256": "1cee81d585f86f1660bed41f8377c6cce7f16b9822dfff88ac2a8c5c791079eb",
+        "original_duration_seconds": 136.944,
+        "trim_end_seconds": 136.944,
+        "loop_duration_seconds": 133.92,
+        "warnings": [
+          "no terminal silence trimmed"
+        ],
+        "variant_outputs": [
+          {
+            "file": "processed/variants/avg-night-water-b-suno-v1.ogg",
+            "integrated_lufs": -19.99,
+            "true_peak_dbtp": -8.02,
+            "endpoint_sample_jump": 0.0006439083372242749,
+            "sha256": "b466b7159fc1d4094a40294d2bb9865e3ba843e6154b8cae9e5492e78de1cfd7"
+          },
+          {
+            "file": "processed/variants/avg-night-water-b-suno-v1.mp3",
+            "integrated_lufs": -20.44,
+            "true_peak_dbtp": -8.57,
+            "endpoint_sample_jump": 0.001094945619115606,
+            "sha256": "8fb13f4ba1464cd4a0d41b14f4a4c157d6b95706acc061c6369b77332ed55fb8"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "stem": "unseal-soft",
+    "chosen_take": "a",
+    "chosen_reason": "default take A passed hard quality checks",
+    "source_url": "https://suno.com/song/80a69529-0cf6-48be-a138-a200952793a4",
+    "source_sha256": "bf1667c4cc84a5465fe8cf811ae9218faeb1c451699aceb0592bf2c4430ac55b",
+    "original_duration_seconds": 149.904,
+    "trim_end_seconds": 149.38075,
+    "crossfade_seconds": 3,
+    "endpoint_declick_seconds": 0.01,
+    "loop_duration_seconds": 146.38075,
+    "subjective_listening_verified": false,
+    "outputs": [
+      {
+        "file": "processed/avg-unseal-soft-suno-v1.ogg",
+        "integrated_lufs": -20.0,
+        "true_peak_dbtp": -7.14,
+        "endpoint_sample_jump": 0.00015031911607366055,
+        "sha256": "5d38d728aeb5397db04b3cf0b816e7dbae7ceb056e983271514f5aea6f0b777d"
+      },
+      {
+        "file": "processed/avg-unseal-soft-suno-v1.mp3",
+        "integrated_lufs": -20.45,
+        "true_peak_dbtp": -7.84,
+        "endpoint_sample_jump": 0.000660677207633853,
+        "sha256": "9d1395ff0339bdb17ae6ece0227b73b243bb79c46ced2da5e5c58bca9d14defc"
+      }
+    ],
+    "takes": {
+      "a": {
+        "ok": true,
+        "error": null,
+        "source_url": "https://suno.com/song/80a69529-0cf6-48be-a138-a200952793a4",
+        "source_sha256": "bf1667c4cc84a5465fe8cf811ae9218faeb1c451699aceb0592bf2c4430ac55b",
+        "original_duration_seconds": 149.904,
+        "trim_end_seconds": 149.38075,
+        "loop_duration_seconds": 146.38075,
+        "warnings": [
+          "terminal silence trimmed: 0.523s"
+        ],
+        "variant_outputs": [
+          {
+            "file": "processed/variants/avg-unseal-soft-a-suno-v1.ogg",
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -7.14,
+            "endpoint_sample_jump": 0.00015031911607366055,
+            "sha256": "5d38d728aeb5397db04b3cf0b816e7dbae7ceb056e983271514f5aea6f0b777d"
+          },
+          {
+            "file": "processed/variants/avg-unseal-soft-a-suno-v1.mp3",
+            "integrated_lufs": -20.45,
+            "true_peak_dbtp": -7.84,
+            "endpoint_sample_jump": 0.000660677207633853,
+            "sha256": "9d1395ff0339bdb17ae6ece0227b73b243bb79c46ced2da5e5c58bca9d14defc"
+          }
+        ]
+      },
+      "b": {
+        "ok": true,
+        "error": null,
+        "source_url": "https://suno.com/song/50815d14-d1d9-4383-afff-2469a217a379",
+        "source_sha256": "6de75171ef1b0409090db9351a633e7c5a232e9e4cea7e533113bb8ad2764755",
+        "original_duration_seconds": 149.784,
+        "trim_end_seconds": 148.745479,
+        "loop_duration_seconds": 145.745479,
+        "warnings": [
+          "terminal silence trimmed: 1.039s"
+        ],
+        "variant_outputs": [
+          {
+            "file": "processed/variants/avg-unseal-soft-b-suno-v1.ogg",
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -7.79,
+            "endpoint_sample_jump": 0.0003902011221725843,
+            "sha256": "965f43f7cad677c15c70ca341dec9884a0f038d498b577b00a58c41e67674c91"
+          },
+          {
+            "file": "processed/variants/avg-unseal-soft-b-suno-v1.mp3",
+            "integrated_lufs": -20.44,
+            "true_peak_dbtp": -8.46,
+            "endpoint_sample_jump": 0.0003544292412698269,
+            "sha256": "855790b0f5ad8322ddbdd54549eda7db06fe368d27ae6c3befb994f3b22340aa"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "stem": "afterglow-near",
+    "chosen_take": "a",
+    "chosen_reason": "default take A passed hard quality checks",
+    "source_url": "https://suno.com/song/a3315daa-fa50-4090-adb8-0f549a1abdcf",
+    "source_sha256": "d87b183c6a7507c94cf43182d51797f40f846ad4bdc077fc53cf72095ae59886",
+    "original_duration_seconds": 149.544,
+    "trim_end_seconds": 148.064687,
+    "crossfade_seconds": 3,
+    "endpoint_declick_seconds": 0.01,
+    "loop_duration_seconds": 145.064687,
+    "subjective_listening_verified": false,
+    "outputs": [
+      {
+        "file": "processed/avg-afterglow-near-suno-v1.ogg",
+        "integrated_lufs": -20.0,
+        "true_peak_dbtp": -6.98,
+        "endpoint_sample_jump": 0.001785090658813715,
+        "sha256": "042b85a401e8fe9be7f6aeb0a0e1fa521763c5d203193e4eca7f2246c074a3c6"
+      },
+      {
+        "file": "processed/avg-afterglow-near-suno-v1.mp3",
+        "integrated_lufs": -20.44,
+        "true_peak_dbtp": -7.74,
+        "endpoint_sample_jump": 0.00020547846361296251,
+        "sha256": "5859433961e0d743f1a78c2eb827c759723d62a3939f890df2dfc509022554c0"
+      }
+    ],
+    "takes": {
+      "a": {
+        "ok": true,
+        "error": null,
+        "source_url": "https://suno.com/song/a3315daa-fa50-4090-adb8-0f549a1abdcf",
+        "source_sha256": "d87b183c6a7507c94cf43182d51797f40f846ad4bdc077fc53cf72095ae59886",
+        "original_duration_seconds": 149.544,
+        "trim_end_seconds": 148.064687,
+        "loop_duration_seconds": 145.064687,
+        "warnings": [
+          "terminal silence trimmed: 1.479s"
+        ],
+        "variant_outputs": [
+          {
+            "file": "processed/variants/avg-afterglow-near-a-suno-v1.ogg",
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -6.98,
+            "endpoint_sample_jump": 0.001785090658813715,
+            "sha256": "042b85a401e8fe9be7f6aeb0a0e1fa521763c5d203193e4eca7f2246c074a3c6"
+          },
+          {
+            "file": "processed/variants/avg-afterglow-near-a-suno-v1.mp3",
+            "integrated_lufs": -20.44,
+            "true_peak_dbtp": -7.74,
+            "endpoint_sample_jump": 0.00020547846361296251,
+            "sha256": "5859433961e0d743f1a78c2eb827c759723d62a3939f890df2dfc509022554c0"
+          }
+        ]
+      },
+      "b": {
+        "ok": true,
+        "error": null,
+        "source_url": "https://suno.com/song/109e2b8a-2814-4807-aa52-665472f1f083",
+        "source_sha256": "32f02d3224c052fb147891ad8659e117658cbb93d2677b95b35d9e43e6adb7b7",
+        "original_duration_seconds": 150.0,
+        "trim_end_seconds": 147.903167,
+        "loop_duration_seconds": 144.903167,
+        "warnings": [
+          "terminal silence trimmed: 2.097s"
+        ],
+        "variant_outputs": [
+          {
+            "file": "processed/variants/avg-afterglow-near-b-suno-v1.ogg",
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -7.14,
+            "endpoint_sample_jump": 0.00038142876564961625,
+            "sha256": "e4228ed28b1f562b721fbe9740532967fd15037911d0cfaab98617f6d351785a"
+          },
+          {
+            "file": "processed/variants/avg-afterglow-near-b-suno-v1.mp3",
+            "integrated_lufs": -20.44,
+            "true_peak_dbtp": -7.76,
+            "endpoint_sample_jump": 0.000182663781743031,
+            "sha256": "dc3b94dccc4f27b277b9bb6b64111c316b2aaa934e644e39d143325139d58ae4"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "stem": "trueform-gaze",
+    "chosen_take": "a",
+    "chosen_reason": "default take A passed hard quality checks",
+    "source_url": "https://suno.com/song/8b00a180-c8bf-4ee3-a037-f92d7180b59f",
+    "source_sha256": "cd34f3fe9e6fc956a3318ec4c6b7c1c505a6f57d7303cbfc61b69788aaa17899",
+    "original_duration_seconds": 150.0,
+    "trim_end_seconds": 148.625396,
+    "crossfade_seconds": 3,
+    "endpoint_declick_seconds": 0.01,
+    "loop_duration_seconds": 145.625396,
+    "subjective_listening_verified": false,
+    "outputs": [
+      {
+        "file": "processed/avg-trueform-gaze-suno-v1.ogg",
+        "integrated_lufs": -20.0,
+        "true_peak_dbtp": -7.23,
+        "endpoint_sample_jump": 0.0002899936298490502,
+        "sha256": "b91f6f73791940e9cb9d82565144aa31ca7674f140edb1d46356f340487a186a"
+      },
+      {
+        "file": "processed/avg-trueform-gaze-suno-v1.mp3",
+        "integrated_lufs": -20.45,
+        "true_peak_dbtp": -7.49,
+        "endpoint_sample_jump": 0.00013507169569493271,
+        "sha256": "f39c29d8b77c571c3a8d08aea64aae9ed58a4e216e6bb6e694684cd2929cf3db"
+      }
+    ],
+    "takes": {
+      "a": {
+        "ok": true,
+        "error": null,
+        "source_url": "https://suno.com/song/8b00a180-c8bf-4ee3-a037-f92d7180b59f",
+        "source_sha256": "cd34f3fe9e6fc956a3318ec4c6b7c1c505a6f57d7303cbfc61b69788aaa17899",
+        "original_duration_seconds": 150.0,
+        "trim_end_seconds": 148.625396,
+        "loop_duration_seconds": 145.625396,
+        "warnings": [
+          "terminal silence trimmed: 1.375s"
+        ],
+        "variant_outputs": [
+          {
+            "file": "processed/variants/avg-trueform-gaze-a-suno-v1.ogg",
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -7.23,
+            "endpoint_sample_jump": 0.0002899936298490502,
+            "sha256": "b91f6f73791940e9cb9d82565144aa31ca7674f140edb1d46356f340487a186a"
+          },
+          {
+            "file": "processed/variants/avg-trueform-gaze-a-suno-v1.mp3",
+            "integrated_lufs": -20.45,
+            "true_peak_dbtp": -7.49,
+            "endpoint_sample_jump": 0.00013507169569493271,
+            "sha256": "f39c29d8b77c571c3a8d08aea64aae9ed58a4e216e6bb6e694684cd2929cf3db"
+          }
+        ]
+      },
+      "b": {
+        "ok": true,
+        "error": null,
+        "source_url": "https://suno.com/song/953b1769-1086-44bf-8eba-f740b0ebda38",
+        "source_sha256": "9ed53467a9dff9cac8a72eeb7b5654ace0d0e5265f289887990a26303a6d803a",
+        "original_duration_seconds": 148.824,
+        "trim_end_seconds": 148.824,
+        "loop_duration_seconds": 145.8,
+        "warnings": [
+          "no terminal silence trimmed"
+        ],
+        "variant_outputs": [
+          {
+            "file": "processed/variants/avg-trueform-gaze-b-suno-v1.ogg",
+            "integrated_lufs": -20.0,
+            "true_peak_dbtp": -8.57,
+            "endpoint_sample_jump": 0.0008665787754580379,
+            "sha256": "fe467f83a1a04103c7396ca2121fd310b35982c030f728c9bcddbd0a4e91b8f2"
+          },
+          {
+            "file": "processed/variants/avg-trueform-gaze-b-suno-v1.mp3",
+            "integrated_lufs": -20.45,
+            "true_peak_dbtp": -9.03,
+            "endpoint_sample_jump": 0.0005210703675402328,
+            "sha256": "807f03a372b4506211de9141db33404ff04b0af2ea7001575ce944cfdb8d0168"
+          }
+        ]
+      }
+    }
+  }
+]
