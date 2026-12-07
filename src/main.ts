@@ -11,6 +11,7 @@ import { useSpriteSheet } from './render-enemies';
 import { lakeAudio, MENU_MUSIC } from './audio';
 import { POWER_UP_COLORS, POWER_UP_KINDS, POWER_UP_LABELS, POWER_UP_RADIUS, POWER_UP_RESPAWN_SECONDS, WARD_RADIUS, type PowerUp } from './powerups';
 import { SLAY_INK, SLAY_INK_GLOW } from './slay-ink';
+import { rollPlayerName } from './avg/names';
 import { mountStory } from './avg/view';
 import { STAT_CAP, STAT_COST, STAT_IDS, STAT_LABELS, STAT_NOTES, adjustAllocation, badgePoints, emptyAllocation, modifiersFor, readAllocation, spent, writeAllocation, PROGRESS_STORAGE_KEYS, type StatAllocation, type StatId } from './stats';
 import { advanceLesson, campaignReach, coverStatNote, mergeUnlocked, pendingLesson, powerUpSpawnFor, readTutorial, rememberLesson, statsPanelCopy, unlockedStats, visibleAllocation, writeTutorial, TUTORIAL_KEY, type Lesson, type LessonSignal, type TutorialMemory } from './tutorial';
@@ -30,6 +31,7 @@ const icon = (name: string) => {
   };
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
 };
+const dieIcon = `<svg class="die" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.2" y="2.2" width="19.6" height="19.6" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="8" r="1.35" fill="currentColor"/><circle cx="16" cy="8" r="1.35" fill="currentColor"/><circle cx="12" cy="12" r="1.35" fill="currentColor"/><circle cx="8" cy="16" r="1.35" fill="currentColor"/><circle cx="16" cy="16" r="1.35" fill="currentColor"/></svg>`;
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div id="title-screen" class="title-screen">
@@ -55,7 +57,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button id="menu-sfx" class="ink-tab audio-toggle" type="button" aria-pressed="true"><span>音效开启</span><span class="toggle" aria-hidden="true"></span></button>
         <label class="audio-slider">音乐音量 <input id="menu-music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label>
         <label class="audio-slider">音效音量 <input id="menu-sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label>
-        <label class="name-setting">主角名字 <input id="menu-name" type="text" maxlength="12" placeholder="沈照微" aria-label="主角名字" autocomplete="nickname" enterkeyhint="done"></label>
+        <label class="name-setting">主角名字 <span class="name-field"><input id="menu-name" type="text" maxlength="12" placeholder="沈照微" aria-label="主角名字" autocomplete="nickname" enterkeyhint="done"><button id="menu-name-roll" class="name-roll" type="button" aria-label="随机名字" title="随机名字">${dieIcon}</button></span></label>
         <button id="menu-form" class="ink-tab form-setting" type="button" aria-pressed="false">角色形态：人形</button>
         <button id="menu-stats" class="ink-tab" type="button">属性分配</button>
         <button id="clear-progress" class="ink-tab clear-progress-button" type="button">清空进度</button>
@@ -180,7 +182,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button">上一句</button><button id="avg-log" type="button" aria-pressed="false">记录</button><button id="avg-auto" type="button" aria-pressed="false">自动</button><button id="avg-hide" type="button" aria-pressed="false">隐藏</button><button id="avg-skip" type="button">跳过本段</button><button id="avg-skip-all" type="button">全部跳过</button><button id="avg-leave" type="button">返回</button></div></div>
       <div class="avg-panel">
         <p id="avg-speaker" class="avg-nameplate" hidden></p>
-        <label id="avg-name" class="avg-name" hidden>你的名字<input id="avg-name-input" type="text" maxlength="12" placeholder="沈照微" aria-label="你的名字" autocomplete="nickname" enterkeyhint="done" /></label>
+        <label id="avg-name" class="avg-name" hidden>你的名字<input id="avg-name-input" type="text" maxlength="12" placeholder="沈照微" aria-label="你的名字" autocomplete="nickname" enterkeyhint="done" /><button id="avg-name-roll" class="name-roll" type="button" aria-label="随机名字" title="随机名字">${dieIcon}</button></label>
         <button id="avg-advance" class="avg-box" type="button"><span id="avg-text"></span></button>
       </div>
       <div id="avg-choices" class="avg-choices" role="group" aria-label="选择" hidden></div>
@@ -335,11 +337,15 @@ menuName.addEventListener('change', () => {
   story.setName(menuName.value);
   menuName.value = story.protagonistName();
 });
+$('#menu-name-roll').addEventListener('click', () => {
+  story.setName(rollPlayerName(Math.random, menuName.value.trim()));
+  menuName.value = story.protagonistName();
+});
 const rewardNames: Record<RewardId, string> = { clear: '通关', ninety: '满血', perfect: '击破' };
 interface GalleryCard { level: number; id: RewardId; title: string; src: string; blurb: string; locked: string }
 function galleryCards(): GalleryCard[] {
   const first: GalleryCard[] = [
-    { level: 1, id: 'clear', title: '阿澈 · 解封', src: LEVELS[0].restored, blurb: '通关后收下的解封画像', locked: '未解锁 · 通关本关' },
+    { level: 1, id: 'clear', title: '卢坎 · 解封', src: LEVELS[0].restored, blurb: '通关后收下的解封画像', locked: '未解锁 · 通关本关' },
     { level: 1, id: 'ninety', title: '满血通关', src: LEVELS[0].rewardNinety, blurb: '通关时生命全满', locked: '未解锁 · 通关时生命全满' },
     { level: 1, id: 'perfect', title: '击败 Boss', src: LEVELS[0].rewardPerfect, blurb: '击败 Boss 通关', locked: '未解锁 · 击败 Boss 通关' },
   ];

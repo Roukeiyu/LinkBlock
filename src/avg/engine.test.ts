@@ -111,7 +111,7 @@ describe('playback, skip, and replay', () => {
       text: '他等你。',
       choice: [
         { label: '先听着', reply: '你继续。' },
-        { label: '靠近一点', reply: '那我走近半步。', speaker: '阿澈', expression: 'soft' },
+        { label: '靠近一点', reply: '那我走近半步。', speaker: '卢坎', expression: 'soft' },
       ],
     };
     const lines: AvgLine[] = [choiceLine, { text: '下一句仍是同一件。' }];
@@ -122,7 +122,7 @@ describe('playback, skip, and replay', () => {
     expect(blocked.needsChoice).toBe(true);
     expect(blocked.state).toBe(state);
     const warm = choose(state, scriptBook, 1);
-    expect(viewOf(warm, scriptBook)?.line).toMatchObject({ speaker: '阿澈', text: '那我走近半步。', expression: 'soft' });
+    expect(viewOf(warm, scriptBook)?.line).toMatchObject({ speaker: '卢坎', text: '那我走近半步。', expression: 'soft' });
     expect(waitingForChoice(warm, scriptBook)).toBe(false);
     const merged = advance(warm, scriptBook);
     expect(viewOf(merged.state, scriptBook)?.line.text).toBe('下一句仍是同一件。');
@@ -201,7 +201,7 @@ describe('story progress storage', () => {
   });
 
   it('uses the real chapter book only as a line source', () => {
-    const sample = bookFromChapters([{ levelId: 2, name: '临沙', opening: three, main: three, extra: three, reward: three }]);
+    const sample = bookFromChapters([{ levelId: 2, name: '门赫特', opening: three, main: three, extra: three, reward: three }]);
     expect(sample.lineCount({ levelId: 2, kind: 'extra' })).toBe(3);
     expect(sample.line({ levelId: 2, kind: 'main' }, 1).speaker).toBe('甲');
   });

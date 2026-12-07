@@ -6,6 +6,7 @@ import {
   startPlayback, toggleAuto, toggleLog, viewOf, type PlayState, type SceneRef,
 } from './engine';
 import { planVictory, type VictoryPlan } from './loop';
+import { rollPlayerName } from './names';
 import { presentLine, substituteProtagonist } from './present';
 import { chapterById, CHAPTERS } from './story';
 import type { SceneKind } from './script';
@@ -51,6 +52,7 @@ export function mountStory(hooks: StoryHooks) {
   const choices = document.querySelector<HTMLElement>('#avg-choices')!;
   const nameField = document.querySelector<HTMLElement>('#avg-name')!;
   const nameInput = document.querySelector<HTMLInputElement>('#avg-name-input')!;
+  const nameRoll = document.querySelector<HTMLButtonElement>('#avg-name-roll')!;
   const hideButton = document.querySelector<HTMLButtonElement>('#avg-hide')!;
   const revealButton = document.querySelector<HTMLButtonElement>('#avg-reveal')!;
 
@@ -335,6 +337,13 @@ export function mountStory(hooks: StoryHooks) {
   hideButton.addEventListener('click', event => { event.stopPropagation(); if (state) setTextHidden(true); });
   revealButton.addEventListener('click', event => { event.stopPropagation(); setTextHidden(false); });
   nameInput.addEventListener('input', () => { if (state && askingName()) paint(); });
+  nameRoll.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!askingName()) return;
+    nameInput.value = rollPlayerName(Math.random, nameInput.value.trim());
+    paint();
+  });
   nameField.addEventListener('click', event => event.stopPropagation());
   logButton.addEventListener('click', () => { if (state) { state = toggleLog(state); paint(); } });
   $('#avg-log-close').addEventListener('click', () => { if (state) { state = toggleLog({ ...state, logOpen: true }); paint(); } });

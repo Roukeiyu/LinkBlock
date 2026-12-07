@@ -3,6 +3,7 @@ import { artworkRevision, LEVELS } from '../levels';
 import { plateUrl, scenePlate } from './art';
 import { presentLine, substituteProtagonist } from './present';
 import { sceneHanCount } from './script';
+import { NPC_NAMES } from './names';
 import { CHAPTERS, OFFICE, PROTAGONIST, chapterById } from './story';
 
 describe('twenty-chapter script', () => {
@@ -69,15 +70,26 @@ describe('twenty-chapter script', () => {
     expect(substituteProtagonist('沈照微。巡印者。', '阿宁')).toBe('阿宁。巡印者。');
     expect(substituteProtagonist('沈照微在路上', PROTAGONIST)).toBe('沈照微在路上');
     expect(presentLine({ speaker: '沈照微', text: '沈照微把空籍摊开。', askName: true }, '阿宁')).toMatchObject({ speaker: '阿宁', text: '阿宁把空籍摊开。', askName: true });
-    expect(first).toContain('阿澈');
+    expect(first).toContain('卢坎');
     expect(first).toContain('不居之律');
+    expect(CHAPTERS.map(chapter => chapter.name)).toEqual([...NPC_NAMES]);
+    const askAt = chapterById(1).opening.findIndex(line => line.askName);
+    expect(chapterById(1).opening[askAt - 1]).toMatchObject({ speaker: '卢坎', text: '路过的人也会有名字。你的呢。' });
+    const campaign = CHAPTERS.flatMap(chapter => [chapter.name, ...[...chapter.opening, ...chapter.main, ...chapter.extra, ...chapter.reward].flatMap(line => [line.speaker ?? '', line.text, ...line.choice?.flatMap(option => [option.label, option.reply, option.speaker ?? '']) ?? []])]).join('\n');
+    for (const banned of ['阿澈', '临沙', '柯霁', '洛白', '赫秋', '潮生', '白绛', '霜峤', '暮衡', '烬川', '青角', '金砺', '枢', '珀炎', '夜歌', '霆川', '陨衡', '归衡', '吕西安', '希拉努伊', '奥里希梅', '薇奥莱特', 'Ahche', 'Linsha', 'Lucan', 'Menkhet', 'Oisín', 'Céleste', 'Shiranui', 'Orihime', 'Violet']) {
+      expect(campaign, banned).not.toContain(banned);
+    }
+    expect(campaign).toContain('卢希安');
+    expect(campaign).toContain('不知火');
+    expect(campaign).toContain('丝络');
+    expect(campaign).toContain('紫绎');
     const finaleLines = [...chapterById(20).opening, ...chapterById(20).main];
     const finale = finaleLines.map(line => line.text).join('');
-    expect(finale).toContain('归衡');
+    expect(finale).toContain('艾翁');
     expect(finale).toContain('沈照微');
     const boat = [...chapterById(14).opening, ...chapterById(14).main].map(line => line.text).join('');
     expect(boat).toContain('紫藤画舫');
-    expect(boat).not.toMatch(/画舸|画舟|画航/);
+    expect(boat).not.toMatch(/画舸|画舟|画航|画船/);
     expect([...chapterById(11).opening, ...chapterById(11).main].map(line => line.text).join('')).toContain('蜘蛛');
     const clear = scenePlate(1, 'opening', { text: '初见' });
     expect(clear).toEqual({ background: 'review/backgrounds/1-bg-clear.webp', cutout: 'review/cutouts/1-human.webp' });

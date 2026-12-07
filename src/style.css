@@ -507,10 +507,13 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-nameplate,.avg-name{align-self:flex-start;margin:0 0 -16px 22px;z-index:1}
 .avg-nameplate{padding:6px 16px 8px;background:linear-gradient(#f6e6c4,#e4c48a);border:1px solid #8a6232;color:#6b2a22;font-weight:700;letter-spacing:.14em;pointer-events:none}
 .avg-nameplate[hidden],.avg-name[hidden]{display:none}
-.avg-name{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 14px;background:linear-gradient(#f6e6c4,#e4c48a);border:1px solid #8a6232;color:#6b2a22;font-weight:700;letter-spacing:.08em}
-.avg-name input{width:9em;min-height:36px;border:0;background:transparent;color:#24160c;font:inherit;font-weight:700;letter-spacing:.12em}
-.menu-settings .name-setting{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
-.menu-settings .name-setting input{width:65%;min-height:32px;border:1px solid #6b4a2a;background:transparent;color:var(--ink);font:inherit;padding:0 8px}
+.avg-name{display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);flex-wrap:wrap;padding:4px 8px 4px 14px;background:linear-gradient(#f6e6c4,#e4c48a);border:1px solid #8a6232;color:#6b2a22;font-weight:700;letter-spacing:.08em}
+.avg-name input{width:auto;flex:1 1 6em;min-width:4.5em;max-width:9em;min-height:44px;border:0;background:transparent;color:#24160c;font:inherit;font-weight:700;letter-spacing:.12em}
+.name-roll,.menu-settings .name-roll{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border:1px solid #8a6232;background:#f6e6c4;color:#6b2a22;cursor:pointer}
+.name-roll svg{display:block;width:22px;height:22px}
+.menu-settings .name-setting{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;color:var(--ink)}
+.menu-settings .name-field{display:flex;align-items:center;gap:8px;flex:1;min-width:min(100%,200px)}
+.menu-settings .name-setting input{width:auto;flex:1;min-width:0;min-height:44px;border:1px solid #6b4a2a;background:transparent;color:var(--ink);font:inherit;padding:0 8px}
 .avg-toolbar{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .avg-meta{margin:0;color:#f4e6cc;font-size:14px;letter-spacing:.06em;line-height:1.4}
 .avg-controls{display:flex;flex-wrap:wrap;gap:6px}
