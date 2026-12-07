@@ -37,14 +37,17 @@ export function rollBombRadius(base: number, random: () => number) {
   return base * factor;
 }
 
-export function pickPowerUp(random: () => number): PowerUpKind {
-  const total = POWER_UP_KINDS.reduce((sum, kind) => sum + POWER_UP_WEIGHTS[kind], 0);
+/** `kinds` limits the draw to unlocked items. Omit it to keep the full weighted catalog. */
+export function pickPowerUp(random: () => number, kinds?: readonly PowerUpKind[]): PowerUpKind {
+  const pool = kinds ?? POWER_UP_KINDS;
+  if (!pool.length) throw new Error('No power-ups available');
+  const total = pool.reduce((sum, kind) => sum + POWER_UP_WEIGHTS[kind], 0);
   let roll = random() * total;
-  for (const kind of POWER_UP_KINDS) {
+  for (const kind of pool) {
     roll -= POWER_UP_WEIGHTS[kind];
     if (roll < 0) return kind;
   }
-  return 'shuffle';
+  return kinds ? pool[pool.length - 1] : 'shuffle';
 }
 
 export interface BoardRect { x: number; y: number; w: number; h: number }

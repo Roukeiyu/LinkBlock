@@ -13,6 +13,7 @@ import { POWER_UP_COLORS, POWER_UP_KINDS, POWER_UP_LABELS, POWER_UP_RADIUS, POWE
 import { SLAY_INK, SLAY_INK_GLOW } from './slay-ink';
 import { mountStory } from './avg/view';
 import { STAT_CAP, STAT_COST, STAT_IDS, STAT_LABELS, STAT_NOTES, adjustAllocation, badgePoints, emptyAllocation, modifiersFor, readAllocation, spent, writeAllocation, PROGRESS_STORAGE_KEYS, type StatAllocation, type StatId } from './stats';
+import { advanceLesson, campaignReach, coverStatNote, mergeUnlocked, pendingLesson, powerUpSpawnFor, readTutorial, rememberLesson, statsPanelCopy, unlockedStats, visibleAllocation, writeTutorial, TUTORIAL_KEY, type Lesson, type LessonSignal, type TutorialMemory } from './tutorial';
 
 const ui = (name: string) => `${import.meta.env.BASE_URL}ui/${name}`;
 const icon = (name: string) => {
@@ -112,6 +113,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
             <div class="frame-row bot"><div class="rail"></div></div>
           </div>
         </div>
+        <div id="lesson" class="lesson" hidden role="status" aria-live="polite"><p id="lesson-text"></p><div class="lesson-actions"><button id="lesson-skip" class="ink-tab" type="button">跳过</button><button id="lesson-next" class="ink-tab" type="button">下一步</button></div></div>
         <div class="board-footer"><span><i id="state-dot" class="state-dot"></i><span id="state-label">准备就绪</span></span><span id="elapsed">00:00</span><span id="notice-slot"><span id="toast" class="toast" role="status" aria-live="polite"><span class="toast-full"></span><span class="toast-compact" aria-hidden="true"></span></span></span></div>
         <div class="mobile-game-status"><span><b id="mobile-boss-name">首领</b> <b id="mobile-boss-hp">5 / 5</b></span></div>
         <div class="touch-controls single" aria-label="手机手柄" data-mode="one-hand"><div class="controller-side dpad-side" hidden><div class="dpad"><span class="dpad-hit-area" aria-hidden="true"></span><button data-dir="up" aria-label="向上">↑</button><button data-dir="left" aria-label="向左">←</button><button data-dir="down" aria-label="向下">↓</button><button data-dir="right" aria-label="向右">→</button></div><span>方向</span></div><div class="controller-side draw-side" hidden><button id="touch-draw" aria-label="按住画线，松开收线" aria-pressed="false"><i aria-hidden="true"></i></button><span>按住画线 · 松开收线</span></div><div class="controller-side joystick-side"><button id="joystick" aria-label="单手触控区，任意位置按住滑动画线，松开收线" aria-pressed="false"><span class="joystick-disc" aria-hidden="true"><span class="joystick-guides">＋</span><i class="joystick-knob"></i></span></button><span>区域内任意位置滑动画线 · 松开收线</span></div><button id="control-mode">切换操作方式 <span id="control-mode-name" aria-live="polite">单手 · 自由触控</span></button></div>
@@ -138,6 +140,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         return `<section><h3>${level.title} · ${level.difficulty}</h3><p>${level.tactic}</p>${population}</section>`;
       }).join('')}
       <p>所有弹幕都能击中角色和未闭合的线。首领 3 血、1 血时强化攻击并补怪；预警方向就是本轮射击方向。</p>
+      <p>局内短提示会按关卡教操作、道具和属性。还没开放的道具不会出现，还没开放的属性也不能加点。</p>
       <p>道具会出现在已圈领地边缘附近，角色碰到即可获得。减速与加速较常见，止步、护盾和避邪符次之，炸弹和洗牌更少。获得后 ${POWER_UP_RESPAWN_SECONDS} 秒出现下一枚。</p>
       <p>沙漏减速：敌人移动速度降低 30%（10 秒，不影响子弹）。雪花止步：敌人和子弹冻结 3 秒。闪电加速：角色速度提高 50%（10 秒）。</p>
       <p>炸弹：拾取后角色周围出现圆圈并倒计时 3 秒。这一圈就是爆炸范围，半径为基础的 1.5 到 1.8 倍。引爆时击败圈内的小怪，并对圈内的首领造成 1 点伤害。洗牌：用约 3 秒把已经圈出的区域重铺成面积完全相同的矩形。</p>
@@ -163,7 +166,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div id="clear-progress-dialog" class="gallery confirm-progress" hidden>
     <div class="gallery-card" role="alertdialog" aria-modal="true" aria-labelledby="clear-progress-title" aria-describedby="clear-progress-copy">
       <h2 id="clear-progress-title">清空所有进度？</h2>
-      <p id="clear-progress-copy">关卡进度和图鉴奖励将被清空，剧情记录也会一并抹去。属性分配也会一起重置，无法恢复。音乐、音效和角色形态设置会保留。</p>
+      <p id="clear-progress-copy">关卡进度和图鉴奖励将被清空，剧情记录和局内提示也会一并抹去。属性分配也会一起重置，无法恢复。音乐、音效和角色形态设置会保留。</p>
       <p id="clear-progress-error" role="alert" hidden></p>
       <div class="confirm-actions"><button id="cancel-clear-progress" class="ink-tab" type="button">取消</button><button id="confirm-clear-progress" class="ink-tab" type="button">确认清空</button></div>
     </div>
@@ -199,6 +202,10 @@ const theme = lakeTheme;
 let game = new Game(72, 48, gameOptionsFor(LEVELS[0]));
 let current: LevelDef = LEVELS[0];
 let progress: LevelProgress = readLevelProgress();
+let tutorial: TutorialMemory = readTutorial();
+let lesson: Lesson | undefined;
+let lessonStep = 0;
+let coachAnchor: { x: number; y: number } | undefined;
 let refreshCard = false;
 let lastPhase = '';
 let heardRetract = false;
@@ -242,6 +249,11 @@ const sameAsset = (src: string, file: string) => {
 const FORM_KEY = 'linkblock.fenglin.character-form';
 let monsterForm = false;
 try { monsterForm = localStorage.getItem(FORM_KEY) === 'monster'; } catch { /* Storage may be unavailable. */ }
+function pageGameOptions(level: LevelDef) {
+  return { ...gameOptionsFor(level, monsterForm), ...powerUpSpawnFor(campaignReach(progress), level.id, tutorial) };
+}
+game = new Game(72, 48, pageGameOptions(current));
+syncScene();
 let previewOtherForm = false;
 let viewerCard: GalleryCard | undefined;
 const monsterAsset = (level: number, kind: 'restored' | 'ninety' | 'perfect' | 'sealed' | 'mask' | 'portrait' | 'portrait-sealed') =>
@@ -272,7 +284,15 @@ let codex: Codex = codexForProgress(readCodex(), progress.cleared);
 let allocation: StatAllocation = readAllocation(badgePoints(codex));
 /** Ranks locked when the current run started. Cover edits keep this until the next run. */
 let runAllocation: StatAllocation | null = null;
-function bindModifiers(target: Game = game) { target.modifiers = modifiersFor(runAllocation ?? allocation); }
+function allowedStats() { return unlockedStats(campaignReach(progress)); }
+function bindModifiers(target: Game = game) {
+  const points = badgePoints(codex);
+  const allowed = allowedStats();
+  const visible = visibleAllocation(allocation, points, allowed);
+  const merged = mergeUnlocked(allocation, visible, allowed);
+  if (STAT_IDS.some(id => merged[id] !== allocation[id])) { allocation = merged; writeAllocation(allocation); }
+  target.modifiers = modifiersFor(visibleAllocation(runAllocation ?? allocation, points, allowed));
+}
 bindModifiers();
 function runInProgress() {
   return game.phase === 'playing' || game.phase === 'opening' || game.phase === 'paused';
@@ -288,6 +308,7 @@ function startRun() {
   runAllocation = { ...allocation };
   bindModifiers();
   game.start();
+  armLesson();
 }
 let freshNote = '';
 const story = mountStory({
@@ -500,8 +521,8 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
   closeGallery(); closeLevels(); clearInput(); freshNote = '';
   applyAccent(current);
   $('#stats-dialog').hidden = true;
-  game = new Game(72, 48, gameOptionsFor(current, monsterForm));
-  // The story can play before the puzzle. The snapshot waits until the run actually starts.
+  game = new Game(72, 48, pageGameOptions(current));
+  // The story can play before the puzzle. The snapshot and the lesson wait until the run actually starts.
   runAllocation = null;
   bindModifiers();
   syncScene();
@@ -521,6 +542,8 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
     game.setCompletionMask(undefined);
     refreshCard = true;
     lastPhase = '';
+    lesson = undefined;
+    paintLesson();
     story.playOpening(id);
     sync();
     return;
@@ -818,6 +841,7 @@ function pulseHud(selector: string) {
 function handleEvent(event: GameEvent) {
   if (typeof event === 'object') {
     if (event.type === 'bossHit') {
+      noteSignal('bossHit');
       effects.push((theme.createBossHitEffect ?? bossHitPulse)(event.hit, reducedMotion.matches));
       notify(`${current.names.boss}受击 · ${event.hit.health}/${event.hit.maxHealth} HP · +${event.hit.points}`, `${current.names.boss} ${event.hit.health}/${event.hit.maxHealth} · +${event.hit.points}`); lakeAudio.play('boss-hit');
     } else if (event.type === 'slay') {
@@ -826,6 +850,7 @@ function handleEvent(event: GameEvent) {
       notify(`镇杀 · +${points}`, `镇杀${event.enemies.length} · +${points}`);
       lakeAudio.play('defeat');
     } else if (event.type === 'powerup') {
+      noteSignal('pickup');
       const descriptions = {
         slow: '敌人减速 10 秒', stop: '敌人和子弹止步 3 秒', speed: '角色加速 10 秒', bomb: '3 秒后圈内敌人受击', shuffle: '3 秒内重铺为等面积矩形',
         shield: '抵消下一次伤害', ward: '魔物绕开角色 8 秒',
@@ -836,6 +861,7 @@ function handleEvent(event: GameEvent) {
       status.classList.remove('is-pop'); void status.offsetWidth; status.classList.add('is-pop');
       lakeAudio.play('reward');
     } else {
+      noteSignal('defeat');
       for (const enemy of event.enemies) effects.push((theme.createDefeatEffect ?? enemyCelebration)(enemy, reducedMotion.matches));
       const names = event.enemies.map(enemy => enemy.kind === 'straight' ? current.names.straight[0] : enemy.kind === 'boss' ? current.names.boss : current.names[enemy.kind]).join('、');
       const points = event.enemies.reduce((sum, enemy) => sum + enemy.points, 0);
@@ -845,6 +871,7 @@ function handleEvent(event: GameEvent) {
     notify('封印松动', '封印松动');
     lakeAudio.play('milestone');
   } else if (event === 'capture') {
+    noteSignal('capture');
     for (const region of game.lastCapture) effects.push((theme.createCaptureEffect ?? lakeDissolve)(region, reducedMotion.matches));
     if (game.lastCaptureBonus > 0) {
       const bonus = `大圈加成 +${game.lastCaptureBonus}`;
@@ -1185,6 +1212,7 @@ function frame(now: number) {
   frameDt = dt;
   openingFrameAt = at;
   previous = now;
+  const coachBefore = game.phase === 'playing' ? { x: game.player.x, y: game.player.y } : undefined;
   const wasOpening = game.phase === 'opening';
   const candidateBefore = game.opening?.candidates;
   sampleJoystick();
@@ -1194,6 +1222,7 @@ function frame(now: number) {
   for (const effect of effects) effect.update(game.phase === 'paused' ? 0 : dt);
   for (let i = effects.length - 1; i >= 0; i--) if (effects[i].finished) effects.splice(i, 1);
   for (const event of game.events.splice(0)) handleEvent(event);
+  followCoach(coachBefore);
   followAudio();
   if (game.phase !== 'paused') hitFlash = Math.max(0, hitFlash - dt);
   if (now > toastUntil) $('#toast').classList.remove('visible');
@@ -1204,31 +1233,87 @@ function frame(now: number) {
 }
 function paintCoverStats() {
   const points = badgePoints(codex);
-  const left = points - spent(allocation);
-  const note = $('#cover-stats-note');
-  note.textContent = points === 0 ? '暂无点数' : `还可分配 ${left} 点`;
+  const allowed = allowedStats();
+  const left = points - spent(visibleAllocation(allocation, points, allowed));
+  $('#cover-stats-note').textContent = coverStatNote(points, left, allowed);
 }
 const STATS_SLAY_NOTE = '镇杀每级消耗 2 点。每次拉线都有一段朱砂镇杀，只出现在正在拉出的线上，圈好后消失。';
 function statsNote(locked: boolean) {
-  if (locked) return `对局中不能重新分配，返回封面后可调整。${STATS_SLAY_NOTE}`;
-  if (runInProgress()) return `点数来自已获得的徽章，可在封面调整，不会永久锁定。当前这局仍使用开局时的分配，这次调整从下一局生效。${STATS_SLAY_NOTE}`;
-  return `点数来自已获得的徽章，可在封面调整，不会永久锁定。对局开始后本局不能重新分配。${STATS_SLAY_NOTE}`;
+  const slay = allowedStats().includes('slay') ? STATS_SLAY_NOTE : '';
+  if (locked) return `对局中不能重新分配，返回封面后可调整。${slay}`;
+  if (runInProgress()) return `点数来自已获得的徽章，可在封面调整，不会永久锁定。当前这局仍使用开局时的分配，这次调整从下一局生效。${slay}`;
+  return `点数来自已获得的徽章，可在封面调整，不会永久锁定。对局开始后本局不能重新分配。${slay}`;
 }
 function paintStats() {
   const points = badgePoints(codex);
+  const allowed = allowedStats();
   const locked = !statsWritable();
-  const shown = locked ? (runAllocation ?? allocation) : allocation;
+  const source = locked ? (runAllocation ?? allocation) : allocation;
+  const shown = visibleAllocation(source, points, allowed);
   const left = points - spent(shown);
   paintCoverStats();
+  if (!allowed.length) {
+    const copy = statsPanelCopy(points, left, allowed);
+    $('#stats-points').textContent = copy.points;
+    $('#stats-note').textContent = copy.note;
+    $('#stats-list').innerHTML = '';
+    return;
+  }
   $('#stats-points').textContent = locked ? `已获得 ${points} 点 · 本局已分配 ${spent(shown)} 点` : `已获得 ${points} 点 · 还可分配 ${left} 点`;
   $('#stats-note').textContent = statsNote(locked);
-  $('#stats-list').innerHTML = STAT_IDS.map(id => {
+  $('#stats-list').innerHTML = allowed.map(id => {
     const value = shown[id];
     const cost = STAT_COST[id];
     const minus = cost === 1 ? '−' : `−${cost}`;
     const plus = cost === 1 ? '+' : `+${cost}`;
     return `<div class="stat-row"><span>${STAT_LABELS[id]}</span><button class="ink-tab" type="button" data-stat="${id}" data-delta="-1" aria-label="减少${STAT_LABELS[id]}${cost > 1 ? `，退回 ${cost} 点` : ''}" ${locked || value <= 0 ? 'disabled' : ''}>${minus}</button><b>${value}</b><button class="ink-tab" type="button" data-stat="${id}" data-delta="1" aria-label="增加${STAT_LABELS[id]}${cost > 1 ? `，消耗 ${cost} 点` : ''}" ${locked || value >= STAT_CAP || left < cost ? 'disabled' : ''}>${plus}</button><small>${STAT_NOTES[id]}</small></div>`;
   }).join('');
+}
+function paintLesson() {
+  const card = $('#lesson');
+  const step = lesson && lessonStep < lesson.steps.length ? lesson.steps[lessonStep] : undefined;
+  const show = !!step && game.phase === 'playing' && $('#title-screen').hidden && !story.avgOpen();
+  card.hidden = !show;
+  if (!show || !step) return;
+  const text = $('#lesson-text');
+  if (text.textContent !== step.text) text.textContent = step.text;
+  const last = !lesson || lessonStep >= lesson.steps.length - 1;
+  $('#lesson-next').hidden = last;
+  const skip = $('#lesson-skip');
+  const label = last ? '知道了' : '跳过';
+  if (skip.textContent !== label) skip.textContent = label;
+}
+function armLesson() {
+  lesson = pendingLesson(current.id, campaignReach(progress), tutorial);
+  lessonStep = 0;
+  coachAnchor = undefined;
+  paintLesson();
+}
+function finishLesson() {
+  if (lesson && !tutorial.seen.includes(lesson.level)) {
+    tutorial = rememberLesson(tutorial, lesson.level);
+    writeTutorial(tutorial);
+  }
+  lesson = undefined;
+  lessonStep = 0;
+  paintLesson();
+}
+function noteSignal(signal: LessonSignal) {
+  if (!lesson) return;
+  const next = advanceLesson(lesson, lessonStep, signal);
+  if (next === lessonStep) return;
+  lessonStep = next;
+  if (lessonStep >= lesson.steps.length) finishLesson();
+  else paintLesson();
+}
+function followCoach(origin?: { x: number; y: number }) {
+  if (!lesson || game.phase !== 'playing' || story.avgOpen()) coachAnchor = undefined;
+  else {
+    if (!coachAnchor) coachAnchor = origin ?? { x: game.player.x, y: game.player.y };
+    if (Math.hypot(game.player.x - coachAnchor.x, game.player.y - coachAnchor.y) > 0.35) noteSignal('move');
+    if (lesson && game.trail.length > 1) noteSignal('draw');
+  }
+  paintLesson();
 }
 function openStats(event?: Event) {
   if (event?.currentTarget instanceof HTMLElement) statsOpener = event.currentTarget;
@@ -1259,13 +1344,25 @@ $('#open-stats').addEventListener('click', openStats);
 $('#menu-stats').addEventListener('click', openStats);
 $('#cover-stats').addEventListener('click', openStats);
 $('#stats-close').addEventListener('click', closeStats);
+$('#lesson-skip').addEventListener('click', event => { event.stopPropagation(); finishLesson(); });
+$('#lesson-next').addEventListener('click', event => {
+  event.stopPropagation();
+  if (!lesson) return;
+  lessonStep = advanceLesson(lesson, lessonStep);
+  if (!lesson || lessonStep >= lesson.steps.length) finishLesson();
+  else paintLesson();
+});
 $('#stats-list').addEventListener('click', event => {
   if (!statsWritable()) return;
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-stat]');
   if (!button || button.disabled) return;
-  const next = adjustAllocation(allocation, button.dataset.stat as StatId, Number(button.dataset.delta), badgePoints(codex));
-  if (next === allocation) return;
-  allocation = next; writeAllocation(allocation);
+  const allowed = allowedStats();
+  const points = badgePoints(codex);
+  const visible = visibleAllocation(allocation, points, allowed);
+  const next = adjustAllocation(visible, button.dataset.stat as StatId, Number(button.dataset.delta), points, allowed);
+  if (next === visible) return;
+  allocation = mergeUnlocked(allocation, next, allowed);
+  writeAllocation(allocation);
   // A run already underway keeps the snapshot from startRun. The save is for the next run.
   if (!runAllocation) bindModifiers();
   paintStats();
@@ -1343,7 +1440,7 @@ $('#clear-progress').addEventListener('click', () => {
 });
 $('#cancel-clear-progress').addEventListener('click', closeClearProgress);
 $('#confirm-clear-progress').addEventListener('click', () => {
-  const keys = [...PROGRESS_STORAGE_KEYS];
+  const keys = [...PROGRESS_STORAGE_KEYS, TUTORIAL_KEY];
   let previous: (string | null)[] = [];
   try {
     previous = keys.map(key => localStorage.getItem(key));
@@ -1355,9 +1452,11 @@ $('#confirm-clear-progress').addEventListener('click', () => {
   }
   progress = readLevelProgress(); codex = codexForProgress(readCodex(), progress.cleared);
   story.resetSave(); story.closeAll();
+  tutorial = { seen: [] };
   allocation = emptyAllocation();
   runAllocation = null;
-  current = LEVELS[0]; game = new Game(72, 48, gameOptionsFor(current, monsterForm));
+  current = LEVELS[0]; game = new Game(72, 48, pageGameOptions(current));
+  armLesson();
   bindModifiers();
   clearInput(); freshNote = ''; effects.length = 0; hitFlash = 0;
   heardRetract = false; lineMark = 0; hadBoss = false; hadJump = false; audioPercent = 0;
@@ -1426,6 +1525,7 @@ $('#gallery-grid').addEventListener('click', event => {
   const image = $<HTMLImageElement>('#viewer-img');
   viewerCard = reward; image.src = asset(rewardArt(reward, monsterForm !== previewOtherForm)); image.alt = reward.title; $('#viewer').hidden = false; placeShade();
 });
+armLesson();
 game.setOpeningFace(gameOptionsFor(current, monsterForm).openingFace);
 loadLevelArt(current);
 applyAccent();
