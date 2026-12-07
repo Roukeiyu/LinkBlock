@@ -72,8 +72,8 @@ describe('twenty-chapter script', () => {
     expect(finale).toContain('归衡');
     expect(finale).toContain('沈照微');
     const boat = [...chapterById(14).opening, ...chapterById(14).main].map(line => line.text).join('');
-    expect(boat).toContain('紫藤画舸');
-    expect(boat).not.toMatch(/画舫|画舟|画航/);
+    expect(boat).toContain('紫藤画舫');
+    expect(boat).not.toMatch(/画舸|画舟|画航/);
     expect([...chapterById(11).opening, ...chapterById(11).main].map(line => line.text).join('')).toContain('蜘蛛');
     const clear = scenePlate(1, 'opening', { text: '初见' });
     expect(clear).toEqual({ background: 'review/backgrounds/1-bg-clear.webp', cutout: 'review/cutouts/1-human.webp' });
