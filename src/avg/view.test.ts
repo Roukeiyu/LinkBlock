@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { presentLine } from './present';
+import { chapterById } from './story';
 
 describe('avg stage presentation', () => {
   it('fills the view with a cover plate and overlays the dialogue', () => {
@@ -27,5 +28,19 @@ describe('avg stage presentation', () => {
     const line = presentLine({ speaker: '沈照微', text: '沈照微。巡印者。', askName: true }, '阿宁');
     expect(line).toMatchObject({ speaker: '阿宁', text: '阿宁。巡印者。', askName: true });
     expect(presentLine({ text: '沈照微站住。' }, '沈照微').text).toBe('沈照微站住。');
+  });
+
+  it('does not put the player name on the plate or in the line before it is asked', () => {
+    const opening = chapterById(1).opening;
+    const askAt = opening.findIndex(line => line.askName);
+    for (const line of opening.slice(0, askAt)) {
+      const shown = presentLine(line, '阿宁');
+      expect(shown.speaker ?? '').not.toContain('沈照微');
+      expect(shown.speaker ?? '').not.toContain('阿宁');
+      expect(shown.text).not.toContain('沈照微');
+      expect(shown.text).not.toContain('阿宁');
+    }
+    const asked = opening.find(line => line.askName)!;
+    expect(presentLine(asked, '阿宁')).toMatchObject({ speaker: '阿宁', text: '阿宁。巡印者。' });
   });
 });
