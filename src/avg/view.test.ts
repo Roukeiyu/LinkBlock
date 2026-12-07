@@ -12,7 +12,9 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/#avg-figure\{[^}]*bottom:0/);
     expect(css).toMatch(/\.avg-dock\{[^}]*position:absolute/);
     expect(css).toMatch(/\.avg\.is-text-hidden \.avg-dock[^{]*\{[^}]*visibility:hidden/);
-    expect(css).toMatch(/@media\(orientation:portrait\)\{[^}]*#avg-figure\{[^}]*left:50%/);
+    expect(css).toMatch(/@media\(max-width:620px\) and \(orientation:portrait\)\{#avg-figure\{[^}]*left:50%[^}]*\}#avg-bg\{[^}]*object-fit:cover/);
+    expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\)\{[\s\S]*?#app\{[^}]*aspect-ratio:16\/9/);
+    expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\)\{[\s\S]*?#app\{[^}]*transform:translateZ\(0\)/);
     expect(css).toMatch(/\.name-roll[^{]*\{[^}]*width:44px[^}]*height:44px/);
     const html = readFileSync(new URL('../main.ts', import.meta.url), 'utf8');
     expect(html).toMatch(/id="avg-name"[\s\S]*id="avg-name-roll"[\s\S]*<\/label>/);
