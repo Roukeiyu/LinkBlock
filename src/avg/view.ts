@@ -180,8 +180,12 @@ export function mountStory(hooks: StoryHooks) {
     const count = view.sceneCount > 1 ? ` · ${view.sceneIndex + 1}/${view.sceneCount}` : '';
     meta.textContent = `${level.title} · ${KIND_LABEL[view.ref.kind]}${count}`;
     backButton.disabled = !view.canBack;
+    const autoLabel = state.auto ? '自动中' : '自动';
     autoButton.setAttribute('aria-pressed', String(state.auto));
-    autoButton.textContent = state.auto ? '自动中' : '自动';
+    autoButton.setAttribute('aria-label', autoLabel);
+    autoButton.title = autoLabel;
+    const autoText = autoButton.querySelector('.avg-label');
+    if (autoText && autoText.textContent !== autoLabel) autoText.textContent = autoLabel;
     skipAllButton.hidden = view.sceneCount < 2;
     advanceButton.disabled = view.waitingChoice;
     advanceButton.setAttribute('aria-disabled', String(view.waitingChoice));
