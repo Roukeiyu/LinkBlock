@@ -181,10 +181,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </div>
     <div class="avg-dock">
       <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button">上一句</button><button id="avg-log" type="button" aria-pressed="false">记录</button><button id="avg-auto" type="button" aria-pressed="false">自动</button><button id="avg-hide" type="button" aria-pressed="false">隐藏</button><button id="avg-skip" type="button">跳过本段</button><button id="avg-skip-all" type="button">全部跳过</button><button id="avg-leave" type="button">返回</button></div></div>
-      <div class="avg-panel">
-        <p id="avg-speaker" class="avg-nameplate" hidden></p>
+      <div class="avg-panel is-narration">
         <label id="avg-name" class="avg-name" hidden>你的名字<input id="avg-name-input" type="text" maxlength="12" placeholder="沈照微" aria-label="你的名字" autocomplete="nickname" enterkeyhint="done" /><button id="avg-name-roll" class="name-roll" type="button" aria-label="随机名字" title="随机名字">${dieIcon}</button></label>
-        <button id="avg-advance" class="avg-box" type="button"><span id="avg-text"></span></button>
+        <button id="avg-advance" class="avg-box" type="button" data-voice="narration" aria-roledescription="旁白"><span id="avg-speaker" class="avg-nameplate" hidden></span><span id="avg-text"></span></button>
       </div>
       <div id="avg-choices" class="avg-choices" role="group" aria-label="选择" hidden></div>
     </div>

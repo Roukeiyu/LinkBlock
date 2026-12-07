@@ -16,6 +16,13 @@ import { hasSeen, markSeen, normalizePlayerName, protagonistName, readAvg, write
 
 const book = bookFromChapters(CHAPTERS);
 const KIND_LABEL: Record<SceneKind, string> = { opening: '初见', main: '通关解封', extra: '满血余韵', reward: '魔物相认' };
+
+/** Narration is an omitted speaker or 旁白. Any other name is spoken dialogue. */
+export function lineVoice(speaker: string | undefined): 'speech' | 'narration' {
+  const name = speaker?.trim();
+  return name && name !== '旁白' ? 'speech' : 'narration';
+}
+
 const JOURNAL_KINDS: readonly SceneKind[] = ['opening', 'main', 'extra', 'reward'];
 
 export interface StoryHooks {
@@ -42,6 +49,7 @@ export function mountStory(hooks: StoryHooks) {
   const journal = document.querySelector<HTMLElement>('#story')!;
   const stage = document.querySelector<HTMLElement>('#avg-stage')!;
   const advanceButton = document.querySelector<HTMLButtonElement>('#avg-advance')!;
+  const panel = document.querySelector<HTMLElement>('.avg-panel')!;
   const speaker = document.querySelector<HTMLElement>('#avg-speaker')!;
   const text = document.querySelector<HTMLElement>('#avg-text')!;
   const meta = document.querySelector<HTMLElement>('#avg-meta')!;
@@ -173,8 +181,14 @@ export function mountStory(hooks: StoryHooks) {
     if (!asking) nameKey = '';
     const activeName = asking ? (normalizePlayerName(nameInput.value) || savedName) : savedName;
     const spoken = presentLine(formedLine, activeName);
-    speaker.hidden = asking || !spoken.speaker;
-    speaker.textContent = spoken.speaker ?? '';
+    const voice = lineVoice(spoken.speaker);
+    const speech = voice === 'speech';
+    speaker.hidden = asking || !speech;
+    speaker.textContent = speech ? spoken.speaker ?? '' : '';
+    panel.classList.toggle('is-speech', speech);
+    panel.classList.toggle('is-narration', !speech);
+    advanceButton.dataset.voice = voice;
+    advanceButton.setAttribute('aria-roledescription', speech ? '对白' : '旁白');
     nameField.hidden = !asking;
     text.textContent = spoken.text;
     const count = view.sceneCount > 1 ? ` · ${view.sceneIndex + 1}/${view.sceneCount}` : '';
