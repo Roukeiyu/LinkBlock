@@ -142,7 +142,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <p>沙漏减速：敌人移动速度降低 30%（10 秒，不影响子弹）。雪花止步：敌人和子弹冻结 3 秒。闪电加速：角色速度提高 50%（10 秒）。</p>
       <p>炸弹：拾取后角色周围出现圆圈并倒计时 3 秒。这一圈就是爆炸范围，半径为基础的 1.5 到 1.8 倍。引爆时击败圈内的小怪，并对圈内的首领造成 1 点伤害。洗牌：用约 3 秒把已经圈出的区域重铺成面积完全相同的矩形。</p>
       <p>护盾：抵消下一次受到的伤害。避邪符：持续数秒，魔物会绕开角色周围的一圈；已经在圈里的会向外走开。</p>
-      <p>每枚已获得的徽章提供 1 点属性。道具持续时间、冷却缩短、移速和拾取范围各最多 10 点。镇杀也最多 10 级，但每级消耗 2 点：每一次拉出的线，开头都有一段朱砂色镇杀，等级越高这段越长。朱砂只出现在正在拉的线上，圈好后消失，只能斩杀碰到的小怪，不能斩杀首领。</p>
+      <p>每枚已获得的徽章提供 1 点属性，在封面「属性分配」里加减；对局中不能重新分配，返回封面后可调整。道具持续时间、冷却缩短、移速和拾取范围各最多 10 点。镇杀也最多 10 级，但每级消耗 2 点：每一次拉出的线，开头都有一段朱砂色镇杀，等级越高这段越长。朱砂只出现在正在拉的线上，圈好后消失，只能斩杀碰到的小怪，不能斩杀首领。</p>
     </div>
   </div>
   <div id="viewer" class="viewer" hidden><img id="viewer-img" alt="" /><button id="viewer-form" class="ink-tab form-preview" type="button">按住查看魔物</button><button id="viewer-close" class="ink-tab" type="button">关闭</button></div>
@@ -157,7 +157,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div class="gallery-head"><h2 id="stats-title">属性</h2><button id="stats-close" class="ink-tab" type="button">返回</button></div>
       <p id="stats-points"></p>
       <div id="stats-list" class="stats-list"></div>
-      <p class="stats-note">点数来自已获得的徽章，可以随时加减，不会永久锁定。镇杀每级消耗 2 点。每次拉线都有一段朱砂镇杀，只出现在正在拉出的线上，圈好后消失。</p>
+      <p id="stats-note" class="stats-note">点数来自已获得的徽章，可在封面调整，不会永久锁定。对局开始后本局不能重新分配。镇杀每级消耗 2 点。每次拉线都有一段朱砂镇杀，只出现在正在拉出的线上，圈好后消失。</p>
     </div>
   </div>
   <div id="clear-progress-dialog" class="gallery confirm-progress" hidden>
@@ -270,8 +270,25 @@ function resetGalleryPreview() { previewOtherForm = false; paintGalleryForm(); }
 
 let codex: Codex = codexForProgress(readCodex(), progress.cleared);
 let allocation: StatAllocation = readAllocation(badgePoints(codex));
-function bindModifiers(target: Game = game) { target.modifiers = modifiersFor(allocation); }
+/** Ranks locked when the current run started. Cover edits keep this until the next run. */
+let runAllocation: StatAllocation | null = null;
+function bindModifiers(target: Game = game) { target.modifiers = modifiersFor(runAllocation ?? allocation); }
 bindModifiers();
+function runInProgress() {
+  return game.phase === 'playing' || game.phase === 'opening' || game.phase === 'paused';
+}
+let statsOpener: HTMLElement | null = null;
+/** Cover stays editable during a paused run. Settings and the in-run panel only write outside a run. */
+function statsWritable(opener: HTMLElement | null = statsOpener) {
+  if (opener?.id === 'cover-stats') return true;
+  return !runInProgress();
+}
+function startRun() {
+  if (game.phase !== 'ready') return;
+  runAllocation = { ...allocation };
+  bindModifiers();
+  game.start();
+}
 let freshNote = '';
 const story = mountStory({
   asset,
@@ -484,6 +501,8 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
   applyAccent(current);
   $('#stats-dialog').hidden = true;
   game = new Game(72, 48, gameOptionsFor(current, monsterForm));
+  // The story can play before the puzzle. The snapshot waits until the run actually starts.
+  runAllocation = null;
   bindModifiers();
   syncScene();
   effects.length = 0; hitFlash = 0;
@@ -506,7 +525,7 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
     sync();
     return;
   }
-  game.start();
+  startRun();
   refreshCard = true;
   sync(); canvas.focus({ preventScroll: true }); render();
 }
@@ -540,7 +559,7 @@ function confirmOpening() {
 
 $('#primary').addEventListener('click', () => {
   if (game.phase === 'paused') togglePause();
-  else if (game.phase === 'ready') game.start();
+  else if (game.phase === 'ready') startRun();
   else if (game.phase === 'lost') beginLevel(current.id, 'retry');
   else if (game.phase === 'won' && current.id === LEVELS.length && LEVELS.every(level => progress.cleared.includes(level.id))) beginLevel(1);
   else beginLevel(current.id);
@@ -1189,20 +1208,28 @@ function paintCoverStats() {
   const note = $('#cover-stats-note');
   note.textContent = points === 0 ? '暂无点数' : `还可分配 ${left} 点`;
 }
+const STATS_SLAY_NOTE = '镇杀每级消耗 2 点。每次拉线都有一段朱砂镇杀，只出现在正在拉出的线上，圈好后消失。';
+function statsNote(locked: boolean) {
+  if (locked) return `对局中不能重新分配，返回封面后可调整。${STATS_SLAY_NOTE}`;
+  if (runInProgress()) return `点数来自已获得的徽章，可在封面调整，不会永久锁定。当前这局仍使用开局时的分配，这次调整从下一局生效。${STATS_SLAY_NOTE}`;
+  return `点数来自已获得的徽章，可在封面调整，不会永久锁定。对局开始后本局不能重新分配。${STATS_SLAY_NOTE}`;
+}
 function paintStats() {
   const points = badgePoints(codex);
-  const left = points - spent(allocation);
+  const locked = !statsWritable();
+  const shown = locked ? (runAllocation ?? allocation) : allocation;
+  const left = points - spent(shown);
   paintCoverStats();
-  $('#stats-points').textContent = `已获得 ${points} 点 · 还可分配 ${left} 点`;
+  $('#stats-points').textContent = locked ? `已获得 ${points} 点 · 本局已分配 ${spent(shown)} 点` : `已获得 ${points} 点 · 还可分配 ${left} 点`;
+  $('#stats-note').textContent = statsNote(locked);
   $('#stats-list').innerHTML = STAT_IDS.map(id => {
-    const value = allocation[id];
+    const value = shown[id];
     const cost = STAT_COST[id];
     const minus = cost === 1 ? '−' : `−${cost}`;
     const plus = cost === 1 ? '+' : `+${cost}`;
-    return `<div class="stat-row"><span>${STAT_LABELS[id]}</span><button class="ink-tab" type="button" data-stat="${id}" data-delta="-1" aria-label="减少${STAT_LABELS[id]}${cost > 1 ? `，退回 ${cost} 点` : ''}" ${value <= 0 ? 'disabled' : ''}>${minus}</button><b>${value}</b><button class="ink-tab" type="button" data-stat="${id}" data-delta="1" aria-label="增加${STAT_LABELS[id]}${cost > 1 ? `，消耗 ${cost} 点` : ''}" ${value >= STAT_CAP || left < cost ? 'disabled' : ''}>${plus}</button><small>${STAT_NOTES[id]}</small></div>`;
+    return `<div class="stat-row"><span>${STAT_LABELS[id]}</span><button class="ink-tab" type="button" data-stat="${id}" data-delta="-1" aria-label="减少${STAT_LABELS[id]}${cost > 1 ? `，退回 ${cost} 点` : ''}" ${locked || value <= 0 ? 'disabled' : ''}>${minus}</button><b>${value}</b><button class="ink-tab" type="button" data-stat="${id}" data-delta="1" aria-label="增加${STAT_LABELS[id]}${cost > 1 ? `，消耗 ${cost} 点` : ''}" ${locked || value >= STAT_CAP || left < cost ? 'disabled' : ''}>${plus}</button><small>${STAT_NOTES[id]}</small></div>`;
   }).join('');
 }
-let statsOpener: HTMLElement | null = null;
 function openStats(event?: Event) {
   if (event?.currentTarget instanceof HTMLElement) statsOpener = event.currentTarget;
   if (game.phase === 'playing' || game.phase === 'opening') togglePause();
@@ -1233,11 +1260,15 @@ $('#menu-stats').addEventListener('click', openStats);
 $('#cover-stats').addEventListener('click', openStats);
 $('#stats-close').addEventListener('click', closeStats);
 $('#stats-list').addEventListener('click', event => {
+  if (!statsWritable()) return;
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-stat]');
   if (!button || button.disabled) return;
   const next = adjustAllocation(allocation, button.dataset.stat as StatId, Number(button.dataset.delta), badgePoints(codex));
   if (next === allocation) return;
-  allocation = next; writeAllocation(allocation); bindModifiers(); paintStats();
+  allocation = next; writeAllocation(allocation);
+  // A run already underway keeps the snapshot from startRun. The save is for the next run.
+  if (!runAllocation) bindModifiers();
+  paintStats();
 });
 window.addEventListener('keydown', event => {
   if ($('#stats-dialog').hidden || event.code !== 'Escape') return;
@@ -1264,7 +1295,7 @@ $('#menu-start').addEventListener('click', () => {
   if (game.phase === 'paused' && current.id === id) { hideMenu(); togglePause(); return; }
   if (game.phase === 'ready' && current.id === id && story.seen({ levelId: id, kind: 'opening' })) {
     hideMenu();
-    game.start();
+    startRun();
     openingFrameAt = performance.now();
     sync(); canvas.focus({ preventScroll: true }); render();
     return;
@@ -1325,6 +1356,7 @@ $('#confirm-clear-progress').addEventListener('click', () => {
   progress = readLevelProgress(); codex = codexForProgress(readCodex(), progress.cleared);
   story.resetSave(); story.closeAll();
   allocation = emptyAllocation();
+  runAllocation = null;
   current = LEVELS[0]; game = new Game(72, 48, gameOptionsFor(current, monsterForm));
   bindModifiers();
   clearInput(); freshNote = ''; effects.length = 0; hitFlash = 0;
