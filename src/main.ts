@@ -48,13 +48,14 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button id="menu-levels" class="menu-btn" type="button">${icon('levels')}<span>选择关卡<small aria-hidden="true">${CAMPAIGN_MENU_NOTE}</small></span></button>
         <button id="menu-gallery" class="menu-btn" type="button">${icon('gallery')}<span>图鉴<small aria-hidden="true">珍藏画像</small></span></button>
         <button id="menu-guide" class="menu-btn" type="button">${icon('guide')}<span>关卡攻略<small aria-hidden="true">探索指引</small></span></button>
-        <button id="menu-settings" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-settings-panel">${icon('settings')}<span>设置<small aria-hidden="true">音乐、音效与形态</small></span></button>
+        <button id="menu-settings" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-settings-panel">${icon('settings')}<span>设置<small aria-hidden="true">音乐、音效、名字与形态</small></span></button>
       </nav>
       <div id="menu-settings-panel" class="menu-settings" hidden>
         <button id="menu-music" class="ink-tab audio-toggle" type="button" aria-pressed="true"><span>音乐开启</span><span class="toggle" aria-hidden="true"></span></button>
         <button id="menu-sfx" class="ink-tab audio-toggle" type="button" aria-pressed="true"><span>音效开启</span><span class="toggle" aria-hidden="true"></span></button>
         <label class="audio-slider">音乐音量 <input id="menu-music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label>
         <label class="audio-slider">音效音量 <input id="menu-sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label>
+        <label class="name-setting">主角名字 <input id="menu-name" type="text" maxlength="12" placeholder="沈照微" aria-label="主角名字" autocomplete="nickname" enterkeyhint="done"></label>
         <button id="menu-form" class="ink-tab form-setting" type="button" aria-pressed="false">角色形态：人形</button>
         <button id="menu-stats" class="ink-tab" type="button">属性分配</button>
         <button id="clear-progress" class="ink-tab clear-progress-button" type="button">清空进度</button>
@@ -166,7 +167,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div id="clear-progress-dialog" class="gallery confirm-progress" hidden>
     <div class="gallery-card" role="alertdialog" aria-modal="true" aria-labelledby="clear-progress-title" aria-describedby="clear-progress-copy">
       <h2 id="clear-progress-title">清空所有进度？</h2>
-      <p id="clear-progress-copy">关卡进度和图鉴奖励将被清空，剧情记录和局内提示也会一并抹去。属性分配也会一起重置，无法恢复。音乐、音效和角色形态设置会保留。</p>
+      <p id="clear-progress-copy">关卡进度和图鉴奖励将被清空，剧情记录和局内提示也会一并抹去。属性分配也会一起重置，无法恢复。音乐、音效、角色形态和主角名字会保留。</p>
       <p id="clear-progress-error" role="alert" hidden></p>
       <div class="confirm-actions"><button id="cancel-clear-progress" class="ink-tab" type="button">取消</button><button id="confirm-clear-progress" class="ink-tab" type="button">确认清空</button></div>
     </div>
@@ -176,16 +177,21 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div class="avg-plate"><img id="avg-bg" alt="" /><img id="avg-figure" alt="" /></div>
     </div>
     <div class="avg-dock">
-      <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button">上一句</button><button id="avg-log" type="button" aria-pressed="false">记录</button><button id="avg-auto" type="button" aria-pressed="false">自动</button><button id="avg-skip" type="button">跳过本段</button><button id="avg-skip-all" type="button">全部跳过</button><button id="avg-leave" type="button">返回</button></div></div>
-      <button id="avg-advance" class="avg-box" type="button"><span id="avg-speaker" class="avg-speaker"></span><span id="avg-text"></span></button>
+      <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button">上一句</button><button id="avg-log" type="button" aria-pressed="false">记录</button><button id="avg-auto" type="button" aria-pressed="false">自动</button><button id="avg-hide" type="button" aria-pressed="false">隐藏</button><button id="avg-skip" type="button">跳过本段</button><button id="avg-skip-all" type="button">全部跳过</button><button id="avg-leave" type="button">返回</button></div></div>
+      <div class="avg-panel">
+        <p id="avg-speaker" class="avg-nameplate" hidden></p>
+        <label id="avg-name" class="avg-name" hidden>你的名字<input id="avg-name-input" type="text" maxlength="12" placeholder="沈照微" aria-label="你的名字" autocomplete="nickname" enterkeyhint="done" /></label>
+        <button id="avg-advance" class="avg-box" type="button"><span id="avg-text"></span></button>
+      </div>
       <div id="avg-choices" class="avg-choices" role="group" aria-label="选择" hidden></div>
     </div>
+    <button id="avg-reveal" class="avg-reveal" type="button" hidden>显示</button>
     <div id="avg-log-panel" class="avg-log" hidden><div class="avg-log-card" role="dialog" aria-label="剧情记录"><div class="avg-log-head"><h2>回溯</h2><button id="avg-log-close" type="button">关闭</button></div><div id="avg-log-list"></div></div></div>
   </div>
   <div id="story" class="gallery" hidden>
     <div class="gallery-card" role="dialog" aria-labelledby="story-title">
       <div class="gallery-head"><h2 id="story-title">剧情</h2><button id="story-close" class="ink-tab" type="button">返回</button></div>
-      <p class="story-lead">巡印者沈照微不能留下。初见在进关之前，解封在通关之后。已读的章可以重看，选择可以再选一次。</p>
+      <p id="story-lead" class="story-lead">巡印者沈照微不能留下。初见在进关之前，解封在通关之后。已读的章可以重看，选择可以再选一次。</p>
       <div id="story-list" class="story-list"></div>
     </div>
   </div>`;
@@ -322,6 +328,12 @@ const story = mountStory({
   onEnterLevel: levelId => beginLevel(levelId, 'story'),
   onLeave: () => showMenu(),
   shade: () => placeShade(),
+});
+const menuName = $<HTMLInputElement>('#menu-name');
+menuName.value = story.protagonistName();
+menuName.addEventListener('change', () => {
+  story.setName(menuName.value);
+  menuName.value = story.protagonistName();
 });
 const rewardNames: Record<RewardId, string> = { clear: '通关', ninety: '满血', perfect: '击破' };
 interface GalleryCard { level: number; id: RewardId; title: string; src: string; blurb: string; locked: string }

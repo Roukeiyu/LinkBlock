@@ -492,16 +492,29 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .story-item small{color:#5c3b22;font-size:12px}
 .story-item.is-locked{opacity:.45}
 @media(max-width:620px){.story-row{grid-template-columns:1fr}}
-.avg{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;background:#120c08;color:#24160c}
+.avg{position:fixed;inset:0;z-index:70;background:#070503;color:#24160c}
 .avg[hidden]{display:none}
-.avg-stage{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;cursor:pointer}
-.avg-plate{position:relative;height:100%;width:auto;max-width:100%;aspect-ratio:3/4}
-.avg-plate img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.avg-dock{flex:none;display:flex;flex-direction:column;gap:8px;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#120c0800,#120c08 28%)}
+.avg-stage{position:absolute;inset:0;overflow:hidden;cursor:pointer}
+.avg-plate{position:absolute;inset:0}
+#avg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
+#avg-figure{position:absolute;bottom:0;left:58%;height:100%;width:auto;transform:translateX(-50%);object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
+.avg-dock{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:0 clamp(12px,4vw,48px) calc(10px + env(safe-area-inset-bottom));background:none;pointer-events:none}
+.avg-dock>*{pointer-events:auto}
+.avg.is-text-hidden .avg-dock,.avg.is-text-hidden .avg-log{visibility:hidden}
+.avg-reveal{position:absolute;z-index:3;top:calc(10px + env(safe-area-inset-top));right:12px}
+.avg-reveal[hidden]{display:none}
+.avg-panel{position:relative;display:flex;flex-direction:column}
+.avg-nameplate,.avg-name{align-self:flex-start;margin:0 0 -16px 22px;z-index:1}
+.avg-nameplate{padding:6px 16px 8px;background:linear-gradient(#f6e6c4,#e4c48a);border:1px solid #8a6232;color:#6b2a22;font-weight:700;letter-spacing:.14em;pointer-events:none}
+.avg-nameplate[hidden],.avg-name[hidden]{display:none}
+.avg-name{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 14px;background:linear-gradient(#f6e6c4,#e4c48a);border:1px solid #8a6232;color:#6b2a22;font-weight:700;letter-spacing:.08em}
+.avg-name input{width:9em;min-height:36px;border:0;background:transparent;color:#24160c;font:inherit;font-weight:700;letter-spacing:.12em}
+.menu-settings .name-setting{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+.menu-settings .name-setting input{width:65%;min-height:32px;border:1px solid #6b4a2a;background:transparent;color:var(--ink);font:inherit;padding:0 8px}
 .avg-toolbar{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .avg-meta{margin:0;color:#f4e6cc;font-size:14px;letter-spacing:.06em;line-height:1.4}
 .avg-controls{display:flex;flex-wrap:wrap;gap:6px}
-.avg-controls button,.avg-log-head button{min-height:44px;padding:0 12px;border:1px solid #e7d3a4;background:#3a2414e6;color:#f4e6cc;font:inherit;font-size:15px}
+.avg-controls button,.avg-log-head button,.avg-reveal{min-height:44px;padding:0 12px;border:1px solid #e7d3a4;background:#3a2414e6;color:#f4e6cc;font:inherit;font-size:15px}
 .avg-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-height:26vh;max-height:42vh;overflow:auto;text-align:left;padding:16px 18px 18px;border:22px solid transparent;border-image:url('/ui/torn-parchment.webp') 170 fill / 22px / 0 stretch;color:#24160c;font-size:18px;line-height:1.75}
 .avg-box:disabled{cursor:default}
 .avg-choices{display:flex;flex-direction:column;gap:8px}
@@ -515,4 +528,5 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-log-head h2{margin:0;font-size:18px}
 .avg-log-line{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;font-size:16px;line-height:1.7}
 .avg-log-line.is-current{background:#f6e7c4}
-@media(max-width:620px){.avg-box{font-size:17px;min-height:30vh}.avg-controls button{font-size:14px;padding:0 10px}}
+@media(orientation:portrait){#avg-figure{left:50%;height:96%}#avg-bg{object-position:center center}.avg-box{min-height:22vh;max-height:34vh}}
+@media(max-width:620px){.avg-box{font-size:17px}.avg-controls button,.avg-reveal{font-size:14px;padding:0 10px}}

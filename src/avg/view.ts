@@ -6,9 +6,10 @@ import {
   startPlayback, toggleAuto, toggleLog, viewOf, type PlayState, type SceneRef,
 } from './engine';
 import { planVictory, type VictoryPlan } from './loop';
-import { chapterById, CHAPTERS, PROTAGONIST } from './story';
+import { presentLine, substituteProtagonist } from './present';
+import { chapterById, CHAPTERS } from './story';
 import type { SceneKind } from './script';
-import { hasSeen, markSeen, readAvg, writeAvg, type AvgSave } from './storage';
+import { hasSeen, markSeen, normalizePlayerName, protagonistName, readAvg, writeAvg, type AvgSave } from './storage';
 
 const book = bookFromChapters(CHAPTERS);
 const KIND_LABEL: Record<SceneKind, string> = { opening: '初见', main: '通关解封', extra: '满血余韵', reward: '魔物相认' };
@@ -48,6 +49,10 @@ export function mountStory(hooks: StoryHooks) {
   const logList = document.querySelector<HTMLElement>('#avg-log-list')!;
   const logButton = document.querySelector<HTMLButtonElement>('#avg-log')!;
   const choices = document.querySelector<HTMLElement>('#avg-choices')!;
+  const nameField = document.querySelector<HTMLElement>('#avg-name')!;
+  const nameInput = document.querySelector<HTMLInputElement>('#avg-name-input')!;
+  const hideButton = document.querySelector<HTMLButtonElement>('#avg-hide')!;
+  const revealButton = document.querySelector<HTMLButtonElement>('#avg-reveal')!;
 
   let save: AvgSave = readAvg();
   let state: PlayState | null = null;
@@ -56,6 +61,8 @@ export function mountStory(hooks: StoryHooks) {
   let afterPlan: VictoryPlan | null = null;
   let started = false;
   let timer = 0;
+  let textHidden = false;
+  let nameKey = '';
 
   const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
@@ -108,7 +115,10 @@ export function mountStory(hooks: StoryHooks) {
   }
 
   function goAdvance() {
-    if (!state || state.logOpen) return;
+    if (!state) return;
+    if (textHidden) { setTextHidden(false); return; }
+    if (state.logOpen) return;
+    if (askingName()) commitNameFromInput();
     const step = advance(state, book);
     if (step.needsChoice) return;
     apply(step.state, step.seen, step.finished);
@@ -137,9 +147,21 @@ export function mountStory(hooks: StoryHooks) {
     setImage(figure, plate.cutout, plate.cutout ? `${chapter.name}` : '');
     if (view.line.expression) figure.dataset.expression = view.line.expression;
     else delete figure.dataset.expression;
-    speaker.hidden = !view.line.speaker;
-    speaker.textContent = view.line.speaker ?? '';
-    text.textContent = view.line.text;
+    const savedName = protagonistName(save);
+    const lineKey = `${view.ref.levelId}:${view.ref.kind}:${view.lineIndex}:${view.waitingChoice ? 'choice' : 'shown'}`;
+    const asking = Boolean(view.line.askName);
+    if (asking && nameKey !== lineKey) {
+      nameInput.value = save.name ?? '';
+      nameKey = lineKey;
+      if (!state.logOpen && !textHidden) nameInput.focus({ preventScroll: true });
+    }
+    if (!asking) nameKey = '';
+    const activeName = asking ? (normalizePlayerName(nameInput.value) || savedName) : savedName;
+    const shown = presentLine(view.line, activeName);
+    speaker.hidden = asking || !shown.speaker;
+    speaker.textContent = shown.speaker ?? '';
+    nameField.hidden = !asking;
+    text.textContent = shown.text;
     const count = view.sceneCount > 1 ? ` · ${view.sceneIndex + 1}/${view.sceneCount}` : '';
     meta.textContent = `${level.title} · ${KIND_LABEL[view.ref.kind]}${count}`;
     backButton.disabled = !view.canBack;
@@ -148,20 +170,22 @@ export function mountStory(hooks: StoryHooks) {
     skipAllButton.hidden = view.sceneCount < 2;
     advanceButton.disabled = view.waitingChoice;
     advanceButton.setAttribute('aria-disabled', String(view.waitingChoice));
-    paintChoices(view.choices);
+    paintChoices(view.choices.map(item => ({ label: substituteProtagonist(item.label, savedName) })));
     logButton.setAttribute('aria-pressed', String(state.logOpen));
     logPanel.hidden = !state.logOpen;
     if (state.logOpen) {
       logList.innerHTML = view.log.map((line, index) => {
-        const who = line.speaker ? `<b>${line.speaker}</b>` : '<b>旁白</b>';
+        const name = index === view.log.length - 1 ? activeName : savedName;
+        const spoken = presentLine(line, name);
+        const who = spoken.speaker ? `<b>${escapeHtml(spoken.speaker)}</b>` : '<b>旁白</b>';
         const mark = index === view.log.length - 1 ? ' is-current' : '';
-        return `<p class="avg-log-line${mark}">${who}<span>${line.text}</span></p>`;
+        return `<p class="avg-log-line${mark}">${who}<span>${escapeHtml(spoken.text)}</span></p>`;
       }).join('');
       const current = logList.querySelector('.is-current');
       current?.scrollIntoView({ block: 'nearest' });
     }
     hooks.useTrack(level.music);
-    if (view.waitingChoice && !state.logOpen && !choices.contains(document.activeElement)) {
+    if (view.waitingChoice && !state.logOpen && !asking && !choices.contains(document.activeElement)) {
       choices.querySelector('button')?.focus();
     }
     schedule();
@@ -182,23 +206,61 @@ export function mountStory(hooks: StoryHooks) {
     }
   }
 
+  function askingName() {
+    if (!state || textHidden) return false;
+    return Boolean(viewOf(state, book)?.line.askName);
+  }
+
+  function paintLead() {
+    const lead = document.querySelector('#story-lead');
+    if (lead) lead.textContent = `巡印者${protagonistName(save)}不能留下。初见在进关之前，解封在通关之后。已读的章可以重看，选择可以再选一次。`;
+  }
+
+  function syncMenuName() {
+    const menu = document.querySelector<HTMLInputElement>('#menu-name');
+    if (menu && document.activeElement !== menu) menu.value = protagonistName(save);
+  }
+
+  function commitNameFromInput() {
+    const chosen = normalizePlayerName(nameInput.value);
+    save = chosen ? { ...save, name: chosen } : { seen: save.seen };
+    writeAvg(save);
+    paintLead();
+    syncMenuName();
+  }
+
+  function setTextHidden(hidden: boolean) {
+    textHidden = hidden;
+    root.classList.toggle('is-text-hidden', hidden);
+    revealButton.hidden = !hidden;
+    hideButton.setAttribute('aria-pressed', String(hidden));
+    if (hidden) stopAuto();
+    else schedule();
+  }
+
+  function escapeHtml(value: string) {
+    return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
+  }
+
   function schedule() {
     stopAuto();
-    if (!state?.auto || state.logOpen) return;
+    if (!state?.auto || state.logOpen || textHidden) return;
     const view = viewOf(state, book);
-    if (!view || view.waitingChoice) return;
+    if (!view || view.waitingChoice || view.line.askName) return;
     timer = window.setTimeout(goAdvance, autoDelayMs(view.line.text));
   }
 
   function begin(queue: readonly SceneRef[], nextMode: Mode) {
     stopAuto();
+    setTextHidden(false);
+    nameKey = '';
     mode = nextMode;
     state = startPlayback(queue);
     journal.hidden = true;
     root.hidden = false;
     paint();
     hooks.shade();
-    advanceButton.focus();
+    if (!askingName()) advanceButton.focus({ preventScroll: true });
   }
 
   function journalOpenFor(levelId: number, kind: SceneKind, rewards: { clear: boolean; ninety: boolean; perfect: boolean }) {
@@ -270,6 +332,10 @@ export function mountStory(hooks: StoryHooks) {
     apply(step.state, step.seen, step.finished);
   });
   autoButton.addEventListener('click', () => { if (state) { state = toggleAuto(state); paint(); } });
+  hideButton.addEventListener('click', event => { event.stopPropagation(); if (state) setTextHidden(true); });
+  revealButton.addEventListener('click', event => { event.stopPropagation(); setTextHidden(false); });
+  nameInput.addEventListener('input', () => { if (state && askingName()) paint(); });
+  nameField.addEventListener('click', event => event.stopPropagation());
   logButton.addEventListener('click', () => { if (state) { state = toggleLog(state); paint(); } });
   $('#avg-log-close').addEventListener('click', () => { if (state) { state = toggleLog({ ...state, logOpen: true }); paint(); } });
   $('#avg-leave').addEventListener('click', () => hooks.onLeave());
@@ -281,6 +347,7 @@ export function mountStory(hooks: StoryHooks) {
     begin([{ levelId, kind }], 'journal');
   });
   $('#story-close').addEventListener('click', closeJournal);
+  paintLead();
 
   return {
     avgOpen: () => state !== null,
@@ -312,8 +379,27 @@ export function mountStory(hooks: StoryHooks) {
       begin(queue, 'victory');
     },
     willPlay: () => Boolean(pending?.length),
-    resetSave() { save = { seen: [] }; },
+    resetSave() {
+      save = save.name ? { seen: [], name: save.name } : { seen: [] };
+      if (save.name) writeAvg(save);
+      paintLead();
+      syncMenuName();
+    },
+    setName(raw: string) {
+      const chosen = normalizePlayerName(raw);
+      save = chosen ? { ...save, name: chosen } : { seen: save.seen };
+      writeAvg(save);
+      paintLead();
+      syncMenuName();
+      if (state) paint();
+    },
+    protagonistName: () => protagonistName(save),
     handleKey(event: KeyboardEvent) {
+      if (state && askingName() && event.target === nameInput) {
+        if (event.isComposing) return false;
+        if (event.code === 'Enter' || event.code === 'NumpadEnter') { goAdvance(); return true; }
+        return false;
+      }
       if (state) {
         if (event.code === 'Escape') {
           if (state.logOpen) { state = toggleLog(state); paint(); }
@@ -343,6 +429,5 @@ export function mountStory(hooks: StoryHooks) {
       if (!journal.hidden && event.code === 'Escape') { closeJournal(); return true; }
       return false;
     },
-    protagonist: PROTAGONIST,
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { artworkRevision, LEVELS } from '../levels';
 import { plateUrl, scenePlate } from './art';
+import { presentLine, substituteProtagonist } from './present';
 import { sceneHanCount } from './script';
 import { CHAPTERS, OFFICE, PROTAGONIST, chapterById } from './story';
 
@@ -65,6 +66,9 @@ describe('twenty-chapter script', () => {
     const firstLines = [...chapterById(1).opening, ...chapterById(1).main];
     const first = firstLines.map(line => `${line.speaker ?? ''}${line.text}${line.choice?.map(option => option.reply).join('') ?? ''}`).join('');
     expect(first).toContain('沈照微');
+    expect(substituteProtagonist('沈照微。巡印者。', '阿宁')).toBe('阿宁。巡印者。');
+    expect(substituteProtagonist('沈照微在路上', PROTAGONIST)).toBe('沈照微在路上');
+    expect(presentLine({ speaker: '沈照微', text: '沈照微把空籍摊开。', askName: true }, '阿宁')).toMatchObject({ speaker: '阿宁', text: '阿宁把空籍摊开。', askName: true });
     expect(first).toContain('阿澈');
     expect(first).toContain('不居之律');
     const finaleLines = [...chapterById(20).opening, ...chapterById(20).main];
@@ -83,7 +87,11 @@ describe('twenty-chapter script', () => {
     expect(scenePlate(1, 'opening', { text: '紧', expression: 'tense' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(scenePlate(1, 'opening', { text: '伤', expression: 'hurt' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(chapterById(1).main.some(line => line.cutout === undefined)).toBe(true);
-    expect(artworkRevision(clear.background)).toBe('?v=avg-1');
+    expect(artworkRevision(clear.background)).toBe('?v=avg-bg-169');
+    const named = chapterById(1).opening.find(line => line.askName);
+    expect(named?.speaker).toBe('沈照微');
+    expect(named?.text).toBe('沈照微。巡印者。');
+    expect(CHAPTERS.flatMap(chapter => [...chapter.opening, ...chapter.main, ...chapter.extra, ...chapter.reward]).filter(line => line.askName)).toHaveLength(1);
     expect(artworkRevision(clear.cutout!)).toBe('?v=avg-cutout-r2');
     expect(plateUrl(clear.cutout!)).toBe(`review/cutouts/1-human.webp${artworkRevision(clear.cutout!)}`);
     expect(scenePlate(7, 'extra', { text: '余韵' })).toEqual({

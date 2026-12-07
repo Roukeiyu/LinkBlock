@@ -154,7 +154,7 @@ test('first-set tachie masters stay byte-identical and outfit masters match', ()
   for (const name of [...first, ...outfits, ...monsterOutfits]) expect(digest(published, name)).toBe(digest(dir, name));
 });
 
-test('avg cutout and background masters stay 864×1152 and match the published copies', async () => {
+test('avg cutouts stay 864×1152 and widened backgrounds stay 2048×1152', async () => {
   const sharp = (await import('sharp')).default;
   const digest = (folder: string, name: string) => createHash('sha256').update(readFileSync(resolve(folder, name))).digest('hex');
   const expectNames = (folder: string, names: string[]) => {
@@ -188,7 +188,8 @@ test('avg cutout and background masters stay 864×1152 and match the published c
   for (const name of backgrounds) {
     const master = resolve('art/review/backgrounds', name);
     const meta = await sharp(master).metadata();
-    expect({ name, width: meta.width, height: meta.height, alpha: meta.hasAlpha }).toEqual({ name, width: 864, height: 1152, alpha: false });
+    expect({ name, width: meta.width, height: meta.height, alpha: meta.hasAlpha }).toEqual({ name, width: 2048, height: 1152, alpha: false });
+    expect((meta.width ?? 0) / (meta.height ?? 1)).toBeGreaterThanOrEqual(16 / 9 - 0.01);
     expect(await transparent(master)).toBe(0);
     expect(digest('public/review/backgrounds', name)).toBe(digest('art/review/backgrounds', name));
   }
@@ -218,8 +219,8 @@ test('avg review cache keys stay ahead of older preview revisions', () => {
     }
     for (const kind of ['clear', 'boss']) {
       for (const file of [`review/backgrounds/${id}-bg-${kind}.webp`, `review/previews/${id}-bg-${kind}.webp`]) {
-        expect(artworkRevision(file)).toBe('?v=avg-1');
-        expect(reviewed(file)).toBe(`../${file}?v=avg-1`);
+        expect(artworkRevision(file)).toBe('?v=avg-bg-169');
+        expect(reviewed(file)).toBe(`../${file}?v=avg-bg-169`);
       }
     }
   }
@@ -717,7 +718,7 @@ function reviewed(file: string) {
     return `../${path}?v=avg-cutout-r2`;
   }
   if (/^review\/(?:backgrounds|previews)\/\d+-bg-(?:clear|boss)\.webp$/.test(path)) {
-    return `../${path}?v=avg-1`;
+    return `../${path}?v=avg-bg-169`;
   }
   const master = /^review\/tachie\/(.+)\.webp$/.exec(path);
   const preview = /^review\/previews\/(\d+)-tachie-(.+)\.webp$/.exec(path);

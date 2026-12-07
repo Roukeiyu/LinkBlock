@@ -30,6 +30,8 @@ export interface AvgLine {
   choice?: AvgOption[];
   /** Last beat of an opening. Leaving this line enters the level. */
   enter?: boolean;
+  /** The player may type the protagonist's name on this line. Blank keeps 沈照微. */
+  askName?: boolean;
 }
 
 export type SceneKind = 'opening' | 'main' | 'extra' | 'reward';
@@ -72,6 +74,7 @@ interface ParsedHead {
   cutout?: AvgLine['cutout'];
   expression?: ExpressionId;
   enter: boolean;
+  askName: boolean;
 }
 
 function takeTags(source: string, label: string, index: number): ParsedHead {
@@ -79,6 +82,7 @@ function takeTags(source: string, label: string, index: number): ParsedHead {
   let cutout: AvgLine['cutout'] | undefined;
   let expression: ExpressionId | undefined;
   let enter = false;
+  let askName = false;
   while (body.startsWith('@')) {
     const mood = /^@mood\s+(\S+)\n/.exec(body);
     if (mood) {
@@ -94,11 +98,16 @@ function takeTags(source: string, label: string, index: number): ParsedHead {
       body = body.slice(tag[0].length).trim();
       continue;
     }
+    if (tag[1] === 'askname') {
+      askName = true;
+      body = body.slice(tag[0].length).trim();
+      continue;
+    }
     if (!CUTOUTS.has(tag[1])) throw new Error(`${label} block ${index + 1} has unknown cutout @${tag[1]}`);
     cutout = tag[1] === 'none' ? null : tag[1] as CutoutId;
     body = body.slice(tag[0].length).trim();
   }
-  return { body, cutout, expression, enter };
+  return { body, cutout, expression, enter, askName };
 }
 
 function spoken(body: string, label: string, index: number): { speaker?: string; text: string } {
@@ -140,7 +149,7 @@ function parseChoice(source: string, label: string, index: number): AvgLine {
 /**
  * Blocks are separated by a blank line.
  * First line is `旁白` or a speaker name.
- * Optional tags may precede the speaker: `@cutout`, `@none`, `@enter`, `@mood soft`.
+ * Optional tags may precede the speaker: `@cutout`, `@none`, `@enter`, `@askname`, `@mood soft`.
  * A `@choice` … `@endchoice` block is one prompt plus short replies that merge afterward.
  */
 export function parseScript(source: string, label = 'script'): AvgLine[] {
@@ -160,6 +169,7 @@ export function parseScript(source: string, label = 'script'): AvgLine[] {
       ...(tagged.cutout !== undefined ? { cutout: tagged.cutout } : {}),
       ...(tagged.expression ? { expression: tagged.expression } : {}),
       ...(tagged.enter ? { enter: true } : {}),
+      ...(tagged.askName ? { askName: true } : {}),
     });
   });
   if (!lines.length) throw new Error(`${label} has no lines`);
