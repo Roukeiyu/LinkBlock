@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 
 for (const scenario of [
   { name: 'the final territory capture heals two lives to full', lives: 2, bossHealth: 0, full: true, boss: false },
@@ -22,7 +23,7 @@ for (const scenario of [
     ` });
   });
   await page.clock.install(); await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-  await page.goto('/'); await page.locator('#menu-start').click();
+  await page.goto('/'); await page.locator('#menu-start').click(); await dismissAvgIfOpen(page);
   const result = await page.evaluate(args => (window as unknown as { rewardWin: (args: { lives: number; bossHealth: number }) => {
     phase: string; lives: number; healed: boolean; reason: string;
   } }).rewardWin(args), { lives: scenario.lives, bossHealth: scenario.bossHealth });
@@ -32,9 +33,9 @@ for (const scenario of [
   await expect(page.locator('#charms [data-reward="perfect"]')).toHaveAttribute('aria-label', '击破');
   await expect(page.locator('#charms [data-reward="ninety"]')).toHaveAttribute('aria-pressed', String(scenario.full));
   await expect(page.locator('#charms [data-reward="perfect"]')).toHaveAttribute('aria-pressed', String(scenario.boss));
-  const note = page.locator('#reward-note');
-  if (scenario.full) await expect(note).toContainText('满血'); else await expect(note).not.toContainText('满血');
-  if (scenario.boss) await expect(note).toContainText('击破'); else await expect(note).not.toContainText('击破');
+  const note = await page.locator('#reward-note').textContent();
+  if (scenario.full) expect(note).toContain('满血'); else expect(note).not.toContain('满血');
+  if (scenario.boss) expect(note).toContain('击破'); else expect(note).not.toContain('击破');
   await page.reload(); await page.locator('#menu-gallery').click();
   for (const [reward, earned, label] of [['ninety', scenario.full, '通关时生命全满'], ['perfect', scenario.boss, '击败 Boss 通关']] as const) {
     const card = page.locator(`.gallery-item[data-level="1"][data-reward="${reward}"]`);

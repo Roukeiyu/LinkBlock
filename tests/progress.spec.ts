@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 
 test('fresh visits, opening a game and refreshes never count the available first level as cleared', async ({ page }) => {
   await page.goto('/');
@@ -7,6 +8,7 @@ test('fresh visits, opening a game and refreshes never count the available first
   await expect(page.locator('#level-list button:not([disabled])')).toHaveCount(1);
   await page.locator('#levels-close').click();
   await page.locator('#menu-start').click();
+  await dismissAvgIfOpen(page);
   await expect(page.locator('#state-label')).toHaveText('选择起点');
   await page.reload();
   await expect(page.locator('#seal-count')).toHaveText('已解封 0/20');
@@ -53,6 +55,7 @@ test('a real capture victory records one seal and retains it after reload and re
   });
   await page.goto('/'); await page.clock.install();
   await page.locator('#menu-start').click();
+  await dismissAvgIfOpen(page);
   await page.evaluate(() => (window as unknown as { captureToWin: () => void }).captureToWin());
   await page.clock.runFor(4000);
   await expect(page.locator('#state-label')).toHaveText('探索完成');
@@ -60,7 +63,9 @@ test('a real capture victory records one seal and retains it after reload and re
   expect(saved).toEqual({ version: 3, unlocked: 2, cleared: [1] });
   await page.reload();
   await expect(page.locator('#seal-count')).toHaveText('已解封 1/20');
-  await page.locator('#menu-start').click(); await page.locator('#restart').click();
+  await page.locator('#menu-start').click();
+  await dismissAvgIfOpen(page);
+  await page.locator('#restart').click();
   await page.reload();
   await expect(page.locator('#seal-count')).toHaveText('已解封 1/20');
 });

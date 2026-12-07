@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 import type { Game } from '../src/engine';
 
 declare global { interface Window { battle: () => Game; firedProjectiles: number } }
@@ -31,6 +32,7 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
       if (id > 1) await page.locator('#home').click();
       await page.locator('#menu-levels').click();
       await page.locator(`#level-list [data-level="${id}"]`).click();
+      await dismissAvgIfOpen(page);
       await expect(page.locator('#state-label')).toHaveText('选择起点');
       await page.locator('#board').focus(); await page.keyboard.press('Space');
       await expect(page.locator('#state-label')).toHaveText('探索中');

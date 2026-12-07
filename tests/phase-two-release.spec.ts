@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 import { LEVELS } from '../src/levels';
 
 for (const form of ['human', 'monster'] as const) {
@@ -22,6 +23,7 @@ for (const form of ['human', 'monster'] as const) {
     await page.goto('/');
     for (let level = 11; level <= 20; level++) {
       await page.evaluate(id => (window as any).startApprovedLevel(id), level);
+      await dismissAvgIfOpen(page);
       const state = () => page.evaluate(() => (window as any).approvedLevelState());
       await expect.poll(async () => (await state()).maskLoaded).toBe(true);
       const current = await state();

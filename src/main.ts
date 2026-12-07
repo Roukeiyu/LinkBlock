@@ -58,7 +58,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button id="menu-stats" class="ink-tab" type="button">属性分配</button>
         <button id="clear-progress" class="ink-tab clear-progress-button" type="button">清空进度</button>
       </div>
-      <button id="menu-story" class="menu-btn menu-story" type="button">${icon('guide')}<span>剧情<small aria-hidden="true">重看已解开的章</small></span></button>
+      <button id="menu-story" class="menu-btn menu-story" type="button">${icon('guide')}<span>剧情<small aria-hidden="true">重看已读的章</small></span></button>
       <button id="cover-stats" class="menu-btn cover-stats" type="button">${icon('stats')}<span>属性分配<small id="cover-stats-note">暂无点数</small></span></button>
       <div class="menu-progress"><div class="menu-progress-heading"><span>封印进度</span><p id="seal-count" class="seal-count"></p></div><div id="seal-row" class="seal-row"></div></div>
     </div>
@@ -173,15 +173,16 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div class="avg-plate"><img id="avg-bg" alt="" /><img id="avg-figure" alt="" /></div>
     </div>
     <div class="avg-dock">
-      <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button">上一句</button><button id="avg-log" type="button" aria-pressed="false">记录</button><button id="avg-auto" type="button" aria-pressed="false">自动</button><button id="avg-skip" type="button">跳过本段</button><button id="avg-skip-all" type="button">全部跳过</button></div></div>
+      <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button">上一句</button><button id="avg-log" type="button" aria-pressed="false">记录</button><button id="avg-auto" type="button" aria-pressed="false">自动</button><button id="avg-skip" type="button">跳过本段</button><button id="avg-skip-all" type="button">全部跳过</button><button id="avg-leave" type="button">返回</button></div></div>
       <button id="avg-advance" class="avg-box" type="button"><span id="avg-speaker" class="avg-speaker"></span><span id="avg-text"></span></button>
+      <div id="avg-choices" class="avg-choices" role="group" aria-label="选择" hidden></div>
     </div>
     <div id="avg-log-panel" class="avg-log" hidden><div class="avg-log-card" role="dialog" aria-label="剧情记录"><div class="avg-log-head"><h2>回溯</h2><button id="avg-log-close" type="button">关闭</button></div><div id="avg-log-list"></div></div></div>
   </div>
   <div id="story" class="gallery" hidden>
     <div class="gallery-card" role="dialog" aria-labelledby="story-title">
       <div class="gallery-head"><h2 id="story-title">剧情</h2><button id="story-close" class="ink-tab" type="button">返回</button></div>
-      <p class="story-lead">巡印者沈照微不能留下。已解开的章可以重看，跳过也算读过。</p>
+      <p class="story-lead">巡印者沈照微不能留下。初见在进关之前，解封在通关之后。已读的章可以重看，选择可以再选一次。</p>
       <div id="story-list" class="story-list"></div>
     </div>
   </div>`;
@@ -280,6 +281,8 @@ const story = mountStory({
   onMenu: () => !$('#title-screen').hidden,
   rewardsFor: levelId => rewardsFor(codex, levelId),
   onVictoryDone: () => { refreshCard = true; sync(); },
+  onEnterLevel: levelId => beginLevel(levelId, 'story'),
+  onLeave: () => showMenu(),
   shade: () => placeShade(),
 });
 const rewardNames: Record<RewardId, string> = { clear: '通关', ninety: '满血', perfect: '击破' };
@@ -440,13 +443,13 @@ function clearInput() {
   joystickPointer = undefined; joystickKeys.clear(); resetJoystick(); syncTouchDrawing();
   syncDirectionButtons();
 }
-function loadLevelArt(level: LevelDef) {
+function loadLevelArt(level: LevelDef, withMask = true) {
   const restoredPath = monsterForm ? monsterAsset(level.id, 'restored') : level.restored;
   const sealedPath = monsterForm ? monsterAsset(level.id, 'sealed') : level.sealed;
   if (!sameAsset(restored.src, restoredPath)) restored.src = asset(restoredPath);
   if (!sameAsset(ruined.src, sealedPath)) ruined.src = asset(sealedPath);
   useSpriteSheet(level.sprites);
-  loadLevelMask(level);
+  if (withMask) loadLevelMask(level);
 }
 let charMaskImage: HTMLImageElement | undefined;
 let auraCanvas: HTMLCanvasElement | undefined;
@@ -473,24 +476,41 @@ function loadLevelMask(level: LevelDef) {
   };
   image.src = asset(monsterForm ? monsterAsset(level.id, 'mask') : level.mask);
 }
-function beginLevel(id: number) {
-  story.closeAll();
+function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
+  if (how !== 'story') story.closeAll();
   current = levelById(id);
   hideMenu(); $('#combat-guide').hidden = true;
   closeGallery(); closeLevels(); clearInput(); freshNote = '';
-  loadLevelArt(current);
   applyAccent(current);
   $('#stats-dialog').hidden = true;
   game = new Game(72, 48, gameOptionsFor(current, monsterForm));
   bindModifiers();
-  syncScene(); game.start(); effects.length = 0; hitFlash = 0;
+  syncScene();
+  effects.length = 0; hitFlash = 0;
   heardRetract = false; lineMark = 0; hadBoss = false; hadJump = false; audioPercent = 0;
   $('#toast').classList.remove('visible');
   openingFrameAt = performance.now();
+  const cleared = progress.cleared.includes(id);
+  const resume = how === 'retry' || how === 'story';
+  const showOpening = !resume && !cleared && !story.seen({ levelId: id, kind: 'opening' });
+  loadLevelArt(current, !showOpening);
+  if (showOpening) {
+    maskToken++;
+    charMaskImage = undefined;
+    auraCanvas = undefined;
+    motes = [];
+    game.setCompletionMask(undefined);
+    refreshCard = true;
+    lastPhase = '';
+    story.playOpening(id);
+    sync();
+    return;
+  }
+  game.start();
   refreshCard = true;
   sync(); canvas.focus({ preventScroll: true }); render();
 }
-function restart() { beginLevel(current.id); }
+function restart() { beginLevel(current.id, 'retry'); }
 function closeLevels() { $('#level-select').hidden = true; placeShade(); }
 function renderLevels() {
   $('#level-list').innerHTML = LEVELS.map(level => {
@@ -521,6 +541,7 @@ function confirmOpening() {
 $('#primary').addEventListener('click', () => {
   if (game.phase === 'paused') togglePause();
   else if (game.phase === 'ready') game.start();
+  else if (game.phase === 'lost') beginLevel(current.id, 'retry');
   else if (game.phase === 'won' && current.id === LEVELS.length && LEVELS.every(level => progress.cleared.includes(level.id))) beginLevel(1);
   else beginLevel(current.id);
   openingFrameAt = performance.now();
@@ -1241,7 +1262,7 @@ $('#levels-close').addEventListener('click', () => {
 $('#menu-start').addEventListener('click', () => {
   const id = progress.unlocked;
   if (game.phase === 'paused' && current.id === id) { hideMenu(); togglePause(); return; }
-  if (game.phase === 'ready' && current.id === id) {
+  if (game.phase === 'ready' && current.id === id && story.seen({ levelId: id, kind: 'opening' })) {
     hideMenu();
     game.start();
     openingFrameAt = performance.now();

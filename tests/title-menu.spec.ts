@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 
 test('ambient particle loops never create a transient title scrollbar', async ({ page }) => {
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568], [844, 390]]) {
@@ -49,6 +50,7 @@ test('menu grid navigation and native audio controls work with the keyboard', as
   await page.locator('#gallery-close').click();
   await page.locator('#menu-start').focus();
   await page.keyboard.press('Enter');
+  await dismissAvgIfOpen(page);
   await expect(page.locator('#title-screen')).toBeHidden();
   await expect(page.locator('#state-label')).toHaveText('选择起点');
 });
@@ -71,5 +73,6 @@ test('small portrait menu keeps every entry reachable when settings expand', asy
   await expect(page.locator('#level-select')).toBeVisible();
   await page.locator('#levels-close').click();
   await page.locator('#menu-start').click();
+  await dismissAvgIfOpen(page);
   await expect(page.locator('#state-label')).toHaveText('选择起点');
 });

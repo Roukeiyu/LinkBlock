@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { dismissAvgIfOpen } from './story-flow';
 import type { Game } from '../src/engine';
 
 declare global {
@@ -42,7 +43,7 @@ test.beforeEach(async ({ page }, info) => {
   }));
   await page.clock.install({ time: new Date('2026-11-12T00:00:00Z') });
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-  await page.goto('/'); await page.locator('#menu-start').click();
+  await page.goto('/'); await page.locator('#menu-start').click(); await dismissAvgIfOpen(page);
   await controlMode(page, 'two-left');
 });
 
