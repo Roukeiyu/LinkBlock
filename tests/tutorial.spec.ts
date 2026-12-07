@@ -5,11 +5,16 @@ test('the shore lesson waits until the story enters the puzzle and the island is
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  await expect(page.locator('#cover-stats-note')).toHaveText('第8关开放');
-  await page.locator('#cover-stats').click();
-  await expect(page.locator('#stats-list .stat-row')).toHaveCount(0);
-  await expect(page.locator('#stats-points')).toContainText('第 8 关');
-  await page.locator('#stats-close').click();
+  await expect(page.locator('#cover-stats')).toBeHidden();
+  await expect(page.locator('#open-stats')).toBeHidden();
+  await expect(page.locator('#menu-guide')).toHaveCount(0);
+  await expect(page.locator('#title-screen')).not.toContainText('关卡攻略');
+  await expect(page.locator('#menu-story')).toBeVisible();
+  await page.locator('#menu-settings').click();
+  await expect(page.locator('#menu-stats')).toBeHidden();
+  await expect(page.locator('#clear-progress')).toBeVisible();
+  await page.locator('#menu-settings').click();
+  await expect(page.locator('#stats-dialog')).toBeHidden();
 
   await page.locator('#menu-start').click();
   await expect(page.locator('#avg')).toBeVisible();
@@ -22,6 +27,7 @@ test('the shore lesson waits until the story enters the puzzle and the island is
   await page.locator('#board').focus();
   await page.keyboard.press('Space');
   await expect(page.locator('#state-label')).toHaveText('探索中');
+  await expect(page.locator('#open-stats')).toBeHidden();
   await expect(page.locator('#lesson')).toBeVisible();
   await expect(page.locator('#lesson')).toContainText('岛岸');
   await expect(page.locator('#lesson')).toContainText('手机');
