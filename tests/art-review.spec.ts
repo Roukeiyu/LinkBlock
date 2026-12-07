@@ -562,11 +562,11 @@ for (const width of [1280, 390]) {
     expect(await visible.nth(0).locator('button').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
     const bg = visible.nth(0).locator('img');
     await expect(bg).toHaveAttribute('src', reviewed('review/previews/16-bg-clear.webp'));
-    await expect.poll(() => bg.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth === 432 && image.naturalHeight === 576)).toBe(true);
+    await expect.poll(() => bg.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth === 1024 && image.naturalHeight === 576)).toBe(true);
     expect(await bg.evaluate(image => {
       const box = image.getBoundingClientRect();
       return box.width / box.height;
-    })).toBeCloseTo(0.75, 2);
+    })).toBeCloseTo(16 / 9, 2);
     await page.locator('#form-toggle').click();
     await expect(page.locator('#form-status')).toContainText('人形');
     await expect(visible.nth(0).locator('.file')).toHaveText('review/backgrounds/16-bg-clear.webp');
@@ -576,7 +576,7 @@ for (const width of [1280, 390]) {
     await expect(page.locator('#full')).not.toHaveClass(/checker/);
     await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/backgrounds/16-bg-clear.webp'));
     expect(await page.locator('#full').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
-    await expect.poll(() => page.locator('#full').evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([864, 1152]);
+    await expect.poll(() => page.locator('#full').evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([2048, 1152]);
     await page.locator('#next').click();
     await expect(page.locator('#position')).toHaveText('2 / 2');
     await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/backgrounds/16-bg-boss.webp'));
