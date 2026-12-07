@@ -83,6 +83,32 @@ test('choices wait for a click, skip uses the default, and the journal can choos
   await expect(story).toBeHidden();
 });
 
+test('monster form shows a monster standee and monster wording, and toggles back on the open line', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.character-form', 'monster'));
+  await page.goto('/');
+  await page.locator('#menu-start').click();
+  const story = page.locator('#avg');
+  await expect(story).toBeVisible();
+  const text = page.locator('#avg-text');
+  for (let i = 0; i < 12 && !(await text.textContent())?.includes('完整的狼首'); i++) await page.locator('#avg-advance').click();
+  await expect(text).toContainText('完整的狼首');
+  await expect(text).toContainText('黄眼睛');
+  await expect(text).not.toContainText('长发又深又乱');
+  await expect(page.locator('#avg-figure')).toHaveAttribute('src', /\/1-monster\.webp/);
+  await page.locator('#menu-form').evaluate(button => (button as HTMLButtonElement).click());
+  await expect(text).toContainText('长发又深又乱');
+  await expect(text).not.toContainText('完整的狼首');
+  await expect(page.locator('#avg-figure')).toHaveAttribute('src', /\/1-human\.webp/);
+  await page.locator('#avg-skip').click();
+  await expect(story).toBeHidden();
+  await page.locator('#home').click();
+  await page.locator('#menu-story').click();
+  await page.locator('#story-list button[data-level="1"][data-kind="opening"]').click();
+  for (let i = 0; i < 12 && !(await text.textContent())?.includes('长发又深又乱'); i++) await page.locator('#avg-advance').click();
+  await expect(text).toContainText('狼耳立着');
+  await expect(page.locator('#avg-figure')).toHaveAttribute('src', /\/1-human\.webp/);
+});
+
 test('failing a level does not replay the opening, and return does not trap the player', async ({ page }) => {
   await installWin(page);
   await page.goto('/');

@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { scenePlate } from './art';
+import { appearancePairs, applyAppearance } from './appearance';
+import { sceneUnlocked } from './engine';
+import { linesOf, type SceneKind } from './script';
+import { CHAPTERS } from './story';
+
+const PLAY: readonly SceneKind[] = ['opening', 'main', 'extra'];
+
+function body(levelId: number, kinds: readonly SceneKind[]): string {
+  const chapter = CHAPTERS.find(item => item.levelId === levelId)!;
+  return kinds.flatMap(kind => linesOf(chapter, kind).flatMap(line => [
+    line.text,
+    ...(line.choice?.flatMap(option => [option.label, option.reply]) ?? []),
+  ])).join('\n');
+}
+
+function shown(levelId: number, form: 'human' | 'monster'): string {
+  return PLAY.map(kind => applyAppearance(levelId, kind, body(levelId, [kind]), form)).join('\n');
+}
+
+/** Human-face or human-body phrases that must not survive a monster-form reading. */
+const DROP: Record<number, readonly string[]> = {
+  1: ['长发', '旧疤', '左眼旁', '草鞋', '狼耳男人', '没长那张脸', '这张脸今天还在', '赤足的狼耳', '赤着脚'],
+  2: ['短发整齐', '胡须修得很干净', '赤脚', '赤足', '赤着脚', '平静的眉', '没有说完的嘴角'],
+  3: ['胸口一道缝线从颈侧直落到腰带'],
+  4: ['银白的头发', '短须修过', '银白的发几乎'],
+  5: ['胸口是裸的', '手掌向外', '用手掌抹', '那张刻好的笑', '三角眼，弯弯的笑'],
+  6: ['长而卷的头发', '那缕白发', '尖耳', '颊边', '耳尖上的水光', '锁骨', '没进掌缘', '衬衫会干'],
+  7: ['头发松松束成髻', '更好看'],
+  8: ['卷曲的金发', '小小的冰角', '浅蓝色的胸膛', '浅蓝色的皮肤', '他赤脚', '赤脚的巨人', '赤着脚'],
+  9: ['短而暗的头发', '指节却有人的谨慎'],
+  10: ['黑发乱着', '短须跟着下颌', '不大的角', '小角和短须'],
+  11: ['黑发垂在额侧', '黑手套', '年纪看着很轻'],
+  12: ['一张人的脸', '头上没有任何角', '长发还是那样', '赤脚', '人的脸'],
+  13: ['他有人的脸', '不是兽吻', '那张人的脸', '用人的脸', '仍是人的脸', '卷曲的黑发'],
+  14: ['脸上没有鳞', '眼睛是圆的，人的', '仍是人的脸', '没有鳞从袖口里长出来'],
+  15: ['他的手是人的手', '脸上没有铜', '褐发微卷', '浅须'],
+  16: ['栗色', '长发与袍襟'],
+  17: ['黑白相间的卷发', '白半面具', '他摘下面具', '卷发仍是', '卷发软下来', '没有金花', '脸露出来'],
+  18: ['蓝发', '头发是亮蓝色的'],
+  19: ['银紫色的长发', '银紫的头发', '他的脸安静', '一缕头发'],
+  20: ['短而黑的头发', '修短的胡茬', '短发、', '短发，'],
+};
+
+const NEED: Record<number, string> = {
+  1: '完整的狼首',
+  2: '金色的眼睛',
+  3: '脸上也有缝线',
+  4: '口鼻是蝠的形状',
+  5: '肋骨之间烧着火',
+  6: '头颅是龙与鱼的',
+  7: '头是狐的',
+  8: '通身已是冰晶',
+  9: '头是石像鬼的',
+  10: '头是魔的骨',
+  11: '蛛的头颅',
+  12: '鹿的面容',
+  13: '牛的头颅',
+  14: '脸是蛇的',
+  15: '头是铜与齿',
+  16: '龙的形貌',
+  17: '白面具仍是他的脸',
+  18: '狼形的雷',
+  19: '紫蓝的羽翼',
+  20: '许多只眼睛在金盔里',
+};
+
+describe('character form plates', () => {
+  it('uses monster plates for opening, main, and extra when the setting is 魔物', () => {
+    expect(scenePlate(1, 'opening', { text: '初见' }, 'monster').cutout).toBe('review/cutouts/1-monster.webp');
+    expect(scenePlate(1, 'main', { text: '软', expression: 'soft' }, 'monster').cutout).toBe('review/cutouts/1-monster-ninety.webp');
+    expect(scenePlate(1, 'main', { text: '暖', expression: 'warm' }, 'monster').cutout).toBe('review/cutouts/1-monster-perfect.webp');
+    expect(scenePlate(1, 'extra', { text: '余韵' }, 'monster').cutout).toBe('review/cutouts/1-monster-ninety.webp');
+    expect(scenePlate(1, 'opening', { text: '紧', expression: 'tense' }, 'monster').cutout).toBe('review/cutouts/1-monster.webp');
+    expect(scenePlate(7, 'extra', { text: '余韵', expression: 'smile' }, 'monster').cutout).toBe('review/cutouts/7-monster-perfect.webp');
+    expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety' }, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
+  });
+
+  it('keeps human plates for opening, main, and extra when the setting is 人形', () => {
+    expect(scenePlate(1, 'opening', { text: '初见' }, 'human').cutout).toBe('review/cutouts/1-human.webp');
+    expect(scenePlate(1, 'main', { text: '软', expression: 'soft' }, 'human').cutout).toBe('review/cutouts/1-human-ninety.webp');
+    expect(scenePlate(7, 'extra', { text: '余韵' }, 'human').cutout).toBe('review/cutouts/7-human-ninety.webp');
+    expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety' }, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
+  });
+
+  it('honors explicit @monster and @none, and does not force a human plate on main', () => {
+    expect(scenePlate(3, 'main', { text: '空镜', cutout: null }, 'monster').cutout).toBeNull();
+    expect(scenePlate(3, 'main', { text: '空镜', cutout: null }, 'human').cutout).toBeNull();
+    expect(scenePlate(4, 'main', { text: '相', cutout: 'monster' }, 'human').cutout).toBe('review/cutouts/4-monster.webp');
+    expect(scenePlate(4, 'opening', { text: '相', cutout: 'monster-perfect' }, 'human').cutout).toBe('review/cutouts/4-monster-perfect.webp');
+    expect(scenePlate(1, 'reward', { text: '相认' }, 'human').cutout).toBe('review/cutouts/1-monster.webp');
+    expect(scenePlate(1, 'reward', { text: '暖', expression: 'smile' }, 'human').cutout).toBe('review/cutouts/1-monster-perfect.webp');
+    expect(scenePlate(20, 'reward', { text: '相认' }, 'monster').cutout).toBe('review/cutouts/20-monster.webp');
+  });
+});
+
+describe('reward unlock stays on perfect', () => {
+  it('does not unlock 魔物相认 from the character-form setting', () => {
+    expect(sceneUnlocked({ clear: true, ninety: true, perfect: false }, 'reward')).toBe(false);
+    expect(sceneUnlocked({ clear: true, ninety: false, perfect: false }, 'reward')).toBe(false);
+    expect(sceneUnlocked({ clear: false, ninety: false, perfect: false }, 'main')).toBe(false);
+    expect(sceneUnlocked({ clear: true, ninety: true, perfect: true }, 'reward')).toBe(true);
+    expect(sceneUnlocked({ clear: false, ninety: false, perfect: true }, 'reward')).toBe(true);
+  });
+});
+
+const OLD_NAMES = ['阿澈', '临沙', '柯霁', '洛白', '赫秋', '潮生', '白绛', '霜峤', '暮衡', '烬川', '青角', '金砺', '珀炎', '夜歌', '霆川', '陨衡', '归衡', '吕西安', '希拉努伊', '艾翁'];
+
+describe('appearance variants', () => {
+  it('keeps the player hand when the wolf pendant is shared', () => {
+    const swapped = applyAppearance(1, 'opening', '吊坠夹在两只手里，他没有抽开。', 'monster');
+    expect(swapped).toBe('吊坠夹在爪与手里，他没有抽开。');
+    expect(swapped).not.toContain('两只爪');
+  });
+
+  it('switches opening, main, and extra wording with the setting and leaves 魔物相认 unchanged', () => {
+    for (const chapter of CHAPTERS) {
+      const human = shown(chapter.levelId, 'human');
+      const monster = shown(chapter.levelId, 'monster');
+      expect(human, chapter.name).toBe(body(chapter.levelId, PLAY));
+      expect(monster, chapter.name).not.toBe(human);
+      expect(monster, chapter.name).toContain(NEED[chapter.levelId]);
+      for (const name of OLD_NAMES) expect(monster, `${chapter.name} ${name}`).not.toContain(name);
+      for (const phrase of DROP[chapter.levelId]) {
+        expect(human, `${chapter.name} source ${phrase}`).toContain(phrase);
+        expect(monster, `${chapter.name} monster ${phrase}`).not.toContain(phrase);
+      }
+      for (const [from] of appearancePairs(chapter.levelId)) {
+        expect(human, `${chapter.name} missing ${from.slice(0, 24)}`).toContain(from);
+      }
+      const reward = body(chapter.levelId, ['reward']);
+      expect(applyAppearance(chapter.levelId, 'reward', reward, 'monster'), chapter.name).toBe(reward);
+    }
+  });
+});
