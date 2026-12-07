@@ -6,7 +6,7 @@ import {
 } from './engine';
 import { planVictory, shouldPlayOpening } from './loop';
 import type { AvgLine } from './script';
-import { EMPTY_AVG, hasSeen, markSeen, readAvg, writeAvg } from './storage';
+import { EMPTY_AVG, hasSeen, markSeen, normalizePlayerName, protagonistName, readAvg, writeAvg } from './storage';
 
 const win = (lives: number, winReason: 'territory' | 'boss' = 'territory') => ({ lives, maxLives: 3, winReason });
 
@@ -111,7 +111,7 @@ describe('playback, skip, and replay', () => {
       text: '他等你。',
       choice: [
         { label: '先听着', reply: '你继续。' },
-        { label: '靠近一点', reply: '那我走近半步。', speaker: '阿澈', expression: 'soft' },
+        { label: '靠近一点', reply: '那我走近半步。', speaker: '卢坎', expression: 'soft' },
       ],
     };
     const lines: AvgLine[] = [choiceLine, { text: '下一句仍是同一件。' }];
@@ -122,7 +122,7 @@ describe('playback, skip, and replay', () => {
     expect(blocked.needsChoice).toBe(true);
     expect(blocked.state).toBe(state);
     const warm = choose(state, scriptBook, 1);
-    expect(viewOf(warm, scriptBook)?.line).toMatchObject({ speaker: '阿澈', text: '那我走近半步。', expression: 'soft' });
+    expect(viewOf(warm, scriptBook)?.line).toMatchObject({ speaker: '卢坎', text: '那我走近半步。', expression: 'soft' });
     expect(waitingForChoice(warm, scriptBook)).toBe(false);
     const merged = advance(warm, scriptBook);
     expect(viewOf(merged.state, scriptBook)?.line.text).toBe('下一句仍是同一件。');
@@ -181,13 +181,27 @@ describe('story progress storage', () => {
     expect(readAvg({ getItem: () => JSON.stringify({ seen: ['nope', '1:main', 3, '21:reward', '4:extra'] }) }).seen).toEqual(['1:main', '4:extra']);
   });
 
+  it('keeps a chosen name when seen scenes are cleared', () => {
+    const storage = memory();
+    expect(normalizePlayerName('  ')).toBe('');
+    expect(normalizePlayerName('沈照微')).toBe('');
+    expect(normalizePlayerName('阿 宁!')).toBe('阿宁');
+    writeAvg({ seen: ['1:opening'], name: '阿宁' }, storage);
+    expect(markSeen(readAvg(storage), [{ levelId: 2, kind: 'main' }])).toEqual({ seen: ['1:opening', '2:main'], name: '阿宁' });
+    writeAvg({ seen: [], name: readAvg(storage).name }, storage);
+    expect(readAvg(storage)).toEqual({ seen: [], name: '阿宁' });
+    expect(protagonistName(readAvg(storage))).toBe('阿宁');
+    expect(protagonistName(EMPTY_AVG)).toBe('沈照微');
+    expect(readAvg({ getItem: () => JSON.stringify({ seen: [], name: '沈照微' }) })).toEqual({ seen: [] });
+  });
+
   it('still finishes when private mode rejects the write', () => {
     const save = markSeen(EMPTY_AVG, [{ levelId: 8, kind: 'reward' }]);
     expect(() => writeAvg(save, { setItem: () => { throw new Error('denied'); } })).not.toThrow();
   });
 
   it('uses the real chapter book only as a line source', () => {
-    const sample = bookFromChapters([{ levelId: 2, name: '临沙', opening: three, main: three, extra: three, reward: three }]);
+    const sample = bookFromChapters([{ levelId: 2, name: '门赫特', opening: three, main: three, extra: three, reward: three }]);
     expect(sample.lineCount({ levelId: 2, kind: 'extra' })).toBe(3);
     expect(sample.line({ levelId: 2, kind: 'main' }, 1).speaker).toBe('甲');
   });

@@ -34,7 +34,7 @@ describe('封林 rewards', () => {
     expect(next.codex).toEqual(before);
     expect(before).toEqual({ clear: true, ninety: true, perfect: false });
   });
-  it('records later levels beside level 1 and keeps an old save as 阿澈 only', () => {
+  it('records later levels beside level 1 and keeps an old save as 卢坎 only', () => {
     const memory = new Map<string, string>();
     const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
     storage.setItem('linkblock.fenglin.codex', JSON.stringify({ clear: true, ninety: false, perfect: true }));

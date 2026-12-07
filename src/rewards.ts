@@ -8,7 +8,7 @@ export type RewardId = 'clear' | 'ninety' | 'perfect';
 // perfect means a Boss victory. Existing earned images remain unlocked.
 type RewardResult = Pick<Game, 'lives' | 'winReason'> & { maxLives: number };
 export interface LevelRewards { clear: boolean; ninety: boolean; perfect: boolean }
-/** Level 1 stays on the original fields so an existing save still opens 阿澈. Later levels live under `levels`. */
+/** Level 1 stays on the original fields so an existing save still opens 卢坎. Later levels live under `levels`. */
 export interface Codex extends LevelRewards { levels?: Record<number, LevelRewards> }
 
 export const EMPTY_CODEX: Codex = { clear: false, ninety: false, perfect: false };
