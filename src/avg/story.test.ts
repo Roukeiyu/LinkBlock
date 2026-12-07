@@ -76,7 +76,7 @@ describe('twenty-chapter script', () => {
     const askAt = chapterById(1).opening.findIndex(line => line.askName);
     expect(chapterById(1).opening[askAt - 1]).toMatchObject({ speaker: '卢坎', text: '路过的人也会有名字。你的呢。' });
     const campaign = CHAPTERS.flatMap(chapter => [chapter.name, ...[...chapter.opening, ...chapter.main, ...chapter.extra, ...chapter.reward].flatMap(line => [line.speaker ?? '', line.text, ...line.choice?.flatMap(option => [option.label, option.reply, option.speaker ?? '']) ?? []])]).join('\n');
-    for (const banned of ['阿澈', '临沙', '柯霁', '洛白', '赫秋', '潮生', '白绛', '霜峤', '暮衡', '烬川', '青角', '金砺', '枢', '珀炎', '夜歌', '霆川', '陨衡', '归衡', '吕西安', '希拉努伊', '奥里希梅', '薇奥莱特', 'Ahche', 'Linsha', 'Lucan', 'Menkhet', 'Oisín', 'Céleste', 'Shiranui', 'Orihime', 'Violet']) {
+    for (const banned of ['阿澈', '临沙', '柯霁', '柯雊', '洛白', '赫秋', '潮生', '白绛', '霜峤', '暮衡', '烬川', '青角', '金砺', '枢', '珀炎', '夜歌', '霆川', '陨衡', '归衡', '吕西安', '希拉努伊', '奥里希梅', '薇奥莱特', '艾翁', '雅努斯', '阿南刻', 'Ahche', 'Linsha', 'Lucan', 'Menkhet', 'Oisín', 'Céleste', 'Shiranui', 'Orihime', 'Violet', 'Kosmos']) {
       expect(campaign, banned).not.toContain(banned);
     }
     expect(campaign).toContain('卢希安');
@@ -85,7 +85,7 @@ describe('twenty-chapter script', () => {
     expect(campaign).toContain('紫绎');
     const finaleLines = [...chapterById(20).opening, ...chapterById(20).main];
     const finale = finaleLines.map(line => line.text).join('');
-    expect(finale).toContain('艾翁');
+    expect(finale).toContain('科斯莫斯');
     expect(finale).toContain('沈照微');
     const boat = [...chapterById(14).opening, ...chapterById(14).main].map(line => line.text).join('');
     expect(boat).toContain('紫藤画舫');

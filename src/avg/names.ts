@@ -24,16 +24,16 @@ export const GIVEN_NAMES = [
 /** In-game NPC speakers. A roll must not land on one of these. */
 export const NPC_NAMES = [
   '卢坎', '门赫特', '康拉德', '卢希安', '哈伦', '涅里翁', '不知火', '弗约恩', '维斯珀', '阿扎尔',
-  '丝络', '奥辛', '阿斯特里翁', '紫绎', '贺拉斯', '皮拉利斯', '塞莱斯特', '卡穆伊', '凯尔', '艾翁',
+  '丝络', '奥辛', '阿斯特里翁', '紫绎', '贺拉斯', '皮拉利斯', '塞莱斯特', '卡穆伊', '凯尔', '科斯莫斯',
 ] as const;
 
 /** English sources and the previous Chinese names. Never rolled, never shown as a generated name. */
 const BLOCKED_ALIASES = [
   'Lucan', 'Menkhet', 'Konrad', 'Lucien', 'Harlan', 'Nerion', 'Shiranui', 'Fjorn', 'Vesper', 'Azar',
-  'Orihime', 'Oisín', 'Oisin', 'Asterion', 'Violet', 'Horace', 'Pyralis', 'Céleste', 'Celeste', 'Kamui', 'Cael', 'Aion',
-  '阿澈', '临沙', '柯霁', '洛白', '赫秋', '潮生', '白绛', '霜峤', '暮衡', '烬川',
+  'Orihime', 'Oisín', 'Oisin', 'Asterion', 'Violet', 'Horace', 'Pyralis', 'Céleste', 'Celeste', 'Kamui', 'Cael', 'Aion', 'Kosmos',
+  '阿澈', '临沙', '柯霁', '柯雊', '柯隰', '柯隘', '洛白', '赫秋', '潮生', '白绛', '霜峤', '暮衡', '烬川',
   '青角', '金砺', '枢', '珀炎', '夜歌', '霆川', '陨衡', '归衡',
-  '吕西安', '希拉努伊', '奥里希梅', '薇奥莱特',
+  '吕西安', '希拉努伊', '奥里希梅', '薇奥莱特', '艾翁', '雅努斯', '阿南刻',
 ];
 
 export const RESERVED_NAMES = new Set<string>([PROTAGONIST, ...NPC_NAMES, ...BLOCKED_ALIASES]);
