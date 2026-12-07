@@ -193,6 +193,20 @@ test('avg cutout and background masters stay 864×1152 and match the published c
   }
 });
 
+test('red-box retouches use fresh alpha masters and thumbnails', async () => {
+  const { default: sharp } = await import('sharp');
+  const samples = [['17-monster',430,43,70,245],['17-monster-ninety',542,50,40,160],['17-monster-perfect',522,70,20,160],['19-monster',114,635,245,255],['19-monster',128,641,0,4],['19-monster-perfect',197,558,245,255],['19-monster-perfect',214,545,0,4]] as const;
+  for (const [stem,x,y,low,high] of samples) {
+    const file = 'review/cutouts/' + stem + '.webp';
+    const preview = 'review/previews/' + stem.replace('-', '-cutout-') + '.webp';
+    for (const asset of [file, preview]) expect(artworkRevision(asset)).toBe('?v=avg-cutout-r3');
+    const pixel = await sharp('art/' + file).extract({ left: x, top: y, width: 1, height: 1 }).ensureAlpha().raw().toBuffer();
+    expect(pixel[3]).toBeGreaterThanOrEqual(low);
+    expect(pixel[3]).toBeLessThanOrEqual(high);
+  }
+  expect(artworkRevision('review/cutouts/19-monster-ninety.webp')).toBe('?v=avg-cutout-r2');
+});
+
 test('avg review cache keys stay ahead of older preview revisions', () => {
   for (const id of [1, 8, 11, 12, 20]) {
     for (const stem of ['human', 'monster', 'human-ninety', 'monster-perfect']) {
@@ -697,6 +711,7 @@ const FIX_R1_TACHIE = new Set([
 /** Human plates replaced in place for r9. Level 12 kept the previous file. */
 function reviewed(file: string) {
   const path = file.replace(/^\.\.\//, '');
+  if (/^review\/(?:cutouts\/(?:17-monster(?:-ninety|-perfect)?|19-monster(?:-perfect)?)|previews\/(?:17-cutout-monster(?:-ninety|-perfect)?|19-cutout-monster(?:-perfect)?))\.webp$/.test(path)) return `../${path}?v=avg-cutout-r3`;
   if (/^review\/cutouts\/\d+-.+\.webp$/.test(path) || /^review\/previews\/\d+-cutout-.+\.webp$/.test(path)) {
     return `../${path}?v=avg-cutout-r2`;
   }
