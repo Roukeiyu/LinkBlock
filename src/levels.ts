@@ -71,7 +71,7 @@ function avgReviewBackground(file: string): boolean {
 export function artworkRevision(file: string): string {
   if (/^review\/(?:cutouts\/(?:17-monster(?:-ninety|-perfect)?|19-monster(?:-perfect)?)|previews\/(?:17-cutout-monster(?:-ninety|-perfect)?|19-cutout-monster(?:-perfect)?))\.webp$/.test(file)) return '?v=avg-cutout-r3';
   if (avgReviewCutout(file)) return '?v=avg-cutout-r2';
-  if (avgReviewBackground(file)) return '?v=avg-bg-173';
+  if (avgReviewBackground(file)) return '?v=avg-bg-174';
   if (tachieL12L20(file)) return '?v=tachie-l12-l20';
   if (fixR2Tachie(file)) return '?v=fix-r2';
   if (fixR1Tachie(file)) return '?v=fix-r1';
