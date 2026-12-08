@@ -220,6 +220,41 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   expect(choiceInside).toBe(true);
 });
 
+test('the 16:9 playfield keeps chrome in side columns so the board can use the height', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.avg', JSON.stringify({ seen: ['1:opening'] })));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.locator('#menu-start').click();
+  await expect(page.locator('#title-screen')).toBeHidden();
+  await expect(page.locator('#overlay')).toBeHidden();
+  const shell = await box(page, '#app');
+  const board = await box(page, '.board-shell');
+  const home = await box(page, '#home');
+  const gear = await box(page, '#level-settings');
+  const lives = await box(page, '#lives');
+  const purity = await box(page, '.purity');
+  const footer = await box(page, '.board-footer');
+  expect(board.height).toBeGreaterThan(shell.height * 0.58);
+  expect(board.y - shell.y).toBeLessThan(shell.height * 0.14);
+  expect(home.x + home.width).toBeLessThanOrEqual(board.x + 2);
+  expect(lives.x + lives.width).toBeLessThanOrEqual(board.x + 2);
+  expect(gear.x).toBeGreaterThanOrEqual(board.x + board.width - 2);
+  expect(purity.x).toBeGreaterThanOrEqual(board.x + board.width - 2);
+  expect(home.y).toBeGreaterThanOrEqual(shell.y - 1);
+  expect(home.y).toBeLessThan(board.y + board.height);
+  expect(gear.y).toBeLessThan(board.y + board.height);
+  expect(footer.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+  expect(footer.y + footer.height).toBeLessThanOrEqual(shell.y + shell.height + 1);
+  await page.locator('#board').focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#lesson')).toBeVisible();
+  const lesson = await box(page, '#lesson');
+  expect(lesson.x).toBeGreaterThanOrEqual(board.x + board.width - 2);
+  const skip = await box(page, '#lesson-skip');
+  expect(skip.x).toBeGreaterThanOrEqual(board.x + board.width - 2);
+  expect(skip.x + skip.width).toBeLessThanOrEqual(shell.x + shell.width + 1);
+});
+
 test('a landscape phone keeps the full-bleed stage instead of the desktop 16:9 bars', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await openAvg(page);

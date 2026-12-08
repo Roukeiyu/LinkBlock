@@ -26,12 +26,12 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
     await expect(page.locator('#combat-guide section').nth(4)).toContainText('每 4 秒最多补 1 只');
     await page.locator('#level-settings').click();
     await expect(page.getByRole('button', { name: '攻略' })).toHaveCount(0);
-    await expect(page.locator('#level-settings-panel')).not.toContainText('攻略');
-    const sheet = await page.locator('#level-settings-panel').boundingBox();
+    await expect(page.locator('.overlay-card')).not.toContainText('攻略');
+    const sheet = await page.locator('.overlay-card').boundingBox();
     expect(sheet!.y).toBeGreaterThanOrEqual(0);
     expect(sheet!.y + sheet!.height).toBeLessThanOrEqual(height + 1);
     await page.keyboard.press('Escape');
-    await expect(page.locator('#level-settings-panel')).toBeHidden();
+    await expect(page.locator('#overlay')).toBeHidden();
     await page.locator('#home').click();
     await expect(page.locator('#title-screen')).toBeVisible();
     const names = ['十字 / X 交替', '流沙扇射', '旋转电弧', '血翼夹击', '缺口围猎', '快慢双潮', '三方狐火', '冰晶排射', '四翼石羽', '熔冠轮舞'];

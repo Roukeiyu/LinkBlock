@@ -50,6 +50,7 @@ test('a save that already reached level 16 does not replay the lesson', async ({
   await expect(page.locator('#state-label')).toHaveText('探索中');
   await expect(page.locator('#lesson')).toBeHidden();
   await page.locator('#level-settings').click();
+  await page.locator('#open-system').click();
   await page.locator('#open-stats').click();
   const labels = await page.locator('#stats-list .stat-row span').allTextContents();
   expect(labels).toEqual(['移速', '拾取范围', '道具持续时间', '冷却缩短', '镇杀']);
