@@ -596,3 +596,81 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .avg-box{min-height:min(26vh,30cqh);max-height:min(42vh,42cqh)}
  .avg-log-card{max-height:min(72dvh,calc(100cqh - 48px),640px)}
 }
+
+/* Pause and system settings share one card. Hidden menu rows must stay hidden:
+   author display:flex would otherwise beat the user-agent [hidden] rule. */
+#restart[hidden],#open-system[hidden],#system-settings[hidden],#overlay-actions[hidden],#overlay-hint[hidden]{display:none}
+.overlay-actions{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}
+.system-settings{width:min(280px,100%);display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.system-settings .audio-slider{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.system-settings .audio-slider>span{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:nowrap}
+.system-settings .audio-slider input[type="range"]{width:auto;flex:1;min-width:72px}
+#level-settings.icon-button{width:36px;height:36px;padding:0}
+#level-settings.icon-button svg{width:18px;height:18px}
+
+/* Phones keep a stacked sheet. The 16:9 stage below lifts the same pieces into side columns. */
+.side-stack,.side-rail,.stage-column{display:contents}
+.game-main{display:grid;flex:1;min-height:0;width:100%;align-items:center;gap:4px 8px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"brand brand gear" "portrait purity side" "charms charms charms" "board board board" "lesson lesson lesson" "footer footer footer" "status status status" "touch touch touch"}
+#home{grid-area:brand;justify-self:start;padding:6px 8px 0}
+.top-controls{grid-area:gear;justify-self:end;margin-left:0;padding:6px 8px 0}
+.portrait{grid-area:portrait}
+.purity{grid-area:purity;min-width:0}
+.hud-side{grid-area:side}
+.badge-row{grid-area:charms;justify-self:stretch}
+.badge-row,.charms{justify-content:center}
+.board-stage{grid-area:board;align-self:stretch;justify-self:stretch}
+#lesson{grid-area:lesson}
+.board-footer{grid-area:footer;align-self:stretch}
+.mobile-game-status{grid-area:status;align-self:stretch}
+.touch-controls{grid-area:touch;align-self:stretch}
+
+@media(orientation:landscape) and (max-height:560px){
+ .intro{display:none}
+ .game-main{grid-template-columns:108px minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"side stage";align-items:stretch}
+ .side-stack{display:flex;flex-direction:column;grid-area:side;min-height:0;min-width:0;overflow:auto;align-items:center;justify-content:space-evenly;gap:4px;padding:4px}
+ .side-rail{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0}
+ .stage-column{display:flex;flex-direction:column;grid-area:stage;min-width:0;min-height:0}
+ .board-stage{flex:1 1 auto;min-height:0;width:100%}
+ .board-footer{height:24px;min-height:24px;flex:none}
+ .side-left .brand-logo{height:20px}
+ .side-left .portrait{width:32px;height:32px}
+ .side-left .charm{width:28px}
+ .side-left .hud-side{align-items:center;width:100%}
+ .side-right{align-items:stretch}
+ .side-right .top-controls{width:100%;padding:0;justify-content:center}
+ .side-right .purity,.side-right .purity-bar,.side-right .purity-bar.progress-track{width:100%}
+ .side-right .lesson{flex-direction:column;align-items:stretch;margin:0;width:100%}
+ #home,.portrait,.hud-side,.badge-row,.top-controls,.purity,#lesson,.board-stage,.board-footer,.mobile-game-status,.touch-controls{grid-area:auto}
+}
+
+/* 16:9 shell: the board keeps the middle, and the HUD lives in the side columns. */
+@media(min-width:621px) and (min-height:561px){
+ main{padding:6px}
+ .intro{display:none}
+ .game-layout{min-height:0}
+ .game-main{gap:0;grid-template-columns:clamp(108px,13cqw,188px) minmax(0,1fr) clamp(132px,17cqw,230px);grid-template-rows:minmax(0,1fr);grid-template-areas:"left stage right";align-items:stretch}
+ .side-stack{display:contents}
+ .side-rail{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:auto;gap:10px;padding:8px 6px}
+ .side-left{grid-area:left;align-items:center;justify-content:space-evenly}
+ .side-right{grid-area:right;align-items:stretch;justify-content:flex-start}
+ .stage-column{display:flex;flex-direction:column;grid-area:stage;min-width:0;min-height:0}
+ .board-stage{flex:1 1 auto;min-height:0;width:100%}
+ .board-footer{flex:none;height:28px;min-height:28px}
+ .side-left .brand{padding:0}
+ .side-left .brand-logo{height:28px;max-width:100%}
+ .side-left .hud-side{align-items:center;width:100%}
+ .side-left .badge-row,.side-left .charms{flex-wrap:wrap;max-width:100%}
+ .side-left .charm{width:40px}
+ .side-right .top-controls{width:100%;margin:0;padding:0;justify-content:flex-end}
+ .side-right .purity{flex:none;width:100%;min-width:0}
+ .side-right .purity-bar,.side-right .purity-bar.progress-track{width:100%;min-width:0}
+ .side-right .bar-channel{min-width:0}
+ .side-right .purity-bar{gap:4px}
+ .side-right .bar-sigil{width:14px;height:14px}
+ .side-right .bar-readout{min-width:3.6em;font-size:13px;letter-spacing:0}
+ .side-right .level-title{white-space:normal}
+ .side-right .lesson{flex-direction:column;align-items:stretch;margin:0;width:100%}
+ .side-right .lesson p{white-space:pre-line}
+ .side-right .lesson-actions{justify-content:flex-end;flex-wrap:wrap}
+ #home,.portrait,.hud-side,.badge-row,.top-controls,.purity,#lesson,.board-stage,.board-footer,.mobile-game-status,.touch-controls{grid-area:auto}
+}

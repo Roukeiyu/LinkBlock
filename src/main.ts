@@ -27,6 +27,7 @@ const icon = (name: string) => {
     gallery: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-7 5 8"/>',
     guide: '<path d="M12 5v16M3 3c4-1 6 0 9 2 3-2 5-3 9-2v16c-4-1-6 0-9 2-3-2-5-3-9-2V3Z"/>',
     settings: '<path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
     stats: '<path d="m12 3 7 4v6c0 4.5-3 7.5-7 8.5-4-1-7-4-7-8.5V7l7-4Z"/><path d="M9.5 12h5M12 9.5v5"/>',
     back: '<path d="M15 6 9 12l6 6"/>',
     log: '<path d="M12 5v16M3 3c4-1 6 0 9 2 3-2 5-3 9-2v16c-4-1-6 0-9 2-3-2-5-3-9-2V3Z"/>',
@@ -74,36 +75,40 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </div>
     </div>
   </div>
-  <header class="site-header">
-    <button id="home" class="brand" type="button" aria-label="返回主界面"><img class="brand-logo" src="${ui('logo.png')}" alt="LinkBlock 解封" /></button>
-    <div class="top-controls" role="toolbar" aria-label="游戏控制"><button id="level-settings" class="ink-tab" type="button" aria-expanded="false" aria-controls="level-settings-panel">${icon('settings')}<span>设置</span></button><div id="level-settings-panel" class="level-settings" role="region" aria-label="设置" hidden><button id="pause" class="ink-tab" type="button" disabled>${icon('pause')}<span>暂停</span><kbd>P</kbd></button><button id="restart" class="ink-tab" type="button">${icon('reset')}<span>重新开始</span><kbd>R</kbd></button><label class="audio-slider"><span>音乐音量</span><input id="music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label><label class="audio-slider"><span>音效音量</span><input id="sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label><button id="open-stats" class="ink-tab" type="button" hidden>属性</button></div></div>
-  </header>
   <main>
     <section class="intro"><div><p class="eyebrow">解封</p><h1>连接，划出你的领地<span>。</span></h1><p class="intro-copy">画线净化被封住的区域，揭开这一关的封印。</p></div><div class="chapter"><span></span><p>解封</p></div></section>
     <section class="game-layout" aria-label="LinkBlock 游戏">
       <div class="game-main">
-        <div class="hud seal-hud">
-          <button id="portrait" class="portrait" type="button" aria-label="封印"><img id="portrait-img" class="portrait-face" alt="封印中" /><span class="portrait-ring" aria-hidden="true"></span></button>
-          <div class="purity">
-            <span id="level-title" class="level-title"></span>
-            <div class="purity-bar progress-track" role="progressbar" aria-label="净化进度" aria-valuemin="0" aria-valuemax="75" aria-valuenow="0">
-              <span class="sigil bar-sigil" aria-hidden="true"></span>
-              <div class="bar-channel">
-                <div id="progress-fill" class="bar-fill-window"></div>
-                <i class="bar-goal" aria-hidden="true"></i>
-              </div>
-              <strong id="percent" class="bar-readout">0.0<span>%</span></strong>
+        <div class="side-stack">
+          <div class="side-rail side-left">
+            <button id="home" class="brand" type="button" aria-label="返回主界面"><img class="brand-logo" src="${ui('logo.png')}" alt="LinkBlock 解封" /></button>
+            <button id="portrait" class="portrait" type="button" aria-label="封印"><img id="portrait-img" class="portrait-face" alt="封印中" /><span class="portrait-ring" aria-hidden="true"></span></button>
+            <div class="hud-side">
+              <strong id="lives" class="lives" aria-label="剩余 3 条生命"></strong>
+              <strong id="score" class="score">000000</strong>
             </div>
-            <span class="stat-label purity-caption">净化 <span class="muted">/ 75%</span></span>
+            <div class="badge-row">
+              <div class="charms" id="charms" aria-label="本关纪念"><button type="button" class="charm" data-reward="clear" aria-label="通关"><img alt="" /><span>通关</span></button><button type="button" class="charm" data-reward="ninety" aria-label="满血"><img alt="" /><span>满血</span></button><button type="button" class="charm" data-reward="perfect" aria-label="击破"><img alt="" /><span>击破</span></button></div>
+            </div>
           </div>
-          <div class="hud-side">
-            <strong id="lives" class="lives" aria-label="剩余 3 条生命"></strong>
-            <strong id="score" class="score">000000</strong>
-          </div>
-          <div class="badge-row">
-            <div class="charms" id="charms" aria-label="本关纪念"><button type="button" class="charm" data-reward="clear" aria-label="通关"><img alt="" /><span>通关</span></button><button type="button" class="charm" data-reward="ninety" aria-label="满血"><img alt="" /><span>满血</span></button><button type="button" class="charm" data-reward="perfect" aria-label="击破"><img alt="" /><span>击破</span></button></div>
+          <div class="side-rail side-right">
+            <div class="top-controls" role="toolbar" aria-label="游戏控制"><button id="level-settings" class="ink-tab icon-button" type="button" aria-expanded="false" aria-label="暂停">${icon('gear')}</button></div>
+            <div class="purity">
+              <span id="level-title" class="level-title"></span>
+              <div class="purity-bar progress-track" role="progressbar" aria-label="净化进度" aria-valuemin="0" aria-valuemax="75" aria-valuenow="0">
+                <span class="sigil bar-sigil" aria-hidden="true"></span>
+                <div class="bar-channel">
+                  <div id="progress-fill" class="bar-fill-window"></div>
+                  <i class="bar-goal" aria-hidden="true"></i>
+                </div>
+                <strong id="percent" class="bar-readout">0.0<span>%</span></strong>
+              </div>
+              <span class="stat-label purity-caption">净化 <span class="muted">/ 75%</span></span>
+            </div>
+            <div id="lesson" class="lesson" hidden role="status" aria-live="polite"><p id="lesson-text"></p><div class="lesson-actions"><button id="lesson-skip" class="ink-tab" type="button">跳过</button><button id="lesson-next" class="ink-tab" type="button">下一步</button></div></div>
           </div>
         </div>
+        <div class="stage-column">
         <div class="board-stage">
           <div class="frame-fit">
             <div class="frame-row top"><div class="rail"></div><span class="sigil clasp" aria-hidden="true"></span></div>
@@ -122,17 +127,17 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
             <div class="frame-row bot"><div class="rail"></div></div>
           </div>
         </div>
-        <div id="lesson" class="lesson" hidden role="status" aria-live="polite"><p id="lesson-text"></p><div class="lesson-actions"><button id="lesson-skip" class="ink-tab" type="button">跳过</button><button id="lesson-next" class="ink-tab" type="button">下一步</button></div></div>
         <div class="board-footer"><span><i id="state-dot" class="state-dot"></i><span id="state-label">准备就绪</span></span><span id="elapsed">00:00</span><span id="notice-slot"><span id="toast" class="toast" role="status" aria-live="polite"><span class="toast-full"></span><span class="toast-compact" aria-hidden="true"></span></span></span></div>
         <div class="mobile-game-status"><span><b id="mobile-boss-name">首领</b> <b id="mobile-boss-hp">5 / 5</b></span></div>
         <div class="touch-controls single" aria-label="手机手柄" data-mode="one-hand"><div class="controller-side dpad-side" hidden><div class="dpad"><span class="dpad-hit-area" aria-hidden="true"></span><button data-dir="up" aria-label="向上">↑</button><button data-dir="left" aria-label="向左">←</button><button data-dir="down" aria-label="向下">↓</button><button data-dir="right" aria-label="向右">→</button></div><span>方向</span></div><div class="controller-side draw-side" hidden><button id="touch-draw" aria-label="按住画线，松开收线" aria-pressed="false"><i aria-hidden="true"></i></button><span>按住画线 · 松开收线</span></div><div class="controller-side joystick-side"><button id="joystick" aria-label="单手触控区，任意位置按住滑动画线，松开收线" aria-pressed="false"><span class="joystick-disc" aria-hidden="true"><span class="joystick-guides">＋</span><i class="joystick-knob"></i></span></button><span>区域内任意位置滑动画线 · 松开收线</span></div><button id="control-mode">切换操作方式 <span id="control-mode-name" aria-live="polite">单手 · 自由触控</span></button></div>
+        </div>
       </div>
     </section>
     <footer class="site-footer"><img class="footer-logo" src="${ui('logo.png')}" alt="LinkBlock 解封" /><span>无需下载 · 即刻探索</span></footer>
   </main>
   <div id="modal-shade" hidden></div>
   <div id="overlay" class="overlay" hidden>
-    <div class="overlay-card"><p id="overlay-kicker" class="eyebrow">解封</p><div class="territory-symbol" aria-hidden="true"><img id="overlay-seal" class="overlay-seal" alt="" src="${ui('wax_seal_red.png')}" /></div><h2 id="overlay-title">封印还在。<br>这一关在等你。</h2><p id="overlay-copy">按空格或动作键选定随机起点，5 秒后自动选定。<br>净化 75%，解开这一关的封印。</p><p id="reward-note"></p><button id="primary" class="primary-button">开始探索 ${icon('arrow')}</button><button id="next-level" class="primary-button" type="button" hidden>下一关</button><button id="open-levels" class="ghost-button ink-tab" type="button">选关</button><button id="open-gallery" class="ghost-button ink-tab" type="button">图鉴</button><button id="open-story" class="ghost-button ink-tab" type="button">剧情</button><button id="back-menu" class="ghost-button ink-tab" type="button">返回主界面</button><span id="overlay-hint" class="overlay-hint">方向键移动 · 按住空格画线</span></div>
+    <div class="overlay-card"><p id="overlay-kicker" class="eyebrow">解封</p><div class="territory-symbol" aria-hidden="true"><img id="overlay-seal" class="overlay-seal" alt="" src="${ui('wax_seal_red.png')}" /></div><h2 id="overlay-title">封印还在。<br>这一关在等你。</h2><p id="overlay-copy">按空格或动作键选定随机起点，5 秒后自动选定。<br>净化 75%，解开这一关的封印。</p><p id="reward-note"></p><div id="overlay-actions"><button id="primary" class="primary-button">开始探索 ${icon('arrow')}</button><button id="restart" class="ghost-button ink-tab" type="button" hidden><span>重新开始</span><kbd>R</kbd></button><button id="next-level" class="primary-button" type="button" hidden>下一关</button><button id="open-levels" class="ghost-button ink-tab" type="button">选关</button><button id="open-gallery" class="ghost-button ink-tab" type="button">图鉴</button><button id="open-story" class="ghost-button ink-tab" type="button">剧情回顾</button><button id="open-system" class="ghost-button ink-tab" type="button" hidden>系统设置</button><button id="back-menu" class="ghost-button ink-tab" type="button">返回主界面</button></div><div id="system-settings" class="system-settings" hidden><label class="audio-slider"><span>音乐音量</span><input id="music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label><label class="audio-slider"><span>音效音量</span><input id="sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label><button id="open-stats" class="ghost-button ink-tab" type="button" hidden>属性</button><button id="system-back" class="ghost-button ink-tab" type="button">返回</button></div><span id="overlay-hint" class="overlay-hint">方向键移动 · 按住空格画线</span></div>
   </div>
   <div id="gallery" class="gallery" hidden>
     <div class="gallery-card" role="dialog" aria-labelledby="gallery-title">
@@ -210,7 +215,7 @@ for (const [name, file] of [['--menu-art', 'main_menu.webp'], ['--page-frame', '
 const canvas = $<HTMLCanvasElement>('#board');
 const ctx = canvas.getContext('2d')!;
 const overlay = $('#overlay');
-const pauseButton = $<HTMLButtonElement>('#pause');
+const gearButton = $<HTMLButtonElement>('#level-settings');
 const theme = lakeTheme;
 let game = new Game(72, 48, gameOptionsFor(LEVELS[0]));
 let current: LevelDef = LEVELS[0];
@@ -420,14 +425,15 @@ function paintAudio() {
     if (input) input.value = String(Math.round(volume * 100));
   }
 }
-function closeLevelSettings() {
-  $('#level-settings-panel').hidden = true;
-  $('#level-settings').setAttribute('aria-expanded', 'false');
+function closeSystemSettings() {
+  $('#system-settings').hidden = true;
+  $('#overlay-actions').hidden = false;
 }
-function toggleLevelSettings() {
-  const panel = $('#level-settings-panel');
-  panel.hidden = !panel.hidden;
-  $('#level-settings').setAttribute('aria-expanded', String(!panel.hidden));
+function openSystemSettings() {
+  if (game.phase !== 'paused') return;
+  $('#overlay-actions').hidden = true;
+  $('#system-settings').hidden = false;
+  $('#system-back').focus({ preventScroll: true });
 }
 const menuItems = () => [...document.querySelectorAll<HTMLButtonElement>('.menu-page .menu-btn')].filter(button => !button.hidden);
 function menuMoves(buttons: HTMLButtonElement[]): Record<string, number[]> {
@@ -495,7 +501,7 @@ function hideMenu() {
   lakeAudio.useTrack(current.music);
 }
 function showMenu() {
-  closeLevelSettings();
+  closeSystemSettings();
   story.closeAll();
   paintSealRow();
   paintMenu(0);
@@ -572,7 +578,7 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
   if (showOpening) $('#title-screen').hidden = true;
   else hideMenu();
   $('#combat-guide').hidden = true;
-  closeLevelSettings();
+  closeSystemSettings();
   closeGallery(); closeLevels(); clearInput(); freshNote = '';
   applyAccent(current);
   $('#stats-dialog').hidden = true;
@@ -641,7 +647,6 @@ $('#primary').addEventListener('click', () => {
   openingFrameAt = performance.now();
   sync(); canvas.focus({ preventScroll: true }); render();
 });
-pauseButton.addEventListener('click', togglePause);
 $('#restart').addEventListener('click', restart);
 // Safari's text selection and link/image callouts also apply to the header and
 // instructions. Block only native selection/menu/drag defaults, never touches;
@@ -695,6 +700,10 @@ window.addEventListener('keydown', event => {
   if (story.handleKey(event)) { event.preventDefault(); event.stopImmediatePropagation(); }
 }, true);
 window.addEventListener('keydown', e => {
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && !$('#system-settings').hidden) {
+    if (e.code === 'Escape') { e.preventDefault(); closeSystemSettings(); $('#open-system').focus({ preventScroll: true }); return; }
+    if (e.code === 'KeyP' && !e.repeat) { e.preventDefault(); closeSystemSettings(); togglePause(); return; }
+  }
   if (isEditableTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (story.avgOpen() || story.journalOpen() || !$('#combat-guide').hidden || !$('#stats-dialog').hidden || !$('#title-screen').hidden || !$('#gallery').hidden || !$('#level-select').hidden || !$('#viewer').hidden) return;
   if (e.code === 'Space' && game.phase === 'opening') {
@@ -707,8 +716,7 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
   }
   if (e.repeat) return;
-  if (e.code === 'Escape' && !$('#level-settings-panel').hidden) { closeLevelSettings(); return; }
-  if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { closeSystemSettings(); togglePause(); return; }
   if (e.code === 'KeyR') { restart(); return; }
   if (e.code === 'Space') { drawHeld = true; game.resumeDrawing(); }
   const direction = keyDirections[e.code];
@@ -976,7 +984,7 @@ function sync() {
   const hp = game.boss || waiting ? game.bossHealth : 0;
   const mobileHp = document.getElementById('mobile-boss-hp');
   if (mobileHp) mobileHp.textContent = `${hp} / ${game.bossMaxHealth}`;
-  pauseButton.disabled = !['playing', 'opening', 'paused'].includes(game.phase);
+  gearButton.disabled = !['playing', 'opening', 'paused'].includes(game.phase);
   if (game.phase === 'won' && effects.length === 0) story.maybeStart();
   overlay.hidden = story.avgOpen() || !$('#title-screen').hidden || game.phase === 'playing' || selecting || (game.phase === 'won' && effects.length > 0);
   placeShade();
@@ -989,17 +997,24 @@ function sync() {
   const labels = { ready: '准备就绪', opening: '选择起点', playing: '探索中', paused: '已暂停', won: '探索完成', lost: '本次探索结束' };
   $('#state-label').textContent = labels[game.phase];
   $('#state-dot').classList.toggle('active', game.phase === 'playing');
-  $('#pause span').textContent = game.phase === 'paused' ? '继续' : '暂停';
-  $('#overlay-hint').textContent = '方向键移动 · 按住空格画线';
+  const paused = game.phase === 'paused';
+  gearButton.setAttribute('aria-label', paused ? '继续' : '暂停');
+  gearButton.setAttribute('aria-expanded', String(paused));
+  $<HTMLButtonElement>('#restart').hidden = !paused;
+  $<HTMLButtonElement>('#open-system').hidden = !paused;
+  if (!paused) closeSystemSettings();
+  const hint = $('#overlay-hint');
+  hint.hidden = paused;
+  hint.textContent = paused ? '' : '方向键移动 · 按住空格画线';
   $<HTMLButtonElement>('#next-level').hidden = true;
   const seal = $<HTMLImageElement>('#overlay-seal');
   const broken = game.phase === 'won';
   seal.src = asset(broken ? 'ui/wax_seal_broken.png' : 'ui/wax_seal_red.png');
   seal.classList.toggle('breaking', broken);
   if (game.phase === 'paused') {
-    $('#overlay-kicker').textContent = 'TAKE A BREATH';
-    $('#overlay-title').textContent = '风景会等你。';
-    $('#overlay-copy').textContent = '休息一下，准备好后继续探索。';
+    $('#overlay-kicker').textContent = '暂驻';
+    $('#overlay-title').textContent = '印还温着。';
+    $('#overlay-copy').textContent = '先把线放下。林风与潮声守着这道印。';
     $('#reward-note').textContent = '';
     $('#primary').innerHTML = `继续探索 ${icon('arrow')}`;
   } else if (game.phase === 'won') {
@@ -1015,7 +1030,8 @@ function sync() {
     const nextButton = $<HTMLButtonElement>('#next-level');
     nextButton.hidden = !next;
     if (next) nextButton.textContent = `前往${next.title}`;
-    $('#overlay-hint').textContent = clearedAll ? '选关可以重游任意一关' : (game.winReason === 'boss' ? `${current.names.boss}已净化` : current.title);
+    hint.hidden = false;
+    hint.textContent = clearedAll ? '选关可以重游任意一关' : (game.winReason === 'boss' ? `${current.names.boss}已净化` : current.title);
   } else if (game.phase === 'lost') {
     $('#overlay-kicker').textContent = 'EVERY TRY IS A NEW BEGINNING';
     $('#overlay-title').textContent = '下一次，再远一点。';
@@ -1375,7 +1391,7 @@ function controlShown(el: HTMLElement) {
 }
 function openStats(event?: Event) {
   if (!allowedStats().length) return;
-  closeLevelSettings();
+  closeSystemSettings();
   if (event?.currentTarget instanceof HTMLElement) statsOpener = event.currentTarget;
   if (game.phase === 'playing' || game.phase === 'opening') togglePause();
   clearInput(); paintStats(); $('#stats-dialog').hidden = false; placeShade();
@@ -1483,13 +1499,12 @@ $('#menu-settings').addEventListener('click', () => {
   panel.hidden = !panel.hidden;
   $('#menu-settings').setAttribute('aria-expanded', String(!panel.hidden));
 });
-$('#level-settings').addEventListener('click', toggleLevelSettings);
-document.addEventListener('pointerdown', event => {
-  if ($('#level-settings-panel').hidden) return;
-  const target = event.target;
-  if (target instanceof Element && target.closest('#level-settings, #level-settings-panel')) return;
-  closeLevelSettings();
-}, true);
+gearButton.addEventListener('click', () => {
+  closeSystemSettings();
+  if (['playing', 'opening', 'paused'].includes(game.phase)) togglePause();
+});
+$('#open-system').addEventListener('click', openSystemSettings);
+$('#system-back').addEventListener('click', () => { closeSystemSettings(); $('#open-system').focus({ preventScroll: true }); });
 function closeClearProgress() {
   $('#clear-progress-dialog').hidden = true; placeShade();
   $('#clear-progress').focus({ preventScroll: true });

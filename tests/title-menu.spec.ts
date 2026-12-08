@@ -157,8 +157,10 @@ test('story takes the guide slot, and attribute points sit beside start only aft
   await expect(page.locator('#title-screen')).toBeHidden();
   await expect(page.locator('#level-title')).toContainText('第八关');
   await page.locator('#level-settings').click();
+  await page.locator('#open-system').click();
   await expect(page.locator('#open-stats')).toBeVisible();
-  await page.locator('#home').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#back-menu').click();
   await page.locator('#menu-settings').click();
   await page.locator('#clear-progress').click();
   await page.locator('#confirm-clear-progress').click();

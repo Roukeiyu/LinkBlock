@@ -61,7 +61,7 @@ for (const sample of [
     await page.clock.runFor(32); await expectSealed();
     await page.screenshot({ path: `test-results/level-${sample.level}-during-capture.png`, fullPage: true });
     await page.locator('#level-settings').click();
-    await page.locator('#pause').click(); await expectSealed();
+    await expectSealed();
     await page.locator('#primary').click();
     await page.evaluate(() => (window as unknown as { loseCharacter: () => void }).loseCharacter());
     await expect(page.locator('#overlay-title')).toHaveText('下一次，再远一点。');

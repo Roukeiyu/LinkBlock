@@ -62,6 +62,7 @@ test('in-run allocation is fixed, the cover can change the save, and the next ru
   await expect.poll(() => modifiers(page)).toMatchObject({ speed: 1 + SPEED_PER_POINT, range: RANGE_PER_POINT, slay: 0 });
 
   await page.locator('#level-settings').click();
+  await page.locator('#open-system').click();
   await page.locator('#open-stats').click();
   await expect(page.locator('#state-label')).toHaveText('已暂停');
   await expect(page.locator('#stats-note')).toContainText(LOCKED_NOTE);
@@ -84,6 +85,7 @@ test('in-run allocation is fixed, the cover can change the save, and the next ru
   await page.keyboard.press('Space');
   await expect(page.locator('#state-label')).toHaveText('探索中');
   await page.locator('#level-settings').click();
+  await page.locator('#open-system').click();
   await page.locator('#open-stats').click();
   await expect(page.locator('#stats-note')).toContainText(LOCKED_NOTE);
   await expect(page.locator('#stats-list button:not([disabled])')).toHaveCount(0);
@@ -118,6 +120,7 @@ test('in-run allocation is fixed, the cover can change the save, and the next ru
   await expect(page.locator('#state-label')).toHaveText('探索中');
   expect(await modifiers(page)).toMatchObject({ speed: 1 + SPEED_PER_POINT, range: RANGE_PER_POINT });
   await page.locator('#level-settings').click();
+  await page.locator('#open-system').click();
   await page.locator('#open-stats').click();
   await expect(rank(page, '移速')).toHaveText('1');
   await expect(page.locator('#stats-note')).toContainText(LOCKED_NOTE);
@@ -127,6 +130,7 @@ test('in-run allocation is fixed, the cover can change the save, and the next ru
   await expect(page.locator('#state-label')).toHaveText('选择起点');
   await expect.poll(() => modifiers(page)).toMatchObject({ speed: 1 + SPEED_PER_POINT * 2, range: RANGE_PER_POINT, slay: 0 });
   await page.locator('#level-settings').click();
+  await page.locator('#open-system').click();
   await page.locator('#open-stats').click();
   await expect(rank(page, '移速')).toHaveText('2');
   await expect(rank(page, '拾取范围')).toHaveText('1');

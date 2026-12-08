@@ -21,49 +21,77 @@ test('the title settings sheet keeps volumes and drops name and mute switches', 
   await expect(panel).not.toContainText('主角名字');
 });
 
-test('in-level chrome is one settings button for pause, restart and volume', async ({ page }) => {
+test('the gear opens one pause card that holds continue, restart and system volume', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.locator('#menu-start').click();
   await dismissAvgIfOpen(page);
   await expect(page.locator('#state-label')).toHaveText('选择起点');
 
-  const topButtons = page.locator('.top-controls > button');
-  await expect(topButtons).toHaveCount(1);
-  await expect(topButtons).toHaveText('设置');
-  await expect(page.locator('#level-settings-panel')).toBeHidden();
+  const gear = page.locator('#level-settings');
+  await expect(page.locator('.top-controls > button')).toHaveCount(1);
+  await expect(gear).toHaveAttribute('aria-label', '暂停');
+  await expect(gear).not.toContainText('设置');
+  await expect(page.locator('#level-settings-panel, #pause')).toHaveCount(0);
   await expect(page.locator('#combat-help')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '攻略' })).toHaveCount(0);
-  await expect(page.locator('#pause')).toBeHidden();
   await expect(page.locator('#music, #sound, #menu-music, #menu-sfx')).toHaveCount(0);
+  await expect(page.locator('#overlay')).toBeHidden();
 
-  await page.locator('#level-settings').click();
-  const sheet = page.locator('#level-settings-panel');
-  await expect(sheet).toBeVisible();
-  await expect(sheet.locator('#pause')).toContainText('暂停');
-  await expect(sheet.locator('#restart')).toContainText('重新开始');
-  await expect(sheet.locator('#music-volume')).toBeVisible();
-  await expect(sheet.locator('#sfx-volume')).toBeVisible();
-  await expect(sheet).not.toContainText('攻略');
-  await expect(page.locator('#level-settings')).toHaveAttribute('aria-expanded', 'true');
+  await gear.click();
+  await expect(page.locator('#state-label')).toHaveText('已暂停');
+  await expect(gear).toHaveAttribute('aria-expanded', 'true');
+  const card = page.locator('.overlay-card');
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('暂驻');
+  await expect(card).toContainText('印还温着。');
+  await expect(card).toContainText('先把线放下。林风与潮声守着这道印。');
+  await expect(card).not.toContainText('TAKE A BREATH');
+  await expect(card).not.toContainText('风景会等你');
+  await expect(card).not.toContainText('休息一下');
+  await expect(card).not.toContainText('方向键移动');
+  await expect(card).not.toContainText('攻略');
+  await expect(page.locator('#overlay-hint')).toBeHidden();
+  await expect(page.locator('#overlay-actions button:visible')).toHaveText([
+    /继续探索/,
+    /重新开始/,
+    '选关',
+    '图鉴',
+    '剧情回顾',
+    '系统设置',
+    '返回主界面',
+  ]);
 
+  await page.locator('#open-system').click();
+  await expect(page.locator('#overlay-actions')).toBeHidden();
+  await expect(page.locator('#music-volume')).toBeVisible();
+  await expect(page.locator('#sfx-volume')).toBeVisible();
+  await expect(page.locator('#system-settings')).not.toContainText('开启');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#system-settings')).toBeHidden();
+  await expect(page.locator('#overlay-actions')).toBeVisible();
+  await expect(page.locator('#state-label')).toHaveText('已暂停');
+
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#state-label')).toHaveText('选择起点');
+  await expect(page.locator('#overlay')).toBeHidden();
   await page.locator('#board').focus();
   await page.keyboard.press('Space');
   await expect(page.locator('#state-label')).toHaveText('探索中');
-  await page.locator('#pause').click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('#state-label')).toHaveText('已暂停');
-  await expect(page.locator('#pause')).toContainText('继续');
-  await page.keyboard.press('KeyP');
-  await expect(page.locator('#state-label')).toHaveText('探索中');
-  await expect(page.locator('#pause')).toContainText('暂停');
+  await expect(page.locator('#primary')).toContainText('继续探索');
 
   const track = page.locator('audio[data-active="true"]');
   await expect.poll(() => track.evaluate((el: HTMLAudioElement) => !el.paused && el.currentTime > 0)).toBe(true);
+  await page.locator('#open-system').click();
   await page.locator('#music-volume').evaluate((el: HTMLInputElement) => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await expect.poll(() => track.evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('linkblock.fenglin.audio')!).musicVolume)).toBe(0);
   await page.locator('#sfx-volume').evaluate((el: HTMLInputElement) => { el.value = '40'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await expect(page.locator('#menu-sfx-volume')).toHaveValue('40');
+  await page.keyboard.press('KeyP');
+  await expect(page.locator('#state-label')).toHaveText('探索中');
 
   await page.keyboard.press('KeyR');
   await expect(page.locator('#state-label')).toHaveText('选择起点');
