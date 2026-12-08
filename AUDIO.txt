@@ -145,7 +145,12 @@ and source hashes: public/audio/avg-suno-v1-sources.json.
 
 When @enter starts gameplay, the level's combat loop returns with a 1.5 second
 equal-power crossfade from the cutscene stem. Hiding the dialogue box does not
-change the track. The rewards review page plays these same stems for the same
-scene kinds; its 背景音乐 button is still the combat loop. The in-game story
-journal uses the same selection. scripts/prepare-avg-suno-audio.py is the
-optional rebuild helper shipped with the stems; normal builds do not run it.
+change the track. The rewards review still has a per-level 背景音乐 button for
+the combat loop, plus 初见 / 通关解封 / 满血余韵 / 魔物相认 buttons that use the
+same sceneMusicStem selection. review/music.html is the listening tab: 菜单曲,
+战斗曲, and 过场曲 / AVG. The AVG group lists every live stem in
+public/audio/avg-suno-v1-sources.json and shows which levels sceneMusicStem
+assigns to it. Playback prefers Opus .ogg, falls back to .mp3, and uses the
+same looping player and default element volume as the per-level buttons.
+The in-game story journal uses the same selection. scripts/prepare-avg-suno-audio.py
+is the optional rebuild helper shipped with the stems; normal builds do not run it.

@@ -93,6 +93,9 @@ describe('AVG scene music', () => {
     expect(combat.some(row => row.outputs.some(output => output.file.includes('avg-')))).toBe(false);
     const review = readFileSync(new URL('../../scripts/export-art-review.mjs', import.meta.url), 'utf8');
     expect(review).toContain('sceneMusicStem');
+    expect(review).toContain('avg-suno-v1-sources.json');
+    expect(review).toContain('music.html');
+    expect(review).toContain('过场曲 / AVG');
     expect(review).toContain('通关解封');
     expect(review).toContain('满血余韵');
     expect(review).toContain('魔物相认');
