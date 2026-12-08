@@ -1,5 +1,6 @@
 import type { CharacterForm } from './form';
 import type { AvgLine, SceneKind } from './script';
+import { splitDialogueText } from './sentences';
 
 /**
  * Appearance-only swaps for opening / main / extra when 角色形态 is 魔物.
@@ -190,11 +191,37 @@ export function appearancePairs(levelId: number): readonly (readonly [string, st
   return APPEARANCE[levelId] ?? [];
 }
 
+/**
+ * Phrases whose monster wording has a different number of sentences.
+ * Those spans stay one beat so the swap still matches the written phrase.
+ */
+export function dialogueSpansKeptWhole(levelId: number): string[] {
+  return appearancePairs(levelId)
+    .filter(([from, to]) => {
+      const human = splitDialogueText(from);
+      const monster = splitDialogueText(to);
+      return human.length > 1 && human.length !== monster.length;
+    })
+    .map(([from]) => from);
+}
+
 /** Human form and 魔物相认 keep the written line. Monster form swaps appearance phrases only. */
 export function applyAppearance(levelId: number, kind: SceneKind, text: string, form: CharacterForm): string {
   if (form !== 'monster' || kind === 'reward') return text;
   const pairs = [...appearancePairs(levelId)].sort((a, b) => b[0].length - a[0].length);
-  return pairs.reduce((next, [from, to]) => next.split(from).join(to), text);
+  if (pairs.some(([from]) => from && text.includes(from))) {
+    return pairs.reduce((next, [from, to]) => next.split(from).join(to), text);
+  }
+  let next = text;
+  for (const [from, to] of pairs) {
+    const human = splitDialogueText(from);
+    const monster = splitDialogueText(to);
+    if (human.length < 2 || human.length !== monster.length) continue;
+    human.forEach((part, index) => {
+      if (part && next.includes(part)) next = next.split(part).join(monster[index]);
+    });
+  }
+  return next;
 }
 
 export function presentFormLine(levelId: number, kind: SceneKind, line: AvgLine, form: CharacterForm): AvgLine {

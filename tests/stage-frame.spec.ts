@@ -58,7 +58,7 @@ test('desktop windows letterbox or pillarbox a 16:9 shell without stretching the
     const natural = await page.locator('#avg-bg').evaluate((image: HTMLImageElement) => image.naturalWidth / image.naturalHeight);
     expect(natural).toBeCloseTo(RATIO, 2);
     const figure = page.locator('#avg-figure');
-    for (let i = 0; i < 6 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
+    for (let i = 0; i < 16 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
     await expect(figure).toBeVisible();
     const figureBox = await box(page, '#avg-figure');
     near(figureBox.x + figureBox.width / 2, stage.x + stage.width * 0.58, 8);
@@ -106,7 +106,7 @@ test('portrait phones cover-crop the AVG and still show the background when dial
   near(bg.width, stage.width);
   near(bg.height, stage.height);
   const figure = page.locator('#avg-figure');
-  for (let i = 0; i < 6 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
+  for (let i = 0; i < 16 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
   await expect(figure).toBeVisible();
   const figureBox = await box(page, '#avg-figure');
   near(figureBox.x + figureBox.width / 2, stage.x + stage.width / 2, 8);
@@ -142,7 +142,8 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
         color: style.color,
         boxInside: box.left >= stage.left - 1 && box.right <= stage.right + 1 && box.top >= stage.top - 1 && box.bottom <= stage.bottom + 1,
         speakerInside: speaker.width === 0 || (speaker.top >= box.top - 1 && speaker.bottom <= box.bottom + 1 && speaker.left >= box.left - 1 && speaker.right <= box.right + 1),
-        speakerSpansBox: speaker.width === 0 || speaker.width > box.width * 0.8,
+        speakerAtLeft: speaker.width === 0 || speaker.left <= box.left + 28,
+        speakerIsTab: speaker.width === 0 || speaker.width < box.width * 0.75,
       };
     });
   }
@@ -160,10 +161,12 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   expect(narration.borderImage).toContain('torn-parchment.webp');
   expect(narration.boxInside).toBe(true);
 
-  for (let i = 0; i < 6 && await page.locator('#avg-speaker').isHidden(); i++) await advance.click();
+  for (let i = 0; i < 24 && await page.locator('#avg-speaker').isHidden(); i++) await advance.click();
   await expect(page.locator('#avg-speaker')).toHaveText('卢坎');
   await expect(page.locator('#avg-text')).toContainText('谁在路上');
   await expect(panel).toHaveClass(/is-speech/);
+  await expect(panel).toHaveClass(/is-npc/);
+  await expect(panel).not.toHaveClass(/is-player/);
   await expect(panel).not.toHaveClass(/is-narration/);
   await expect(advance).toHaveAttribute('data-voice', 'speech');
   await expect(advance).toHaveAttribute('aria-roledescription', '对白');
@@ -173,7 +176,8 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   expect(speech.color).toBe('rgb(244, 230, 204)');
   expect(speech.boxInside).toBe(true);
   expect(speech.speakerInside).toBe(true);
-  expect(speech.speakerSpansBox).toBe(true);
+  expect(speech.speakerAtLeft).toBe(true);
+  expect(speech.speakerIsTab).toBe(true);
   expect(speech.background).not.toBe(narration.background);
 
   const before = await plate(page, '#avg-bg');
@@ -193,19 +197,21 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
     expect(fitted.background, `${viewport.width}x${viewport.height}`).toBe('rgb(58, 36, 20)');
     expect(fitted.boxInside, `${viewport.width}x${viewport.height}`).toBe(true);
     expect(fitted.speakerInside, `${viewport.width}x${viewport.height}`).toBe(true);
-    expect(fitted.speakerSpansBox, `${viewport.width}x${viewport.height}`).toBe(true);
+    expect(fitted.speakerAtLeft, `${viewport.width}x${viewport.height}`).toBe(true);
+    expect(fitted.speakerIsTab, `${viewport.width}x${viewport.height}`).toBe(true);
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
-  for (let i = 0; i < 12 && await page.locator('#avg-name').isHidden(); i++) await advance.click();
+  for (let i = 0; i < 40 && await page.locator('#avg-name').isHidden(); i++) await advance.click();
   await expect(page.locator('#avg-name-input')).toBeVisible();
   await expect(panel).toHaveClass(/is-speech/);
+  await expect(panel).toHaveClass(/is-player/);
   const nameBox = await page.locator('#avg-name-input').boundingBox();
   expect(nameBox!.height).toBeGreaterThanOrEqual(44);
   expect(await page.locator('#avg-name-input').evaluate(element => getComputedStyle(element).color)).toBe('rgb(36, 22, 12)');
   expect(await page.locator('#avg-name-roll').evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44);
 
-  for (let i = 0; i < 24 && await page.locator('#avg-choices button').count() === 0; i++) await advance.click();
+  for (let i = 0; i < 80 && await page.locator('#avg-choices button').count() === 0; i++) await advance.click();
   const choice = page.locator('#avg-choices button').first();
   await expect(choice).toBeVisible();
   await expect(panel).toHaveClass(/is-narration/);

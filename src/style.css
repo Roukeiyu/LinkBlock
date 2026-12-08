@@ -518,11 +518,18 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-nameplate,.avg-name{align-self:flex-start;margin:0 0 -16px 22px;z-index:1}
 .avg-nameplate{padding:6px 16px 8px;background:linear-gradient(#f6e6c4,#e4c48a);border:1px solid #8a6232;color:#6b2a22;font-weight:700;letter-spacing:.14em;pointer-events:none}
 .avg-nameplate[hidden],.avg-name[hidden]{display:none}
-/* Spoken lines are a wood plaque in the toolbar family. The speaker is a header band on that plaque. Narration stays on the torn parchment below. */
-.avg-panel.is-speech .avg-nameplate{align-self:stretch;margin:0;padding:9px 16px 8px;background:linear-gradient(180deg,#3a2414,#24160c);border:0;border-bottom:2px solid #e7d3a4;color:#f4e6cc;letter-spacing:.16em;font-size:16px;line-height:1.3;position:sticky;top:0;z-index:1;flex:none}
+/* Spoken lines are a wood plaque in the toolbar family. Narration stays on the torn parchment below.
+   NPC speech keeps the dark wood, with the name tab and a gold rail on the left.
+   「我」 sits on lighter parchment, with the name tab and a cinnabar rail on the right. */
+.avg-panel.is-speech .avg-nameplate{align-self:stretch;margin:0;padding:9px 16px 8px;background:linear-gradient(180deg,#3a2414,#24160c);border:0;border-bottom:2px solid #e7d3a4;color:#f4e6cc;letter-spacing:.16em;font-size:15px;line-height:1.3;position:sticky;top:0;z-index:1;flex:none}
 .avg-panel.is-speech .avg-nameplate[hidden]{display:none}
+.avg-panel.is-npc .avg-nameplate{align-self:flex-start;width:auto;max-width:70%;margin:0;border-right:2px solid #e7d3a4;border-radius:0 0 12px 0}
+.avg-panel.is-player .avg-nameplate{align-self:flex-end;width:auto;max-width:70%;margin:0;background:linear-gradient(180deg,#8a3a32,#5c221c);color:#f6e6c4;border-bottom:2px solid #e7c27a;border-left:2px solid #e7c27a;border-radius:0 0 0 12px}
 .avg-panel.is-speech .avg-name{align-self:stretch;max-width:none;margin:0 0 -3px;border:3px solid #e7d3a4;border-bottom:0;position:relative;z-index:2}
+.avg-panel.is-player .avg-name{align-self:flex-end;width:auto;max-width:calc(100% - 24px);margin:0 12px -3px 0}
 .avg-panel.is-speech #avg-text{display:block;min-width:0;padding:12px 16px 0}
+.avg-panel.is-npc #avg-text{padding:12px 16px 0 22px}
+.avg-panel.is-player #avg-text{padding:12px 22px 0 16px;color:#24160c}
 .avg-name{display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);flex-wrap:wrap;padding:4px 8px 4px 14px;background:linear-gradient(#f6e6c4,#e4c48a);border:1px solid #8a6232;color:#6b2a22;font-weight:700;letter-spacing:.08em}
 .avg-name input{width:auto;flex:1 1 6em;min-width:4.5em;max-width:9em;min-height:44px;border:0;background:transparent;color:#24160c;font:inherit;font-weight:700;letter-spacing:.12em}
 .name-roll{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border:1px solid #8a6232;background:#f6e6c4;color:#6b2a22;cursor:pointer}
@@ -536,9 +543,11 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-controls button{position:relative}
 .avg-controls button>svg,.avg-reveal>svg,.avg-controls .avg-ico{display:none}
 .avg-controls button[aria-pressed="true"]{background:#5c3a1c;box-shadow:inset 0 0 0 1px #f0d48a}
-.avg-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-height:26vh;max-height:42vh;overflow:auto;text-align:left;padding:16px 18px 18px;border:22px solid transparent;color:#24160c;font-size:18px;line-height:1.75;transition:none}
+.avg-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-height:26vh;max-height:42vh;overflow:auto;text-align:left;padding:16px 18px 18px;border:22px solid transparent;color:#24160c;font-size:17px;line-height:1.75;transition:none}
 .avg-panel.is-narration .avg-box{border-image:url('/ui/torn-parchment.webp') 170 fill / 22px / 0 stretch}
 .avg-panel.is-speech .avg-box{gap:0;padding:0 0 14px;border:3px solid #e7d3a4;border-image:none;border-radius:0;background-color:#3a2414;background-image:linear-gradient(180deg,#4e3422 0%,#3a2414 38%,#2e1c10 100%);background-clip:padding-box;color:#f4e6cc;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08}
+.avg-panel.is-npc .avg-box{width:auto;margin-right:14px;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08,inset 7px 0 0 #c9965a}
+.avg-panel.is-player .avg-box{width:auto;margin-left:14px;border-color:#6b4428;background-color:#f0ddb4;background-image:linear-gradient(180deg,#f8edd4 0%,#f0ddb4 46%,#e4c98a 100%);color:#24160c;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #fff6,inset -7px 0 0 #8a3a32}
 .avg-box:disabled{cursor:default}
 .avg-choices{display:flex;flex-direction:column;gap:8px}
 .avg-choices[hidden]{display:none}
@@ -553,7 +562,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-log-line.is-current{background:#f6e7c4}
 /* Phone portrait keeps the agreed cover crop. A tall desktop window is a 16:9 stage, so it does not use this crop. */
 @media(max-width:620px) and (orientation:portrait){#avg-figure{left:50%;height:96%}#avg-bg{object-fit:cover;object-position:center center}.avg-box{min-height:22vh;max-height:34vh}}
-@media(max-width:620px){.avg-box{font-size:17px}.avg-panel.is-speech .avg-nameplate{font-size:15px}}
+@media(max-width:620px){.avg-box{font-size:17px}.avg-panel.is-speech .avg-nameplate{font-size:15px}.avg-choices button{font-size:16px}}
 /* Phones, including short landscape: icon-only squares so the controls stay one row.
    Icons stay hidden on the 16:9 stage, which keeps the text labels. */
 @media(max-width:620px),(orientation:landscape) and (max-height:560px) and (max-width:1000px){
@@ -595,6 +604,18 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .viewer img{max-width:calc(100cqw - 32px);max-height:calc(100cqh - 145px)}
  .avg-box{min-height:min(26vh,30cqh);max-height:min(42vh,42cqh)}
  .avg-log-card{max-height:min(72dvh,calc(100cqh - 48px),640px)}
+}
+/* Dialogue type steps up with the 16:9 stage. Phones stay on the fixed sizes above. */
+@container play (min-width:600px){
+ .avg-box{font-size:clamp(22px, 0.4rem + 1.35cqi, 40px)}
+ .avg-panel.is-speech .avg-nameplate{font-size:clamp(18px, 0.35rem + 0.95cqi, 28px);padding:10px 20px 9px}
+ .avg-choices button{font-size:clamp(18px, 0.4rem + 1.05cqi, 30px);padding:12px 18px}
+ .avg-panel.is-npc .avg-box{margin-right:clamp(24px, 5cqi, 84px)}
+ .avg-panel.is-player .avg-box{margin-left:clamp(24px, 5cqi, 84px)}
+ .avg-panel.is-npc #avg-text{padding:clamp(16px, 1.6cqi, 28px) clamp(18px, 2cqi, 36px) 0 clamp(22px, 2.4cqi, 40px)}
+ .avg-panel.is-player #avg-text{padding:clamp(16px, 1.6cqi, 28px) clamp(22px, 2.4cqi, 40px) 0 clamp(18px, 2cqi, 36px)}
+ .avg-panel.is-narration .avg-box{padding:clamp(18px, 2cqi, 32px) clamp(22px, 2.4cqi, 40px) clamp(20px, 2.2cqi, 36px)}
+ .avg-log-line{font-size:clamp(17px, 0.35rem + 0.8cqi, 24px)}
 }
 
 /* Pause and system settings share one card. Hidden menu rows must stay hidden:
