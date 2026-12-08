@@ -91,7 +91,7 @@ for (const [width, format] of [[1280, 'ogg'], [390, 'mp3']] as const) {
     await page.locator('#gallery-close').click();
     await page.locator('#menu-start').click();
     await dismissAvgIfOpen(page);
-    await expect(track).toHaveAttribute('src', new RegExp(`moonlit-grove\\.${format}$`));
+    await expect(page.locator('audio[data-active="true"]')).toHaveAttribute('src', new RegExp(`moonlit-grove\\.${format}$`));
     await page.locator('#home').click();
     await expect(page.locator('#title-screen')).toBeVisible();
     await expect(track).toHaveAttribute('src', /curious-pages-suno-v1/);

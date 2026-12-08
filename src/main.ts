@@ -54,11 +54,14 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </div>
     <div class="menu-page" aria-label="主菜单">
       <p class="menu-invitation">翻开新的一页</p>
-      <button id="menu-start" class="menu-btn menu-primary is-selected" type="button" aria-current="true"><img src="${ui('wax_seal_red.png')}" alt="" /><span>开始游戏</span>${icon('arrow')}</button>
+      <div class="menu-start-row">
+        <button id="menu-start" class="menu-btn menu-primary is-selected" type="button" aria-current="true"><img src="${ui('wax_seal_red.png')}" alt="" /><span>开始游戏</span>${icon('arrow')}</button>
+        <button id="cover-stats" class="menu-btn cover-stats" type="button" hidden>${icon('stats')}<span>属性分配<small id="cover-stats-note">暂无点数</small></span></button>
+      </div>
       <nav class="menu-links" aria-label="探索选项">
         <button id="menu-levels" class="menu-btn" type="button">${icon('levels')}<span>选择关卡<small aria-hidden="true">${CAMPAIGN_MENU_NOTE}</small></span></button>
         <button id="menu-gallery" class="menu-btn" type="button">${icon('gallery')}<span>图鉴<small aria-hidden="true">珍藏画像</small></span></button>
-        <button id="menu-guide" class="menu-btn" type="button">${icon('guide')}<span>关卡攻略<small aria-hidden="true">探索指引</small></span></button>
+        <button id="menu-story" class="menu-btn" type="button">${icon('guide')}<span>剧情<small aria-hidden="true">重看已读的章</small></span></button>
         <button id="menu-settings" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-settings-panel">${icon('settings')}<span>设置<small aria-hidden="true">音乐、音效、名字与形态</small></span></button>
       </nav>
       <div id="menu-settings-panel" class="menu-settings" hidden>
@@ -68,18 +71,16 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <label class="audio-slider">音效音量 <input id="menu-sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label>
         <label class="name-setting">主角名字 <span class="name-field"><input id="menu-name" type="text" maxlength="12" placeholder="沈照微" aria-label="主角名字" autocomplete="nickname" enterkeyhint="done"><button id="menu-name-roll" class="name-roll" type="button" aria-label="随机名字" title="随机名字">${dieIcon}</button></span></label>
         <button id="menu-form" class="ink-tab form-setting" type="button" aria-pressed="false">角色形态：人形</button>
-        <button id="menu-stats" class="ink-tab" type="button">属性分配</button>
+        <button id="menu-stats" class="ink-tab" type="button" hidden>属性分配</button>
         <button id="clear-progress" class="ink-tab clear-progress-button" type="button">清空进度</button>
       </div>
-      <button id="menu-story" class="menu-btn menu-story" type="button">${icon('guide')}<span>剧情<small aria-hidden="true">重看已读的章</small></span></button>
-      <button id="cover-stats" class="menu-btn cover-stats" type="button">${icon('stats')}<span>属性分配<small id="cover-stats-note">暂无点数</small></span></button>
       <div class="menu-progress"><div class="menu-progress-heading"><span>封印进度</span><p id="seal-count" class="seal-count"></p></div><div id="seal-row" class="seal-row"></div></div>
     </div>
     </div>
   </div>
   <header class="site-header">
     <button id="home" class="brand" type="button" aria-label="返回主界面"><img class="brand-logo" src="${ui('logo.png')}" alt="LinkBlock 解封" /></button>
-    <div class="top-controls" role="toolbar" aria-label="游戏控制"><button id="open-stats" class="ink-tab" type="button">属性</button><button id="combat-help" class="ink-tab" type="button">攻略</button><button id="pause" class="ink-tab" type="button" disabled>${icon('pause')}<span>暂停</span><kbd>P</kbd></button><button id="restart" class="ink-tab" type="button">${icon('reset')}<span>重新开始</span><kbd>R</kbd></button><button id="music" class="ink-tab audio-toggle" type="button" aria-pressed="true" aria-label="音乐"><span>音乐</span><span class="toggle" aria-hidden="true"></span></button><button id="sound" class="ink-tab audio-toggle" type="button" aria-pressed="true" aria-label="音效">${icon('sound')}<span>音效</span><span class="toggle" aria-hidden="true"></span></button><label class="audio-slider"><span>音乐音量</span><input id="music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label><label class="audio-slider"><span>音效音量</span><input id="sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label></div>
+    <div class="top-controls" role="toolbar" aria-label="游戏控制"><button id="open-stats" class="ink-tab" type="button" hidden>属性</button><button id="combat-help" class="ink-tab" type="button">攻略</button><button id="pause" class="ink-tab" type="button" disabled>${icon('pause')}<span>暂停</span><kbd>P</kbd></button><button id="restart" class="ink-tab" type="button">${icon('reset')}<span>重新开始</span><kbd>R</kbd></button><button id="music" class="ink-tab audio-toggle" type="button" aria-pressed="true" aria-label="音乐"><span>音乐</span><span class="toggle" aria-hidden="true"></span></button><button id="sound" class="ink-tab audio-toggle" type="button" aria-pressed="true" aria-label="音效">${icon('sound')}<span>音效</span><span class="toggle" aria-hidden="true"></span></button><label class="audio-slider"><span>音乐音量</span><input id="music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label><label class="audio-slider"><span>音效音量</span><input id="sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label></div>
   </header>
   <main>
     <section class="intro"><div><p class="eyebrow">解封</p><h1>连接，划出你的领地<span>。</span></h1><p class="intro-copy">画线净化被封住的区域，揭开这一关的封印。</p></div><div class="chapter"><span></span><p>解封</p></div></section>
@@ -442,7 +443,39 @@ function paintAudio() {
   ($('#menu-music-volume') as HTMLInputElement).value = String(Math.round(musicVolume * 100));
   ($('#menu-sfx-volume') as HTMLInputElement).value = String(Math.round(sfxVolume * 100));
 }
-const menuItems = () => [...document.querySelectorAll<HTMLButtonElement>('.menu-page .menu-btn')];
+const menuItems = () => [...document.querySelectorAll<HTMLButtonElement>('.menu-page .menu-btn')].filter(button => !button.hidden);
+function menuMoves(buttons: HTMLButtonElement[]): Record<string, number[]> {
+  const at = (name: string) => buttons.findIndex(button => button.id === name);
+  const start = at('menu-start');
+  const stats = at('cover-stats');
+  const levels = at('menu-levels');
+  const gallery = at('menu-gallery');
+  const story = at('menu-story');
+  const settings = at('menu-settings');
+  const up = buttons.map((_, i) => i);
+  const down = buttons.map((_, i) => i);
+  const side = buttons.map((_, i) => i);
+  const link = (table: number[], from: number, to: number) => { if (from >= 0 && to >= 0) table[from] = to; };
+  link(up, start, story);
+  link(up, stats, settings);
+  link(up, levels, start);
+  link(up, gallery, stats >= 0 ? stats : start);
+  link(up, story, levels);
+  link(up, settings, gallery);
+  link(down, start, levels);
+  link(down, stats, gallery);
+  link(down, levels, story);
+  link(down, gallery, settings);
+  link(down, story, start);
+  link(down, settings, stats >= 0 ? stats : start);
+  link(side, start, stats >= 0 ? stats : start);
+  link(side, stats, start);
+  link(side, levels, gallery);
+  link(side, gallery, levels);
+  link(side, story, settings);
+  link(side, settings, story);
+  return { ArrowUp: up, ArrowDown: down, ArrowLeft: side, ArrowRight: side };
+}
 const menuConsumed = new Set<string>();
 function paintMenu(index?: number) {
   const buttons = menuItems();
@@ -545,7 +578,13 @@ function loadLevelMask(level: LevelDef) {
 function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
   if (how !== 'story') story.closeAll();
   current = levelById(id);
-  hideMenu(); $('#combat-guide').hidden = true;
+  const cleared = progress.cleared.includes(id);
+  const resume = how === 'retry' || how === 'story';
+  const showOpening = !resume && !cleared && !story.seen({ levelId: id, kind: 'opening' });
+  // The opening picks its own stem. Switching to combat here would blip the fight loop first.
+  if (showOpening) $('#title-screen').hidden = true;
+  else hideMenu();
+  $('#combat-guide').hidden = true;
   closeGallery(); closeLevels(); clearInput(); freshNote = '';
   applyAccent(current);
   $('#stats-dialog').hidden = true;
@@ -558,9 +597,6 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
   heardRetract = false; lineMark = 0; hadBoss = false; hadJump = false; audioPercent = 0;
   $('#toast').classList.remove('visible');
   openingFrameAt = performance.now();
-  const cleared = progress.cleared.includes(id);
-  const resume = how === 'retry' || how === 'story';
-  const showOpening = !resume && !cleared && !story.seen({ levelId: id, kind: 'opening' });
   loadLevelArt(current, !showOpening);
   if (showOpening) {
     maskToken++;
@@ -924,6 +960,7 @@ function handleEvent(event: GameEvent) {
     if (result.fresh.length) freshNote += ' 剧情已写入记录。';
     story.noteVictory(current.id, result.fresh);
     progress = noteClear(progress, current.id); writeLevelProgress(progress);
+    paintStatEntries();
     effects.push(sealBreak(reducedMotion.matches));
     lakeAudio.play('seal');
     let fanfare = 1.15;
@@ -1259,7 +1296,22 @@ function frame(now: number) {
   render();
   requestAnimationFrame(frame);
 }
+function paintStatEntries() {
+  const open = allowedStats().length > 0;
+  const cover = $<HTMLButtonElement>('#cover-stats');
+  const selected = cover.classList.contains('is-selected');
+  cover.hidden = !open;
+  $<HTMLButtonElement>('#menu-stats').hidden = !open;
+  $<HTMLButtonElement>('#open-stats').hidden = !open;
+  $('.menu-start-row').classList.toggle('is-stats', open);
+  if (open) return;
+  cover.classList.remove('is-selected');
+  cover.removeAttribute('aria-current');
+  if (!$('#stats-dialog').hidden) { $('#stats-dialog').hidden = true; placeShade(); }
+  if (selected) paintMenu(0);
+}
 function paintCoverStats() {
+  paintStatEntries();
   const points = badgePoints(codex);
   const allowed = allowedStats();
   const left = points - spent(visibleAllocation(allocation, points, allowed));
@@ -1344,6 +1396,7 @@ function followCoach(origin?: { x: number; y: number }) {
   paintLesson();
 }
 function openStats(event?: Event) {
+  if (!allowedStats().length) return;
   if (event?.currentTarget instanceof HTMLElement) statsOpener = event.currentTarget;
   if (game.phase === 'playing' || game.phase === 'opening') togglePause();
   clearInput(); paintStats(); $('#stats-dialog').hidden = false; placeShade();
@@ -1353,8 +1406,10 @@ function closeStats() {
   $('#stats-dialog').hidden = true; placeShade();
   const onCover = !$('#title-screen').hidden;
   const opener = statsOpener;
-  const openerVisible = Boolean(opener?.isConnected && opener.getClientRects().length);
-  const target = openerVisible && opener ? opener : (onCover ? $('#cover-stats') : $('#open-stats'));
+  const openerVisible = Boolean(opener && !opener.hidden && opener.isConnected && opener.getClientRects().length);
+  const preferred = onCover ? $('#cover-stats') : $('#open-stats');
+  const fallback = onCover ? $('#menu-start') : $('#combat-help');
+  const target = openerVisible && opener ? opener : (preferred.hidden ? fallback : preferred);
   if (onCover) {
     const index = menuItems().indexOf(target as HTMLButtonElement);
     if (index >= 0) paintMenu(index);
@@ -1366,7 +1421,6 @@ function openCombatGuide() {
   clearInput(); $('#combat-guide').hidden = false; placeShade();
   $('#combat-guide-close').focus();
 }
-$('#menu-guide').addEventListener('click', openCombatGuide);
 $('#combat-help').addEventListener('click', openCombatGuide);
 $('#open-stats').addEventListener('click', openStats);
 $('#menu-stats').addEventListener('click', openStats);
@@ -1401,7 +1455,7 @@ window.addEventListener('keydown', event => {
 });
 function closeCombatGuide() {
   $('#combat-guide').hidden = true; placeShade();
-  ($('#title-screen').hidden ? $('#primary') : $('#menu-guide')).focus();
+  ($('#title-screen').hidden ? $('#primary') : $('#menu-start')).focus();
 }
 $('#combat-guide-close').addEventListener('click', closeCombatGuide);
 window.addEventListener('keydown', event => {
@@ -1521,8 +1575,8 @@ window.addEventListener('keydown', event => {
   const buttons = menuItems();
   const focused = buttons.indexOf(event.target as HTMLButtonElement);
   const index = focused >= 0 ? focused : Math.max(0, buttons.findIndex(button => button.classList.contains('is-selected')));
-  // 0 start; 1 levels, 2 gallery; 3 guide, 4 settings; 5 story; 6 full-width stat entry.
-  const moves: Record<string, number[]> = { ArrowUp: [6, 0, 0, 1, 2, 4, 5], ArrowDown: [1, 3, 4, 5, 5, 6, 0], ArrowLeft: [0, 2, 1, 4, 3, 5, 6], ArrowRight: [0, 2, 1, 4, 3, 5, 6] };
+  // start | stats (once level 8 unlocks attribute points); levels | gallery; story | settings.
+  const moves = menuMoves(buttons);
   const key = ({ KeyW: 'ArrowUp', KeyS: 'ArrowDown', KeyA: 'ArrowLeft', KeyD: 'ArrowRight' } as Record<string, string>)[event.code] ?? event.code;
   if (moves[key]) {
     event.preventDefault();

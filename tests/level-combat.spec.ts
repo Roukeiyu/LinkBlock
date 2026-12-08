@@ -19,7 +19,9 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
     await page.setViewportSize({ width, height });
     const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
     await page.goto('/'); await page.clock.install();
-    await page.locator('#menu-guide').click();
+    await page.locator('#menu-start').click();
+    await dismissAvgIfOpen(page);
+    await page.locator('#combat-help').click();
     await expect(page.locator('#combat-guide section')).toHaveCount(20);
     await expect(page.locator('#combat-guide section').first()).toContainText('场上最多 6 只小怪');
     await expect(page.locator('#combat-guide section').nth(4)).toContainText('每 4 秒最多补 1 只');
@@ -27,6 +29,8 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
     expect(guide!.y).toBeGreaterThanOrEqual(0);
     expect(guide!.y + guide!.height).toBeLessThanOrEqual(height + 1);
     await page.keyboard.press('Escape'); await expect(page.locator('#combat-guide')).toBeHidden();
+    await page.locator('#back-menu').click();
+    await expect(page.locator('#title-screen')).toBeVisible();
     const names = ['十字 / X 交替', '流沙扇射', '旋转电弧', '血翼夹击', '缺口围猎', '快慢双潮', '三方狐火', '冰晶排射', '四翼石羽', '熔冠轮舞'];
     for (let id = 1; id <= 10; id++) {
       if (id > 1) await page.locator('#home').click();

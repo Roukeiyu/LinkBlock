@@ -58,7 +58,7 @@ test('menu grid navigation and native audio controls work with the keyboard', as
 test('small portrait menu keeps every entry reachable when settings expand', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/');
-  for (const button of await page.locator('.menu-btn').all()) {
+  for (const button of await page.locator('.menu-btn:visible').all()) {
     const box = await button.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(320);
@@ -75,4 +75,92 @@ test('small portrait menu keeps every entry reachable when settings expand', asy
   await page.locator('#menu-start').click();
   await dismissAvgIfOpen(page);
   await expect(page.locator('#state-label')).toHaveText('选择起点');
+});
+
+test('story takes the guide slot, and attribute points sit beside start only after level 8', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await expect(page.locator('#title-screen')).not.toContainText('关卡攻略');
+  await expect(page.getByRole('button', { name: '关卡攻略' })).toHaveCount(0);
+  const levels = await page.locator('#menu-levels').boundingBox();
+  const story = await page.locator('#menu-story').boundingBox();
+  const settings = await page.locator('#menu-settings').boundingBox();
+  expect(story!.y).toBeGreaterThan(levels!.y + 8);
+  expect(Math.abs(story!.x - levels!.x)).toBeLessThan(4);
+  expect(settings!.x).toBeGreaterThan(story!.x + 8);
+  expect(Math.abs(settings!.y - story!.y)).toBeLessThan(4);
+  await page.locator('#menu-levels').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#menu-story')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#menu-settings')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#menu-story')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#story')).toBeVisible();
+  await page.locator('#story-close').click();
+
+  await page.evaluate(() => localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({
+    version: 3, unlocked: 7, cleared: [1, 2, 3, 4, 5, 6],
+  })));
+  await page.reload();
+  await expect(page.locator('#cover-stats')).toBeHidden();
+  await expect(page.locator('#open-stats')).toBeHidden();
+  await page.locator('#menu-settings').click();
+  await expect(page.locator('#menu-stats')).toBeHidden();
+  await page.locator('#menu-settings').click();
+
+  await page.evaluate(() => localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({
+    version: 3, unlocked: 8, cleared: [1, 2, 3, 4, 5, 6, 7],
+  })));
+  await page.reload();
+  await expect(page.locator('#cover-stats')).toBeVisible();
+  await expect(page.locator('#cover-stats')).toContainText('属性分配');
+  await expect(page.locator('#open-stats')).toBeVisible();
+  const start = await page.locator('#menu-start').boundingBox();
+  const stats = await page.locator('#cover-stats').boundingBox();
+  expect(stats!.x).toBeGreaterThanOrEqual(start!.x + start!.width - 1);
+  expect(stats!.width).toBeLessThan(start!.width);
+  expect(Math.abs(stats!.y - start!.y)).toBeLessThan(8);
+  expect(stats!.height).toBeGreaterThanOrEqual(44);
+  await page.locator('#menu-start').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#cover-stats')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#stats-list .stat-row span')).toHaveText(['移速', '拾取范围']);
+  await page.locator('#stats-close').click();
+  await page.locator('#menu-settings').click();
+  await expect(page.locator('#menu-stats')).toBeVisible();
+  const statsWidth = (await page.locator('#menu-stats').boundingBox())!.width;
+  const clearWidth = (await page.locator('#clear-progress').boundingBox())!.width;
+  expect(Math.abs(statsWidth - clearWidth)).toBeLessThan(2);
+  await page.locator('#menu-settings').click();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const startPhone = await page.locator('#menu-start').boundingBox();
+  const statsPhone = await page.locator('#cover-stats').boundingBox();
+  expect(statsPhone!.x).toBeGreaterThanOrEqual(startPhone!.x + startPhone!.width - 1);
+  expect(statsPhone!.x + statsPhone!.width).toBeLessThanOrEqual(390);
+  expect(statsPhone!.width).toBeLessThan(startPhone!.width);
+  expect(statsPhone!.height).toBeGreaterThanOrEqual(44);
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  const statsNarrow = await page.locator('#cover-stats').boundingBox();
+  expect(statsNarrow!.x).toBeGreaterThanOrEqual(0);
+  expect(statsNarrow!.x + statsNarrow!.width).toBeLessThanOrEqual(320);
+  expect(statsNarrow!.height).toBeGreaterThanOrEqual(44);
+
+  await page.locator('#menu-start').click();
+  await dismissAvgIfOpen(page);
+  await expect(page.locator('#title-screen')).toBeHidden();
+  await expect(page.locator('#level-title')).toContainText('第八关');
+  await expect(page.locator('#open-stats')).toBeVisible();
+  await page.locator('#home').click();
+  await page.locator('#menu-settings').click();
+  await page.locator('#clear-progress').click();
+  await page.locator('#confirm-clear-progress').click();
+  await expect(page.locator('#cover-stats')).toBeHidden();
+  await expect(page.locator('#menu-stats')).toBeHidden();
+  await expect(page.locator('#open-stats')).toBeHidden();
+  await expect(page.locator('.menu-start-row')).not.toHaveClass(/is-stats/);
 });
