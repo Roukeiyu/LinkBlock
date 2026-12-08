@@ -27,6 +27,104 @@ export const NPC_NAMES = [
   '丝络', '奥辛', '阿斯特里翁', '紫绎', '贺拉斯', '皮拉利斯', '塞莱斯特', '卡穆伊', '凯尔', '科斯莫斯',
 ] as const;
 
+/**
+ * Foreign and invented-fantasy names rendered as Chinese 音译, the same
+ * construction as NPC speaker labels. `name` is what the dice shows.
+ * `source` is the Latin-script original, tracked the same way NPC sources
+ * are tracked: it is blocked, and it is never shown as a generated name.
+ * Display forms stay out of the reserved set so they can be rolled.
+ *
+ * Two preferred entries were replaced. Soren would have displayed as 索伦,
+ * the usual Chinese name of Sauron. Kyrion / 基里翁 is a neighbor of 涅里翁.
+ * Signy and Philemon keep the same 音译 construction.
+ */
+export const TRANSLITERATED_NAMES = [
+  { name: '奥尔登', source: 'Alden' },
+  { name: '布赖尔', source: 'Briar' },
+  { name: '卡西安', source: 'Cassian' },
+  { name: '德尔菲娜', source: 'Delphine' },
+  { name: '伊万德', source: 'Evander' },
+  { name: '芬里克', source: 'Fenric' },
+  { name: '伊索尔德', source: 'Isolde' },
+  { name: '约伦', source: 'Jorun' },
+  { name: '利奥拉', source: 'Liora' },
+  { name: '梅利斯', source: 'Maelis' },
+  { name: '昆兰', source: 'Quinlan' },
+  { name: '拉维娜', source: 'Ravena' },
+  { name: '西格妮', source: 'Signy' },
+  { name: '塔姆辛', source: 'Tamsin' },
+  { name: '乌尔里希', source: 'Ulrich' },
+  { name: '瓦伦', source: 'Valen' },
+  { name: '泽菲尔', source: 'Zephyr' },
+  { name: '安雯', source: 'Anwen' },
+  { name: '埃洛温', source: 'Elowen' },
+  { name: '伊德里斯', source: 'Idris' },
+  { name: '基兰', source: 'Kieran' },
+  { name: '利安德', source: 'Leander' },
+  { name: '奥迪尔', source: 'Odile' },
+  { name: '鲁纳尔', source: 'Runar' },
+  { name: '塞隆', source: 'Theron' },
+  { name: '瑞恩', source: 'Wren' },
+  { name: '埃尔里克', source: 'Aelric' },
+  { name: '布琳雅', source: 'Brynja' },
+  { name: '赛伦', source: 'Cyren' },
+  { name: '艾尔丽丝', source: 'Eirlys' },
+  { name: '菲利蒙', source: 'Philemon' },
+  { name: '米蕾尔', source: 'Mirelle' },
+  { name: '妮萨', source: 'Nyssa' },
+  { name: '奎隆', source: 'Quillon' },
+  { name: '维雷尔', source: 'Virel' },
+  { name: '威斯坦', source: 'Wystan' },
+  { name: '赞瑟', source: 'Xanthe' },
+  { name: '奈法里', source: 'Nefari' },
+  { name: '哈尔西恩', source: 'Halcyon' },
+  { name: '伊斯坎德', source: 'Iskander' },
+  { name: '西德拉', source: 'Sidra' },
+  { name: '埃蒙', source: 'Eamon' },
+  { name: '索莱娜', source: 'Solene' },
+  { name: '卡斯皮安', source: 'Caspian' },
+  { name: '淮德拉', source: 'Phaedra' },
+  { name: '伽勒涅', source: 'Galene' },
+  { name: '尤娜', source: 'Una' },
+  { name: '帕洛玛', source: 'Paloma' },
+  { name: '达玛丽斯', source: 'Damaris' },
+  { name: '阿玛拉', source: 'Amara' },
+  { name: '罗南', source: 'Ronan' },
+  { name: '塔利亚', source: 'Thalia' },
+  { name: '玛伦', source: 'Maren' },
+  { name: '卡莉斯塔', source: 'Calista' },
+  { name: '埃斯梅', source: 'Esme' },
+  { name: '加雷斯', source: 'Gareth' },
+  { name: '诺埃米', source: 'Noemi' },
+  { name: '阿拉里克', source: 'Alaric' },
+  { name: '塞林', source: 'Serin' },
+  { name: '莱桑德', source: 'Lysander' },
+  { name: '基亚兰', source: 'Ciaran' },
+  { name: '艾兰', source: 'Eiran' },
+  { name: '伊斯墨涅', source: 'Ismene' },
+  { name: '留里克', source: 'Rurik' },
+  { name: '埃拉拉', source: 'Elara' },
+  { name: '沃斯', source: 'Voss' },
+  { name: '雅拉', source: 'Yara' },
+  { name: '泽农', source: 'Zenon' },
+  { name: '温恩', source: 'Wynn' },
+  { name: '塞布尔', source: 'Sable' },
+] as const;
+
+const TRANSLITERATED_DISPLAYS = TRANSLITERATED_NAMES.map(entry => entry.name);
+
+/**
+ * About one roll in three. The pools are not unioned: a uniform draw would
+ * bury these among thousands of surname + given combinations.
+ */
+const TRANSLITERATED_ROLL_RATE = 1 / 3;
+
+/** Close Latin-script variants of reserved NPC sources. Never shown. */
+const CLOSE_LATIN_VARIANTS = [
+  'Lucas', 'Lucian', 'Lucius', 'Conrad', 'Kyle', 'Cale', 'Kael', 'Vespera',
+  'Orin', 'Astra', 'Pyrrha', 'Selene', 'Horatio', 'Azrael', 'Cosmos', 'Aeon',
+];
+
 /** English sources and the previous Chinese names. Never rolled, never shown as a generated name. */
 const BLOCKED_ALIASES = [
   'Lucan', 'Menkhet', 'Konrad', 'Lucien', 'Harlan', 'Nerion', 'Shiranui', 'Fjorn', 'Vesper', 'Azar',
@@ -34,6 +132,9 @@ const BLOCKED_ALIASES = [
   '阿澈', '临沙', '柯霁', '柯雊', '柯隰', '柯隘', '洛白', '赫秋', '潮生', '白绛', '霜峤', '暮衡', '烬川',
   '青角', '金砺', '枢', '珀炎', '夜歌', '霆川', '陨衡', '归衡',
   '吕西安', '希拉努伊', '奥里希梅', '薇奥莱特', '艾翁', '雅努斯', '阿南刻',
+  '紫藤画舫',
+  ...TRANSLITERATED_NAMES.map(entry => entry.source),
+  ...CLOSE_LATIN_VARIANTS,
 ];
 
 export const RESERVED_NAMES = new Set<string>([PROTAGONIST, ...NPC_NAMES, ...BLOCKED_ALIASES]);
@@ -42,12 +143,16 @@ function pick<T>(list: readonly T[], random: () => number): T {
   return list[Math.min(list.length - 1, Math.floor(random() * list.length))]!;
 }
 
-/** Surname plus a given name. Never the default, an NPC, or `avoid`. */
+function rollChineseName(random: () => number): string {
+  return `${pick(SURNAMES, random)}${pick(GIVEN_NAMES, random)}`;
+}
+
+/** Surname plus a given name, or an 音译 name. Never the default, an NPC, a blocked alias, or `avoid`. */
 export function rollPlayerName(random: () => number = Math.random, avoid = ''): string {
   const blocked = new Set(RESERVED_NAMES);
   if (avoid) blocked.add(avoid);
   for (let attempt = 0; attempt < 48; attempt += 1) {
-    const name = `${pick(SURNAMES, random)}${pick(GIVEN_NAMES, random)}`;
+    const name = random() < TRANSLITERATED_ROLL_RATE ? pick(TRANSLITERATED_DISPLAYS, random) : rollChineseName(random);
     if (!blocked.has(name)) return name;
   }
   for (const surname of SURNAMES) {
@@ -55,6 +160,9 @@ export function rollPlayerName(random: () => number = Math.random, avoid = ''): 
       const name = `${surname}${given}`;
       if (!blocked.has(name)) return name;
     }
+  }
+  for (const name of TRANSLITERATED_DISPLAYS) {
+    if (!blocked.has(name)) return name;
   }
   return '顾晚宁';
 }
