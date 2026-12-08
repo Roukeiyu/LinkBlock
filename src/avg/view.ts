@@ -154,6 +154,17 @@ export function mountStory(hooks: StoryHooks) {
     return presentLine(formed(line, ref), name);
   }
 
+  function paintAuto(on: boolean) {
+    const label = on ? '自动中' : '自动';
+    autoButton.setAttribute('aria-pressed', String(on));
+    autoButton.setAttribute('aria-label', label);
+    autoButton.title = label;
+    const text = autoButton.querySelector('.avg-label');
+    if (text) text.textContent = label;
+    autoButton.querySelector('.avg-ico-play')?.toggleAttribute('hidden', on);
+    autoButton.querySelector('.avg-ico-pause')?.toggleAttribute('hidden', !on);
+  }
+
   function paint() {
     if (!state) return;
     const view = viewOf(state, book);
@@ -184,8 +195,7 @@ export function mountStory(hooks: StoryHooks) {
     const count = view.sceneCount > 1 ? ` · ${view.sceneIndex + 1}/${view.sceneCount}` : '';
     meta.textContent = `${level.title} · ${KIND_LABEL[view.ref.kind]}${count}`;
     backButton.disabled = !view.canBack;
-    autoButton.setAttribute('aria-pressed', String(state.auto));
-    autoButton.textContent = state.auto ? '自动中' : '自动';
+    paintAuto(state.auto);
     skipAllButton.hidden = view.sceneCount < 2;
     advanceButton.disabled = view.waitingChoice;
     advanceButton.setAttribute('aria-disabled', String(view.waitingChoice));

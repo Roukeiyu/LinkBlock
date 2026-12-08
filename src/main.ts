@@ -29,6 +29,14 @@ const icon = (name: string) => {
     guide: '<path d="M12 5v16M3 3c4-1 6 0 9 2 3-2 5-3 9-2v16c-4-1-6 0-9 2-3-2-5-3-9-2V3Z"/>',
     settings: '<path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
     stats: '<path d="m12 3 7 4v6c0 4.5-3 7.5-7 8.5-4-1-7-4-7-8.5V7l7-4Z"/><path d="M9.5 12h5M12 9.5v5"/>',
+    back: '<path d="M15 6 9 12l6 6"/>',
+    log: '<path d="M12 5v16M3 3c4-1 6 0 9 2 3-2 5-3 9-2v16c-4-1-6 0-9 2-3-2-5-3-9-2V3Z"/>',
+    play: '<path d="M8 5.5v13l11-6.5-11-6.5Z"/>',
+    eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2 22 22"/>',
+    skip: '<path d="M5 5v14l9-7-9-7Z"/><path d="M17 5v14"/>',
+    skipAll: '<path d="M2 6v12l6-6-6-6Z"/><path d="M10 6v12l6-6-6-6Z"/><path d="M20 6v12"/>',
+    leave: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
   };
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
 };
@@ -181,7 +189,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div class="avg-plate"><img id="avg-bg" alt="" /><img id="avg-figure" alt="" /></div>
     </div>
     <div class="avg-dock">
-      <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button">上一句</button><button id="avg-log" type="button" aria-pressed="false">记录</button><button id="avg-auto" type="button" aria-pressed="false">自动</button><button id="avg-hide" type="button" aria-pressed="false">隐藏</button><button id="avg-skip" type="button">跳过本段</button><button id="avg-skip-all" type="button">全部跳过</button><button id="avg-leave" type="button">返回</button></div></div>
+      <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button" aria-label="上一句" title="上一句">${icon('back')}<span class="avg-label">上一句</span></button><button id="avg-log" type="button" aria-pressed="false" aria-label="记录" title="记录">${icon('log')}<span class="avg-label">记录</span></button><button id="avg-auto" type="button" aria-pressed="false" aria-label="自动" title="自动"><span class="avg-ico avg-ico-play">${icon('play')}</span><span class="avg-ico avg-ico-pause" hidden>${icon('pause')}</span><span class="avg-label">自动</span></button><button id="avg-hide" type="button" aria-pressed="false" aria-label="隐藏" title="隐藏">${icon('eyeOff')}<span class="avg-label">隐藏</span></button><button id="avg-skip" type="button" aria-label="跳过本段" title="跳过本段">${icon('skip')}<span class="avg-label">跳过本段</span></button><button id="avg-skip-all" type="button" aria-label="全部跳过" title="全部跳过">${icon('skipAll')}<span class="avg-label">全部跳过</span></button><button id="avg-leave" type="button" aria-label="返回" title="返回">${icon('leave')}<span class="avg-label">返回</span></button></div></div>
       <div class="avg-panel">
         <p id="avg-speaker" class="avg-nameplate" hidden></p>
         <label id="avg-name" class="avg-name" hidden>你的名字<input id="avg-name-input" type="text" maxlength="12" placeholder="沈照微" aria-label="你的名字" autocomplete="nickname" enterkeyhint="done" /><button id="avg-name-roll" class="name-roll" type="button" aria-label="随机名字" title="随机名字">${dieIcon}</button></label>
@@ -189,7 +197,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       </div>
       <div id="avg-choices" class="avg-choices" role="group" aria-label="选择" hidden></div>
     </div>
-    <button id="avg-reveal" class="avg-reveal" type="button" hidden>显示</button>
+    <button id="avg-reveal" class="avg-reveal" type="button" hidden aria-label="显示" title="显示">${icon('eye')}<span class="avg-label">显示</span></button>
     <div id="avg-log-panel" class="avg-log" hidden><div class="avg-log-card" role="dialog" aria-label="剧情记录"><div class="avg-log-head"><h2>回溯</h2><button id="avg-log-close" type="button">关闭</button></div><div id="avg-log-list"></div></div></div>
   </div>
   <div id="story" class="gallery" hidden>
