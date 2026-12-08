@@ -1,6 +1,7 @@
 [
   {
     "stem": "night-water",
+    "title": "月下水岸",
     "chosen_take": "a",
     "chosen_reason": "default take A passed hard quality checks",
     "source_url": "https://suno.com/song/1114b6e0-d520-4c3d-9e08-d4e11aaf2069",
@@ -88,6 +89,7 @@
   },
   {
     "stem": "unseal-soft",
+    "title": "解封软光",
     "chosen_take": "a",
     "chosen_reason": "default take A passed hard quality checks",
     "source_url": "https://suno.com/song/80a69529-0cf6-48be-a138-a200952793a4",
@@ -175,6 +177,7 @@
   },
   {
     "stem": "afterglow-near",
+    "title": "近而不住",
     "chosen_take": "a",
     "chosen_reason": "default take A passed hard quality checks",
     "source_url": "https://suno.com/song/a3315daa-fa50-4090-adb8-0f549a1abdcf",
@@ -262,6 +265,7 @@
   },
   {
     "stem": "trueform-gaze",
+    "title": "真身相视",
     "chosen_take": "a",
     "chosen_reason": "default take A passed hard quality checks",
     "source_url": "https://suno.com/song/8b00a180-c8bf-4ee3-a037-f92d7180b59f",
