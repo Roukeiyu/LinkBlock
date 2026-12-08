@@ -118,6 +118,108 @@ test('portrait phones cover-crop the AVG and still show the background when dial
   near(hiddenBg.height, 844);
 });
 
+async function plate(page: Page, selector: string) {
+  return page.locator(selector).evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+      fit: style.objectFit, position: style.objectPosition,
+    };
+  });
+}
+
+test('spoken lines use a wood plaque and narration keeps the torn parchment', async ({ page }) => {
+  async function voiceStyle() {
+    return page.locator('#avg-advance').evaluate(element => {
+      const style = getComputedStyle(element);
+      const box = element.getBoundingClientRect();
+      const stage = document.querySelector('#avg-stage')!.getBoundingClientRect();
+      const speaker = document.querySelector('#avg-speaker')!.getBoundingClientRect();
+      return {
+        borderImage: style.borderImageSource,
+        background: style.backgroundColor,
+        color: style.color,
+        boxInside: box.left >= stage.left - 1 && box.right <= stage.right + 1 && box.top >= stage.top - 1 && box.bottom <= stage.bottom + 1,
+        speakerInside: speaker.width === 0 || (speaker.top >= box.top - 1 && speaker.bottom <= box.bottom + 1 && speaker.left >= box.left - 1 && speaker.right <= box.right + 1),
+        speakerSpansBox: speaker.width === 0 || speaker.width > box.width * 0.8,
+      };
+    });
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openAvg(page);
+  const advance = page.locator('#avg-advance');
+  const panel = page.locator('.avg-panel');
+  await expect(panel).toHaveClass(/is-narration/);
+  await expect(panel).not.toHaveClass(/is-speech/);
+  await expect(advance).toHaveAttribute('data-voice', 'narration');
+  await expect(advance).toHaveAttribute('aria-roledescription', '旁白');
+  await expect(page.locator('#avg-speaker')).toBeHidden();
+  const narration = await voiceStyle();
+  expect(narration.borderImage).toContain('torn-parchment.webp');
+  expect(narration.boxInside).toBe(true);
+
+  for (let i = 0; i < 6 && await page.locator('#avg-speaker').isHidden(); i++) await advance.click();
+  await expect(page.locator('#avg-speaker')).toHaveText('卢坎');
+  await expect(page.locator('#avg-text')).toContainText('谁在路上');
+  await expect(panel).toHaveClass(/is-speech/);
+  await expect(panel).not.toHaveClass(/is-narration/);
+  await expect(advance).toHaveAttribute('data-voice', 'speech');
+  await expect(advance).toHaveAttribute('aria-roledescription', '对白');
+  const speech = await voiceStyle();
+  expect(speech.borderImage).toBe('none');
+  expect(speech.background).toBe('rgb(58, 36, 20)');
+  expect(speech.color).toBe('rgb(244, 230, 204)');
+  expect(speech.boxInside).toBe(true);
+  expect(speech.speakerInside).toBe(true);
+  expect(speech.speakerSpansBox).toBe(true);
+  expect(speech.background).not.toBe(narration.background);
+
+  const before = await plate(page, '#avg-bg');
+  const figureBefore = await plate(page, '#avg-figure');
+  await page.locator('#avg-hide').click();
+  await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'hidden');
+  expect(await plate(page, '#avg-bg')).toEqual(before);
+  expect(await plate(page, '#avg-figure')).toEqual(figureBefore);
+  await page.locator('#avg-reveal').click();
+  await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'visible');
+  expect(await plate(page, '#avg-bg')).toEqual(before);
+
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 900, height: 1100 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport);
+    const fitted = await voiceStyle();
+    expect(fitted.borderImage, `${viewport.width}x${viewport.height}`).toBe('none');
+    expect(fitted.background, `${viewport.width}x${viewport.height}`).toBe('rgb(58, 36, 20)');
+    expect(fitted.boxInside, `${viewport.width}x${viewport.height}`).toBe(true);
+    expect(fitted.speakerInside, `${viewport.width}x${viewport.height}`).toBe(true);
+    expect(fitted.speakerSpansBox, `${viewport.width}x${viewport.height}`).toBe(true);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (let i = 0; i < 12 && await page.locator('#avg-name').isHidden(); i++) await advance.click();
+  await expect(page.locator('#avg-name-input')).toBeVisible();
+  await expect(panel).toHaveClass(/is-speech/);
+  const nameBox = await page.locator('#avg-name-input').boundingBox();
+  expect(nameBox!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.locator('#avg-name-input').evaluate(element => getComputedStyle(element).color)).toBe('rgb(36, 22, 12)');
+  expect(await page.locator('#avg-name-roll').evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44);
+
+  for (let i = 0; i < 24 && await page.locator('#avg-choices button').count() === 0; i++) await advance.click();
+  const choice = page.locator('#avg-choices button').first();
+  await expect(choice).toBeVisible();
+  await expect(panel).toHaveClass(/is-narration/);
+  expect((await voiceStyle()).borderImage).toContain('torn-parchment.webp');
+  const choiceBox = await choice.boundingBox();
+  expect(choiceBox!.height).toBeGreaterThanOrEqual(44);
+  const choiceInside = await choice.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    const stage = document.querySelector('#avg-stage')!.getBoundingClientRect();
+    return box.left >= stage.left - 1 && box.right <= stage.right + 1 && box.bottom <= stage.bottom + 1;
+  });
+  expect(choiceInside).toBe(true);
+});
+
 test('a landscape phone keeps the full-bleed stage instead of the desktop 16:9 bars', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await openAvg(page);
