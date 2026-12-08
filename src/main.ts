@@ -570,7 +570,13 @@ function loadLevelMask(level: LevelDef) {
 function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
   if (how !== 'story') story.closeAll();
   current = levelById(id);
-  hideMenu(); $('#combat-guide').hidden = true;
+  const cleared = progress.cleared.includes(id);
+  const resume = how === 'retry' || how === 'story';
+  const showOpening = !resume && !cleared && !story.seen({ levelId: id, kind: 'opening' });
+  // The opening picks its own stem. Switching to combat here would blip the fight loop first.
+  if (showOpening) $('#title-screen').hidden = true;
+  else hideMenu();
+  $('#combat-guide').hidden = true;
   closeGallery(); closeLevels(); clearInput(); freshNote = '';
   applyAccent(current);
   $('#stats-dialog').hidden = true;
@@ -583,9 +589,6 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
   heardRetract = false; lineMark = 0; hadBoss = false; hadJump = false; audioPercent = 0;
   $('#toast').classList.remove('visible');
   openingFrameAt = performance.now();
-  const cleared = progress.cleared.includes(id);
-  const resume = how === 'retry' || how === 'story';
-  const showOpening = !resume && !cleared && !story.seen({ levelId: id, kind: 'opening' });
   loadLevelArt(current, !showOpening);
   if (showOpening) {
     maskToken++;

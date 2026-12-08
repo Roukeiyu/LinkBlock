@@ -538,5 +538,30 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-log-head h2{margin:0;font-size:18px}
 .avg-log-line{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;font-size:16px;line-height:1.7}
 .avg-log-line.is-current{background:#f6e7c4}
-@media(orientation:portrait){#avg-figure{left:50%;height:96%}#avg-bg{object-position:center center}.avg-box{min-height:22vh;max-height:34vh}}
+/* Phone portrait keeps the agreed cover crop. A tall desktop window is a 16:9 stage, so it does not use this crop. */
+@media(max-width:620px) and (orientation:portrait){#avg-figure{left:50%;height:96%}#avg-bg{object-fit:cover;object-position:center center}.avg-box{min-height:22vh;max-height:34vh}}
 @media(max-width:620px){.avg-box{font-size:17px}.avg-controls button,.avg-reveal{font-size:14px;padding:0 10px}}
+/* Web client: the playable shell is the largest 16:9 frame that fits the window.
+   Wider windows pillarbox, taller windows letterbox. The picture is never stretched.
+   Short landscape phones stay full-bleed; portrait phones cover-crop above. */
+@media(min-width:621px) and (min-height:561px){
+ html,body{height:100%;overflow:hidden;background:#070503}
+ body{display:grid;place-items:center;min-width:0}
+ #app{width:min(100vw,calc(100dvh * 16 / 9));height:min(100dvh,calc(100vw * 9 / 16));aspect-ratio:16/9;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative;transform:translateZ(0);container:play / size}
+ .site-footer{display:none}
+ .intro{padding:0 0 2px;flex:none}
+ .intro .eyebrow,.intro-copy,.chapter{display:none}
+ .intro h1{font-size:16px;margin:0;line-height:1.2}
+ main{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:none;padding:0 16px 8px}
+ .game-layout{display:flex;flex:1;min-height:0;height:auto;align-items:stretch;gap:0}
+ .game-main{flex:1;min-height:0;height:auto;min-width:0}
+ .menu-page{max-height:calc(100cqh - 56px)}
+ .gallery-card{width:min(1120px,calc(100cqw - 48px));max-height:calc(100cqh - 36px)}
+ .level-select .gallery-card{width:min(300px,calc(100cqw - 24px));height:min(360px,calc(100cqh - 24px));max-height:calc(100cqh - 24px)}
+ .overlay-card{width:min(460px,calc(100cqw - 28px));max-height:calc(100cqh - 24px)}
+ .combat-guide-card,.stats-card{width:min(600px,calc(100cqw - 24px))}
+ .confirm-progress .gallery-card{width:min(410px,calc(100cqw - 24px))}
+ .viewer img{max-width:calc(100cqw - 32px);max-height:calc(100cqh - 145px)}
+ .avg-box{min-height:min(26vh,30cqh);max-height:min(42vh,42cqh)}
+ .avg-log-card{max-height:min(72dvh,calc(100cqh - 48px),640px)}
+}
