@@ -60,10 +60,15 @@ export interface PlayState {
   picks: number[];
   auto: boolean;
   logOpen: boolean;
+  /**
+   * Earliest scene 「上一句」 may return to. Raised to the new scene as soon as
+   * playback crosses into another level, including while the black card is up.
+   */
+  chapterFloor: number;
 }
 
 export function startPlayback(queue: readonly SceneRef[]): PlayState {
-  return { queue: queue.map(ref => ({ ...ref })), sceneIndex: 0, lineIndex: 0, reply: null, picks: [], auto: false, logOpen: false };
+  return { queue: queue.map(ref => ({ ...ref })), sceneIndex: 0, lineIndex: 0, reply: null, picks: [], auto: false, logOpen: false, chapterFloor: 0 };
 }
 
 export interface ChoiceDefault { levelId: number; kind: SceneKind; lineIndex: number; optionIndex: number }
@@ -77,6 +82,8 @@ export interface AdvanceResult {
   needsChoice: boolean;
   /** Choices a skip resolved with the neutral first option, or a pick already made. */
   defaults: ChoiceDefault[];
+  /** The action entered a scene whose level differs from the one just left. */
+  crossedChapter: boolean;
 }
 
 function clone(state: PlayState, patch: Partial<PlayState> = {}): PlayState {
@@ -111,27 +118,43 @@ function defaultsIn(ref: SceneRef, book: ScriptBook, picks: readonly number[]): 
   return found;
 }
 
-function finishScene(state: PlayState, book: ScriptBook): AdvanceResult {
+/** Move to another queued scene. A different level seals 「上一句」 at that scene. */
+function enterScene(state: PlayState, sceneIndex: number): { state: PlayState; crossedChapter: boolean } {
+  const previous = state.queue[state.sceneIndex];
+  const next = state.queue[sceneIndex];
+  const crossedChapter = previous.levelId !== next.levelId;
+  return {
+    crossedChapter,
+    state: clone(state, {
+      sceneIndex,
+      lineIndex: 0,
+      reply: null,
+      picks: [],
+      logOpen: false,
+      chapterFloor: crossedChapter ? sceneIndex : state.chapterFloor,
+    }),
+  };
+}
+
+function finishScene(state: PlayState): AdvanceResult {
   const ref = state.queue[state.sceneIndex];
   const next = state.sceneIndex + 1;
-  if (next >= state.queue.length) return { state: clone(state, { reply: null, logOpen: false }), seen: [ref], finished: true, needsChoice: false, defaults: [] };
-  return {
-    state: clone(state, { sceneIndex: next, lineIndex: 0, reply: null, picks: [], logOpen: false }),
-    seen: [ref], finished: false, needsChoice: false, defaults: [],
-  };
+  if (next >= state.queue.length) return { state: clone(state, { reply: null, logOpen: false }), seen: [ref], finished: true, needsChoice: false, defaults: [], crossedChapter: false };
+  const entered = enterScene(state, next);
+  return { state: entered.state, seen: [ref], finished: false, needsChoice: false, defaults: [], crossedChapter: entered.crossedChapter };
 }
 
 export function advance(state: PlayState, book: ScriptBook): AdvanceResult {
   const ref = state.queue[state.sceneIndex];
-  if (!ref) return { state, seen: [], finished: true, needsChoice: false, defaults: [] };
-  if (waitingForChoice(state, book)) return { state, seen: [], finished: false, needsChoice: true, defaults: [] };
+  if (!ref) return { state, seen: [], finished: true, needsChoice: false, defaults: [], crossedChapter: false };
+  if (waitingForChoice(state, book)) return { state, seen: [], finished: false, needsChoice: true, defaults: [], crossedChapter: false };
   const lastLine = state.lineIndex >= book.lineCount(ref) - 1;
   if (state.reply !== null) {
-    if (lastLine) return finishScene(state, book);
-    return { state: clone(state, { lineIndex: state.lineIndex + 1, reply: null, logOpen: false }), seen: [], finished: false, needsChoice: false, defaults: [] };
+    if (lastLine) return finishScene(state);
+    return { state: clone(state, { lineIndex: state.lineIndex + 1, reply: null, logOpen: false }), seen: [], finished: false, needsChoice: false, defaults: [], crossedChapter: false };
   }
-  if (!lastLine) return { state: clone(state, { lineIndex: state.lineIndex + 1, reply: null, logOpen: false }), seen: [], finished: false, needsChoice: false, defaults: [] };
-  return finishScene(state, book);
+  if (!lastLine) return { state: clone(state, { lineIndex: state.lineIndex + 1, reply: null, logOpen: false }), seen: [], finished: false, needsChoice: false, defaults: [], crossedChapter: false };
+  return finishScene(state);
 }
 
 export function choose(state: PlayState, book: ScriptBook, optionIndex: number): PlayState {
@@ -143,7 +166,10 @@ export function choose(state: PlayState, book: ScriptBook, optionIndex: number):
   return clone(state, { reply: optionIndex, picks, logOpen: false });
 }
 
-/** Step back one line. From a reply, return to its choice. From the next line, return to the reply that was picked. */
+/**
+ * Step back one line. From a reply, return to its choice. From the next line, return to the reply that was picked.
+ * 「上一句」 and the arrow keys both come through here. chapterFloor stops either from re-entering a finished chapter.
+ */
 export function back(state: PlayState, book: ScriptBook): PlayState {
   if (state.reply !== null) return clone(state, { reply: null, logOpen: false });
   if (state.lineIndex > 0) {
@@ -154,7 +180,7 @@ export function back(state: PlayState, book: ScriptBook): PlayState {
     const reply = previous.choice && picked >= 0 && picked < previous.choice.length ? picked : null;
     return clone(state, { lineIndex, reply, logOpen: false });
   }
-  if (state.sceneIndex <= 0) return state;
+  if (state.sceneIndex <= state.chapterFloor) return state;
   const sceneIndex = state.sceneIndex - 1;
   const ref = state.queue[sceneIndex];
   return clone(state, { sceneIndex, lineIndex: Math.max(0, book.lineCount(ref) - 1), reply: null, picks: [], logOpen: false });
@@ -162,19 +188,17 @@ export function back(state: PlayState, book: ScriptBook): PlayState {
 
 export function skipScene(state: PlayState, book: ScriptBook): AdvanceResult {
   const ref = state.queue[state.sceneIndex];
-  if (!ref) return { state, seen: [], finished: true, needsChoice: false, defaults: [] };
+  if (!ref) return { state, seen: [], finished: true, needsChoice: false, defaults: [], crossedChapter: false };
   const defaults = defaultsIn(ref, book, state.picks);
   const next = state.sceneIndex + 1;
   if (next >= state.queue.length) {
     return {
       state: clone(state, { lineIndex: Math.max(0, book.lineCount(ref) - 1), reply: null, logOpen: false }),
-      seen: [ref], finished: true, needsChoice: false, defaults,
+      seen: [ref], finished: true, needsChoice: false, defaults, crossedChapter: false,
     };
   }
-  return {
-    state: clone(state, { sceneIndex: next, lineIndex: 0, reply: null, picks: [], logOpen: false }),
-    seen: [ref], finished: false, needsChoice: false, defaults,
-  };
+  const entered = enterScene(state, next);
+  return { state: entered.state, seen: [ref], finished: false, needsChoice: false, defaults, crossedChapter: entered.crossedChapter };
 }
 
 export function skipAll(state: PlayState, book: ScriptBook): AdvanceResult {
@@ -185,7 +209,7 @@ export function skipAll(state: PlayState, book: ScriptBook): AdvanceResult {
   }
   const seen = state.queue.slice(state.sceneIndex);
   const last = state.queue.length - 1;
-  return { state: clone(state, { sceneIndex: Math.max(0, last), reply: null, logOpen: false }), seen, finished: true, needsChoice: false, defaults };
+  return { state: clone(state, { sceneIndex: Math.max(0, last), reply: null, logOpen: false }), seen, finished: true, needsChoice: false, defaults, crossedChapter: false };
 }
 
 export function toggleAuto(state: PlayState): PlayState {
@@ -225,7 +249,7 @@ export function viewOf(state: PlayState, book: ScriptBook): PlayView | undefined
   return {
     ref, line, lineIndex, lineCount,
     sceneIndex: state.sceneIndex, sceneCount: state.queue.length,
-    canBack: state.reply !== null || lineIndex > 0 || state.sceneIndex > 0,
+    canBack: state.reply !== null || lineIndex > 0 || state.sceneIndex > state.chapterFloor,
     log,
     waitingChoice,
     choices: waitingChoice ? scriptLine.choice!.map(item => ({ label: item.label })) : [],

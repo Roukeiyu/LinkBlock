@@ -7,6 +7,7 @@ import {
   advance, autoDelayMs, back, bookFromChapters, choose, sceneUnlocked, skipAll, skipScene,
   startPlayback, toggleAuto, toggleLog, viewOf, type PlayState, type SceneRef,
 } from './engine';
+import { CHAPTER_GATE_MS, KIND_LABEL, chapterTip } from './chapter-gate';
 import { planVictory, type VictoryPlan } from './loop';
 import { rollPlayerName } from './names';
 import { presentLine, substituteProtagonist } from './present';
@@ -16,7 +17,6 @@ import type { AvgLine, SceneKind } from './script';
 import { hasSeen, markSeen, normalizePlayerName, protagonistName, readAvg, writeAvg, type AvgSave } from './storage';
 
 const book = bookFromChapters(CHAPTERS);
-const KIND_LABEL: Record<SceneKind, string> = { opening: '初见', main: '通关解封', extra: '满血余韵', reward: '魔物相认' };
 
 /** Narration is an omitted speaker or 旁白. Any other name is spoken dialogue. */
 export function lineVoice(speaker: string | undefined): 'speech' | 'narration' {
@@ -136,6 +136,11 @@ export function mountStory(hooks: StoryHooks) {
   const nameRoll = document.querySelector<HTMLButtonElement>('#avg-name-roll')!;
   const hideButton = document.querySelector<HTMLButtonElement>('#avg-hide')!;
   const revealButton = document.querySelector<HTMLButtonElement>('#avg-reveal')!;
+  const dock = document.querySelector<HTMLElement>('.avg-dock')!;
+  const chapterEl = document.querySelector<HTMLElement>('#avg-chapter')!;
+  const chapterKicker = document.querySelector<HTMLElement>('#avg-chapter-kicker')!;
+  const chapterTitle = document.querySelector<HTMLElement>('#avg-chapter-title')!;
+  const chapterKind = document.querySelector<HTMLElement>('#avg-chapter-kind')!;
 
   let save: AvgSave = readAvg();
   let state: PlayState | null = null;
@@ -146,6 +151,9 @@ export function mountStory(hooks: StoryHooks) {
   let timer = 0;
   let textHidden = false;
   let nameKey = '';
+  let gating = false;
+  let gateTimer = 0;
+  let gateToken = 0;
 
   const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
@@ -164,7 +172,66 @@ export function mountStory(hooks: StoryHooks) {
     hooks.useTrack(hooks.onMenu() ? hooks.menuMusic : hooks.currentMusic());
   }
 
+  function setLayerLocked(locked: boolean) {
+    stage.inert = locked;
+    dock.inert = locked;
+    logPanel.inert = locked;
+    revealButton.inert = locked;
+    nameInput.disabled = locked;
+    for (const button of root.querySelectorAll<HTMLButtonElement>('button')) button.disabled = locked;
+  }
+
+  function endGate() {
+    gateToken += 1;
+    window.clearTimeout(gateTimer);
+    gateTimer = 0;
+    gating = false;
+    chapterEl.hidden = true;
+    root.classList.remove('is-chapter-gate');
+    root.removeAttribute('aria-busy');
+    setLayerLocked(false);
+  }
+
+  /** Black card between levels. The new scene is already current, so 「上一句」 cannot return. */
+  function showChapterGate(next: PlayState) {
+    const ref = next.queue[next.sceneIndex];
+    const level = levelById(ref.levelId);
+    const tip = chapterTip(level.title, ref.kind);
+    chapterKicker.textContent = tip.kicker;
+    chapterTitle.textContent = tip.title;
+    chapterKind.textContent = tip.kind;
+    stopAuto();
+    textHidden = false;
+    root.classList.remove('is-text-hidden');
+    revealButton.hidden = true;
+    hideButton.setAttribute('aria-pressed', 'false');
+    logPanel.hidden = true;
+    logList.replaceChildren();
+    choices.hidden = true;
+    gating = true;
+    root.classList.add('is-chapter-gate');
+    root.setAttribute('aria-busy', 'true');
+    setLayerLocked(true);
+    chapterEl.hidden = false;
+    hooks.useTrack(sceneMusicStem(ref.levelId, ref.kind, level.music));
+    const token = ++gateToken;
+    window.clearTimeout(gateTimer);
+    gateTimer = window.setTimeout(() => {
+      if (token !== gateToken) return;
+      gateTimer = 0;
+      gating = false;
+      chapterEl.hidden = true;
+      root.classList.remove('is-chapter-gate');
+      root.removeAttribute('aria-busy');
+      setLayerLocked(false);
+      paint();
+      if (state && !askingName() && !advanceButton.disabled) advanceButton.focus({ preventScroll: true });
+    }, CHAPTER_GATE_MS);
+    chapterEl.focus({ preventScroll: true });
+  }
+
   function finish() {
+    endGate();
     const ending = mode;
     const openingLevel = ending === 'opening' ? state?.queue[0]?.levelId : undefined;
     const plan = afterPlan;
@@ -193,21 +260,22 @@ export function mountStory(hooks: StoryHooks) {
     }
   }
 
-  function apply(next: PlayState | null, seen: readonly SceneRef[], done: boolean) {
+  function apply(next: PlayState | null, seen: readonly SceneRef[], done: boolean, crossedChapter = false) {
     remember(seen);
     if (done || !next) { finish(); return; }
     state = next;
+    if (crossedChapter) { showChapterGate(next); return; }
     paint();
   }
 
   function goAdvance() {
-    if (!state) return;
+    if (gating || !state) return;
     if (textHidden) { setTextHidden(false); return; }
     if (state.logOpen) return;
     if (askingName()) commitNameFromInput();
     const step = advance(state, book);
     if (step.needsChoice) return;
-    apply(step.state, step.seen, step.finished);
+    apply(step.state, step.seen, step.finished, step.crossedChapter);
   }
 
   function paintChoices(labels: { label: string }[]) {
@@ -242,7 +310,7 @@ export function mountStory(hooks: StoryHooks) {
   }
 
   function paint() {
-    if (!state) return;
+    if (gating || !state) return;
     const view = viewOf(state, book);
     if (!view) { finish(); return; }
     const level = levelById(view.ref.levelId);
@@ -403,6 +471,7 @@ export function mountStory(hooks: StoryHooks) {
   }
 
   function closeAll() {
+    endGate();
     stopAuto();
     const wasJournal = mode === 'journal';
     state = null;
@@ -418,29 +487,30 @@ export function mountStory(hooks: StoryHooks) {
     hooks.shade();
   }
 
-  stage.addEventListener('click', () => { if (state && !state.logOpen) goAdvance(); });
-  advanceButton.addEventListener('click', () => { if (state && !state.logOpen) goAdvance(); });
+  stage.addEventListener('click', () => { if (gating || !state || state.logOpen) return; goAdvance(); });
+  advanceButton.addEventListener('click', () => { if (gating || !state || state.logOpen) return; goAdvance(); });
+  chapterEl.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); });
   choices.addEventListener('click', event => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button[data-choice]');
-    if (!button || !state) return;
+    if (!button || !state || gating) return;
     event.stopPropagation();
     state = choose(state, book, Number(button.dataset.choice));
     paint();
   });
-  $('#avg-back').addEventListener('click', () => { if (state) { state = back(state, book); paint(); } });
+  $('#avg-back').addEventListener('click', () => { if (gating || !state) return; state = back(state, book); paint(); });
   $('#avg-skip').addEventListener('click', () => {
-    if (!state) return;
+    if (gating || !state) return;
     const step = skipScene(state, book);
-    apply(step.state, step.seen, step.finished);
+    apply(step.state, step.seen, step.finished, step.crossedChapter);
   });
   skipAllButton.addEventListener('click', () => {
-    if (!state) return;
+    if (gating || !state) return;
     const step = skipAll(state, book);
-    apply(step.state, step.seen, step.finished);
+    apply(step.state, step.seen, step.finished, step.crossedChapter);
   });
-  autoButton.addEventListener('click', () => { if (state) { state = toggleAuto(state); paint(); } });
-  hideButton.addEventListener('click', event => { event.stopPropagation(); if (state) setTextHidden(true); });
-  revealButton.addEventListener('click', event => { event.stopPropagation(); setTextHidden(false); });
+  autoButton.addEventListener('click', () => { if (gating || !state) return; state = toggleAuto(state); paint(); });
+  hideButton.addEventListener('click', event => { event.stopPropagation(); if (gating || !state) return; setTextHidden(true); });
+  revealButton.addEventListener('click', event => { event.stopPropagation(); if (gating) return; setTextHidden(false); });
   nameInput.addEventListener('input', () => { if (state && askingName()) paint(); });
   nameRoll.addEventListener('click', event => {
     event.preventDefault();
@@ -450,9 +520,9 @@ export function mountStory(hooks: StoryHooks) {
     paint();
   });
   nameField.addEventListener('click', event => event.stopPropagation());
-  logButton.addEventListener('click', () => { if (state) { state = toggleLog(state); paint(); } });
-  $('#avg-log-close').addEventListener('click', () => { if (state) { state = toggleLog({ ...state, logOpen: true }); paint(); } });
-  $('#avg-leave').addEventListener('click', () => hooks.onLeave());
+  logButton.addEventListener('click', () => { if (gating || !state) return; state = toggleLog(state); paint(); });
+  $('#avg-log-close').addEventListener('click', () => { if (gating || !state) return; state = toggleLog({ ...state, logOpen: true }); paint(); });
+  $('#avg-leave').addEventListener('click', () => { if (gating) return; hooks.onLeave(); });
   $('#story-list').addEventListener('click', event => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button[data-kind]');
     if (!button || button.disabled) return;
@@ -509,6 +579,7 @@ export function mountStory(hooks: StoryHooks) {
     },
     protagonistName: () => protagonistName(save),
     handleKey(event: KeyboardEvent) {
+      if (gating) return true;
       if (state && askingName() && event.target === nameInput) {
         if (event.isComposing) return false;
         if (event.code === 'Enter' || event.code === 'NumpadEnter') { goAdvance(); return true; }
@@ -520,7 +591,7 @@ export function mountStory(hooks: StoryHooks) {
           else if (mode === 'journal') finish();
           else {
             const step = skipScene(state, book);
-            apply(step.state, step.seen, step.finished);
+            apply(step.state, step.seen, step.finished, step.crossedChapter);
           }
           return true;
         }
