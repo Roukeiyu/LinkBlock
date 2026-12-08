@@ -12,7 +12,6 @@ import { lakeAudio, MENU_MUSIC } from './audio';
 import { POWER_UP_COLORS, POWER_UP_KINDS, POWER_UP_LABELS, POWER_UP_RADIUS, POWER_UP_RESPAWN_SECONDS, WARD_RADIUS, type PowerUp } from './powerups';
 import { SLAY_INK, SLAY_INK_GLOW } from './slay-ink';
 import { CHARACTER_FORM_KEY } from './avg/form';
-import { rollPlayerName } from './avg/names';
 import { mountStory } from './avg/view';
 import { STAT_CAP, STAT_COST, STAT_IDS, STAT_LABELS, STAT_NOTES, adjustAllocation, badgePoints, emptyAllocation, modifiersFor, readAllocation, spent, writeAllocation, PROGRESS_STORAGE_KEYS, type StatAllocation, type StatId } from './stats';
 import { advanceLesson, campaignReach, coverStatNote, mergeUnlocked, pendingLesson, powerUpSpawnFor, readTutorial, rememberLesson, statsPanelCopy, unlockedStats, visibleAllocation, writeTutorial, TUTORIAL_KEY, type Lesson, type LessonSignal, type TutorialMemory } from './tutorial';
@@ -62,14 +61,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <button id="menu-levels" class="menu-btn" type="button">${icon('levels')}<span>选择关卡<small aria-hidden="true">${CAMPAIGN_MENU_NOTE}</small></span></button>
         <button id="menu-gallery" class="menu-btn" type="button">${icon('gallery')}<span>图鉴<small aria-hidden="true">珍藏画像</small></span></button>
         <button id="menu-story" class="menu-btn" type="button">${icon('guide')}<span>剧情<small aria-hidden="true">重看已读的章</small></span></button>
-        <button id="menu-settings" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-settings-panel">${icon('settings')}<span>设置<small aria-hidden="true">音乐、音效、名字与形态</small></span></button>
+        <button id="menu-settings" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-settings-panel">${icon('settings')}<span>设置<small aria-hidden="true">音量、形态与进度</small></span></button>
       </nav>
       <div id="menu-settings-panel" class="menu-settings" hidden>
-        <button id="menu-music" class="ink-tab audio-toggle" type="button" aria-pressed="true"><span>音乐开启</span><span class="toggle" aria-hidden="true"></span></button>
-        <button id="menu-sfx" class="ink-tab audio-toggle" type="button" aria-pressed="true"><span>音效开启</span><span class="toggle" aria-hidden="true"></span></button>
         <label class="audio-slider">音乐音量 <input id="menu-music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label>
         <label class="audio-slider">音效音量 <input id="menu-sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label>
-        <label class="name-setting">主角名字 <span class="name-field"><input id="menu-name" type="text" maxlength="12" placeholder="沈照微" aria-label="主角名字" autocomplete="nickname" enterkeyhint="done"><button id="menu-name-roll" class="name-roll" type="button" aria-label="随机名字" title="随机名字">${dieIcon}</button></span></label>
         <button id="menu-form" class="ink-tab form-setting" type="button" aria-pressed="false">角色形态：人形</button>
         <button id="menu-stats" class="ink-tab" type="button" hidden>属性分配</button>
         <button id="clear-progress" class="ink-tab clear-progress-button" type="button">清空进度</button>
@@ -80,7 +76,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </div>
   <header class="site-header">
     <button id="home" class="brand" type="button" aria-label="返回主界面"><img class="brand-logo" src="${ui('logo.png')}" alt="LinkBlock 解封" /></button>
-    <div class="top-controls" role="toolbar" aria-label="游戏控制"><button id="open-stats" class="ink-tab" type="button" hidden>属性</button><button id="combat-help" class="ink-tab" type="button">攻略</button><button id="pause" class="ink-tab" type="button" disabled>${icon('pause')}<span>暂停</span><kbd>P</kbd></button><button id="restart" class="ink-tab" type="button">${icon('reset')}<span>重新开始</span><kbd>R</kbd></button><button id="music" class="ink-tab audio-toggle" type="button" aria-pressed="true" aria-label="音乐"><span>音乐</span><span class="toggle" aria-hidden="true"></span></button><button id="sound" class="ink-tab audio-toggle" type="button" aria-pressed="true" aria-label="音效">${icon('sound')}<span>音效</span><span class="toggle" aria-hidden="true"></span></button><label class="audio-slider"><span>音乐音量</span><input id="music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label><label class="audio-slider"><span>音效音量</span><input id="sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label></div>
+    <div class="top-controls" role="toolbar" aria-label="游戏控制"><button id="level-settings" class="ink-tab" type="button" aria-expanded="false" aria-controls="level-settings-panel">${icon('settings')}<span>设置</span></button><div id="level-settings-panel" class="level-settings" role="region" aria-label="设置" hidden><button id="pause" class="ink-tab" type="button" disabled>${icon('pause')}<span>暂停</span><kbd>P</kbd></button><button id="restart" class="ink-tab" type="button">${icon('reset')}<span>重新开始</span><kbd>R</kbd></button><label class="audio-slider"><span>音乐音量</span><input id="music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label><label class="audio-slider"><span>音效音量</span><input id="sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label><button id="open-stats" class="ink-tab" type="button" hidden>属性</button></div></div>
   </header>
   <main>
     <section class="intro"><div><p class="eyebrow">解封</p><h1>连接，划出你的领地<span>。</span></h1><p class="intro-copy">画线净化被封住的区域，揭开这一关的封印。</p></div><div class="chapter"><span></span><p>解封</p></div></section>
@@ -341,16 +337,6 @@ const story = mountStory({
   shade: () => placeShade(),
   characterForm: () => monsterForm ? 'monster' : 'human',
 });
-const menuName = $<HTMLInputElement>('#menu-name');
-menuName.value = story.protagonistName();
-menuName.addEventListener('change', () => {
-  story.setName(menuName.value);
-  menuName.value = story.protagonistName();
-});
-$('#menu-name-roll').addEventListener('click', () => {
-  story.setName(rollPlayerName(Math.random, menuName.value.trim()));
-  menuName.value = story.protagonistName();
-});
 const rewardNames: Record<RewardId, string> = { clear: '通关', ninety: '满血', perfect: '击破' };
 interface GalleryCard { level: number; id: RewardId; title: string; src: string; blurb: string; locked: string }
 function galleryCards(): GalleryCard[] {
@@ -428,19 +414,20 @@ function openGallery() {
 function closeGallery() { resetGalleryPreview(); viewerCard = undefined; $('#gallery').hidden = true; $('#viewer').hidden = true; placeShade(); }
 
 function paintAudio() {
-  const { music, sfx, musicVolume, sfxVolume } = lakeAudio.prefs;
-  for (const [id, on, label] of [['music', music, '音乐'], ['menu-music', music, '音乐'], ['sound', sfx, '音效'], ['menu-sfx', sfx, '音效']] as const) {
-    const button = document.getElementById(id);
-    if (!button) continue;
-    button.setAttribute('aria-pressed', String(on));
-    button.setAttribute('aria-label', `${label}${on ? '开启' : '关闭'}`);
-    const text = button.querySelector('span');
-    if (text) text.textContent = id.startsWith('menu-') ? `${label}${on ? '开启' : '关闭'}` : label;
+  const { musicVolume, sfxVolume } = lakeAudio.prefs;
+  for (const [id, volume] of [['music-volume', musicVolume], ['menu-music-volume', musicVolume], ['sfx-volume', sfxVolume], ['menu-sfx-volume', sfxVolume]] as const) {
+    const input = document.getElementById(id) as HTMLInputElement | null;
+    if (input) input.value = String(Math.round(volume * 100));
   }
-  ($('#music-volume') as HTMLInputElement).value = String(Math.round(musicVolume * 100));
-  ($('#sfx-volume') as HTMLInputElement).value = String(Math.round(sfxVolume * 100));
-  ($('#menu-music-volume') as HTMLInputElement).value = String(Math.round(musicVolume * 100));
-  ($('#menu-sfx-volume') as HTMLInputElement).value = String(Math.round(sfxVolume * 100));
+}
+function closeLevelSettings() {
+  $('#level-settings-panel').hidden = true;
+  $('#level-settings').setAttribute('aria-expanded', 'false');
+}
+function toggleLevelSettings() {
+  const panel = $('#level-settings-panel');
+  panel.hidden = !panel.hidden;
+  $('#level-settings').setAttribute('aria-expanded', String(!panel.hidden));
 }
 const menuItems = () => [...document.querySelectorAll<HTMLButtonElement>('.menu-page .menu-btn')].filter(button => !button.hidden);
 function menuMoves(buttons: HTMLButtonElement[]): Record<string, number[]> {
@@ -508,6 +495,7 @@ function hideMenu() {
   lakeAudio.useTrack(current.music);
 }
 function showMenu() {
+  closeLevelSettings();
   story.closeAll();
   paintSealRow();
   paintMenu(0);
@@ -584,6 +572,7 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
   if (showOpening) $('#title-screen').hidden = true;
   else hideMenu();
   $('#combat-guide').hidden = true;
+  closeLevelSettings();
   closeGallery(); closeLevels(); clearInput(); freshNote = '';
   applyAccent(current);
   $('#stats-dialog').hidden = true;
@@ -673,19 +662,6 @@ $('#control-mode').addEventListener('click', () => {
   const label = single ? '单手 · 自由触控' : mode === 'two-right' ? '双手 · 方向在右' : '双手 · 方向在左';
   $('#control-mode-name').textContent = label; $('#control-mode').setAttribute('aria-label', `切换操作方式，当前${label}`);
 });
-function bindAudioControl(id: string, kind: 'music' | 'sfx') {
-  document.getElementById(id)?.addEventListener('click', () => {
-    lakeAudio.unlock();
-    if (kind === 'music') lakeAudio.setMusic(!lakeAudio.prefs.music);
-    else lakeAudio.setSfx(!lakeAudio.prefs.sfx);
-    paintAudio();
-    lakeAudio.play('click');
-  });
-}
-bindAudioControl('music', 'music');
-bindAudioControl('menu-music', 'music');
-bindAudioControl('sound', 'sfx');
-bindAudioControl('menu-sfx', 'sfx');
 function bindVolume(id: string, kind: 'music' | 'sfx') {
   document.getElementById(id)?.addEventListener('input', () => {
     lakeAudio.unlock();
@@ -731,6 +707,7 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
   }
   if (e.repeat) return;
+  if (e.code === 'Escape' && !$('#level-settings-panel').hidden) { closeLevelSettings(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
   if (e.code === 'KeyR') { restart(); return; }
   if (e.code === 'Space') { drawHeld = true; game.resumeDrawing(); }
@@ -1004,7 +981,6 @@ function sync() {
   overlay.hidden = story.avgOpen() || !$('#title-screen').hidden || game.phase === 'playing' || selecting || (game.phase === 'won' && effects.length > 0);
   placeShade();
   $('#level-title').textContent = current.title;
-  $('#combat-help').title = `${current.difficulty} · ${game.bossAttack?.name ?? current.names.boss}：${current.tactic}`;
   const showCard = refreshCard || lastPhase !== game.phase;
   if (lastPhase === game.phase && !refreshCard) return;
   refreshCard = false;
@@ -1394,8 +1370,12 @@ function followCoach(origin?: { x: number; y: number }) {
   }
   paintLesson();
 }
+function controlShown(el: HTMLElement) {
+  return !el.hidden && el.getClientRects().length > 0;
+}
 function openStats(event?: Event) {
   if (!allowedStats().length) return;
+  closeLevelSettings();
   if (event?.currentTarget instanceof HTMLElement) statsOpener = event.currentTarget;
   if (game.phase === 'playing' || game.phase === 'opening') togglePause();
   clearInput(); paintStats(); $('#stats-dialog').hidden = false; placeShade();
@@ -1405,22 +1385,15 @@ function closeStats() {
   $('#stats-dialog').hidden = true; placeShade();
   const onCover = !$('#title-screen').hidden;
   const opener = statsOpener;
-  const openerVisible = Boolean(opener && !opener.hidden && opener.isConnected && opener.getClientRects().length);
   const preferred = onCover ? $('#cover-stats') : $('#open-stats');
-  const fallback = onCover ? $('#menu-start') : $('#combat-help');
-  const target = openerVisible && opener ? opener : (preferred.hidden ? fallback : preferred);
+  const fallback = onCover ? $('#menu-start') : $('#level-settings');
+  const target = opener && controlShown(opener) ? opener : (controlShown(preferred) ? preferred : fallback);
   if (onCover) {
     const index = menuItems().indexOf(target as HTMLButtonElement);
     if (index >= 0) paintMenu(index);
   }
   target.focus();
 }
-function openCombatGuide() {
-  if (game.phase === 'playing' || game.phase === 'opening') togglePause();
-  clearInput(); $('#combat-guide').hidden = false; placeShade();
-  $('#combat-guide-close').focus();
-}
-$('#combat-help').addEventListener('click', openCombatGuide);
 $('#open-stats').addEventListener('click', openStats);
 $('#menu-stats').addEventListener('click', openStats);
 $('#cover-stats').addEventListener('click', openStats);
@@ -1510,6 +1483,13 @@ $('#menu-settings').addEventListener('click', () => {
   panel.hidden = !panel.hidden;
   $('#menu-settings').setAttribute('aria-expanded', String(!panel.hidden));
 });
+$('#level-settings').addEventListener('click', toggleLevelSettings);
+document.addEventListener('pointerdown', event => {
+  if ($('#level-settings-panel').hidden) return;
+  const target = event.target;
+  if (target instanceof Element && target.closest('#level-settings, #level-settings-panel')) return;
+  closeLevelSettings();
+}, true);
 function closeClearProgress() {
   $('#clear-progress-dialog').hidden = true; placeShade();
   $('#clear-progress').focus({ preventScroll: true });

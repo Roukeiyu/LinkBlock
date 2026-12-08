@@ -22,9 +22,9 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
       // Seek near the end and verify an actual media loop, not just loop=true.
       await track.evaluate((a: HTMLAudioElement) => { a.currentTime = a.duration - .15; });
       await expect.poll(() => track.evaluate((a: HTMLAudioElement) => a.currentTime), { timeout: 10000 }).toBeLessThan(3);
-      await page.locator('#music').click();
+      await page.locator('#music-volume').evaluate((el: HTMLInputElement) => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
       await expect.poll(() => track.evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
-      await page.locator('#music').click();
+      await page.locator('#music-volume').evaluate((el: HTMLInputElement) => { el.value = '62'; el.dispatchEvent(new Event('input', { bubbles: true })); });
       await expect.poll(() => track.evaluate((a: HTMLAudioElement) => !a.paused)).toBe(true);
       await page.locator('#music-volume').evaluate((el: HTMLInputElement) => { el.value = '35'; el.dispatchEvent(new Event('input', { bubbles: true })); });
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem('linkblock.fenglin.audio')!).musicVolume)).toBe(.35);
@@ -81,10 +81,9 @@ for (const [width, format] of [[1280, 'ogg'], [390, 'mp3']] as const) {
     expect(await track.evaluate((a: HTMLAudioElement) => a.loop && a.duration > 60)).toBe(true);
     await track.evaluate((a: HTMLAudioElement) => { a.currentTime = a.duration - .15; });
     await expect.poll(() => track.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeLessThan(3);
-    await page.locator('#menu-music').click();
+    await page.locator('#menu-music-volume').evaluate((el: HTMLInputElement) => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await expect.poll(() => track.evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
     await page.locator('#menu-music-volume').evaluate((el: HTMLInputElement) => { el.value = '35'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await page.locator('#menu-music').click();
     await expect.poll(() => track.evaluate((a: HTMLAudioElement) => !a.paused)).toBe(true);
     await page.locator('#menu-gallery').click();
     await expect(track).toHaveAttribute('src', /curious-pages-suno-v1/);

@@ -350,7 +350,7 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 .seal-count{margin:0;color:#50301a;letter-spacing:.12em;font-size:12px}
 .seal-row{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:100%;max-width:100%;align-items:center}
 .menu-seal{display:block;width:100%;height:auto;max-height:32px;object-fit:contain}
-.menu-settings{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;color:var(--ink);padding:14px 0 0;border-top:1px solid #8e62384d}
+.menu-settings{width:100%;display:grid;grid-template-columns:1fr;gap:10px;color:var(--ink);padding:14px 0 0;border-top:1px solid #8e62384d}
 .menu-settings[hidden]{display:none}
 .menu-settings button{height:32px;background:transparent;border:1px solid #6b4a2a;color:var(--ink)}
 .menu-settings .audio-slider{grid-column:1/-1;justify-content:space-between;color:var(--ink);border-top-color:#6b4a2a55}
@@ -395,7 +395,14 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 
 /* Top-bar controls replace the side panel. One row of ink tabs, leather switches, and wax thumbs. */
 .site-header{width:100%;max-width:none;margin:0;align-self:stretch;height:auto;min-height:46px;padding:4px 14px;gap:10px;align-items:center}
-.top-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0}
+.top-controls{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto;min-width:0}
+#level-settings{flex:none}
+.level-settings{position:absolute;z-index:45;top:calc(100% + 6px);right:0;width:min(240px,calc(100vw - 16px));max-height:calc(100dvh - 48px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid #5c3b22;background-color:#f6e6c4;background-image:linear-gradient(#f6e6c4ee,#e7d3a4ee),var(--parchment);background-size:auto,cover;color:#1a0e08;box-shadow:0 10px 24px #1a0e08aa}
+.level-settings[hidden]{display:none}
+.level-settings button.ink-tab{width:100%;justify-content:space-between}
+.level-settings .audio-slider{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.level-settings .audio-slider>span{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:nowrap}
+.level-settings .audio-slider input[type="range"]{width:auto;flex:1;min-width:72px}
 button.ink-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;height:30px;padding:0 10px;border:1px solid #3a2414;border-radius:3px 9px 3px 9px;background:linear-gradient(#f6e6c4,#c9965a);color:#1a0e08;font-weight:700;letter-spacing:.12em;font-size:12px;line-height:1;box-shadow:inset 0 1px 0 #fff8,inset 0 0 0 1px #e7c27a99,0 1px 0 #2a1608;text-shadow:0 1px 0 #fff6}
 button.ink-tab:hover:not(:disabled){background:linear-gradient(#fff6d4,#e7c27a);filter:none}
 button.ink-tab svg{width:14px;height:14px;color:#3a2414}
@@ -421,17 +428,15 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .site-header{height:auto;min-height:40px;padding:3px 8px;flex-wrap:nowrap}
  .brand-logo{height:24px}
  .top-controls{flex-wrap:nowrap;gap:3px}
- .top-controls .ink-tab>span:not(.toggle){display:none}
  .top-controls button.ink-tab{height:26px;padding:0 5px}
  .audio-slider input[type="range"]{width:44px}
 }
 @media(orientation:landscape) and (max-height:560px){
- .site-header{display:flex;height:30px;min-height:30px;padding:0 6px;border-bottom:1px solid #6b4a2a;overflow:hidden}
+ .site-header{display:flex;height:30px;min-height:30px;padding:0 6px;border-bottom:1px solid #6b4a2a;overflow:visible}
  .site-header .brand{display:flex}
  .brand-logo{height:22px}
  .top-controls{flex-wrap:nowrap;gap:3px}
  .top-controls button.ink-tab{height:24px;padding:0 5px;font-size:11px;letter-spacing:.02em}
- .top-controls .ink-tab>span:not(.toggle){display:none}
  .audio-slider input[type="range"]{width:48px}
 }
 
@@ -453,7 +458,6 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .combat-guide-card section{margin:12px 0;border-bottom:1px solid #6b4a2a55;padding-bottom:8px}
 .combat-guide-card h3{font-size:15px;margin:0 0 4px}
 .combat-guide-card p{font-size:13px;line-height:1.6;margin:0}
-.top-controls #combat-help{flex-shrink:0;white-space:nowrap}
 .menu-page{overflow-y:auto;justify-content:safe center;scrollbar-width:thin}
 @media(max-width:360px) and (orientation:portrait){
  .site-header{flex-wrap:wrap;justify-content:center;gap:3px}
@@ -521,11 +525,8 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-panel.is-speech #avg-text{display:block;min-width:0;padding:12px 16px 0}
 .avg-name{display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);flex-wrap:wrap;padding:4px 8px 4px 14px;background:linear-gradient(#f6e6c4,#e4c48a);border:1px solid #8a6232;color:#6b2a22;font-weight:700;letter-spacing:.08em}
 .avg-name input{width:auto;flex:1 1 6em;min-width:4.5em;max-width:9em;min-height:44px;border:0;background:transparent;color:#24160c;font:inherit;font-weight:700;letter-spacing:.12em}
-.name-roll,.menu-settings .name-roll{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border:1px solid #8a6232;background:#f6e6c4;color:#6b2a22;cursor:pointer}
+.name-roll{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border:1px solid #8a6232;background:#f6e6c4;color:#6b2a22;cursor:pointer}
 .name-roll svg{display:block;width:22px;height:22px}
-.menu-settings .name-setting{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;color:var(--ink)}
-.menu-settings .name-field{display:flex;align-items:center;gap:8px;flex:1;min-width:min(100%,200px)}
-.menu-settings .name-setting input{width:auto;flex:1;min-width:0;min-height:44px;border:1px solid #6b4a2a;background:transparent;color:var(--ink);font:inherit;padding:0 8px}
 .avg-toolbar{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .avg-meta{margin:0;color:#f4e6cc;font-size:14px;letter-spacing:.06em;line-height:1.4}
 .avg-controls{display:flex;flex-wrap:wrap;gap:6px}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sameMusicSource } from './audio';
+import { readAudioPrefs, sameMusicSource } from './audio';
 
 const pages = 'https://roukeiyu.github.io/LinkBlock/';
 const pagesFile = 'https://roukeiyu.github.io/LinkBlock/index.html';
@@ -20,6 +20,15 @@ describe('music source identity', () => {
     expect(sameMusicSource('http://127.0.0.1:5173/audio/moonlit-grove.ogg', './audio/myriad-gate.ogg', base)).toBe(false);
     expect(sameMusicSource('http://127.0.0.1:5173/audio/moonlit-grove.ogg', './audio/moonlit-grove.mp3', base)).toBe(false);
     expect(sameMusicSource('http://127.0.0.1:5173/audio/moonlit-grove.mp3', './audio/moonlit-grove.mp3', base)).toBe(true);
+  });
+
+  it('folds a saved mute into the bottom of the volume slider', () => {
+    const muted = readAudioPrefs({ getItem: () => JSON.stringify({ music: false, sfx: true, musicVolume: 0.62, sfxVolume: 0.4 }) });
+    expect(muted).toEqual({ music: false, sfx: true, musicVolume: 0, sfxVolume: 0.4 });
+    const silent = readAudioPrefs({ getItem: () => JSON.stringify({ music: true, sfx: false, musicVolume: 0.2, sfxVolume: 0.78 }) });
+    expect(silent).toEqual({ music: true, sfx: false, musicVolume: 0.2, sfxVolume: 0 });
+    const off = readAudioPrefs({ getItem: () => JSON.stringify({ music: true, sfx: true, musicVolume: 0, sfxVolume: 0 }) });
+    expect(off).toEqual({ music: false, sfx: false, musicVolume: 0, sfxVolume: 0 });
   });
 
   it('ignores a cache query when the file is unchanged', () => {

@@ -47,11 +47,16 @@ export function readAudioPrefs(storage: Pick<Storage, 'getItem'> | undefined = g
     const raw = storage?.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PREFS };
     const parsed = JSON.parse(raw) as Partial<AudioPrefs>;
+    let musicVolume = clamp01(Number(parsed.musicVolume ?? DEFAULT_PREFS.musicVolume));
+    let sfxVolume = clamp01(Number(parsed.sfxVolume ?? DEFAULT_PREFS.sfxVolume));
+    // The on/off switches are gone. A saved mute becomes the bottom of the slider.
+    if (parsed.music === false) musicVolume = 0;
+    if (parsed.sfx === false) sfxVolume = 0;
     return {
-      music: parsed.music !== false,
-      sfx: parsed.sfx !== false,
-      musicVolume: clamp01(Number(parsed.musicVolume ?? DEFAULT_PREFS.musicVolume)),
-      sfxVolume: clamp01(Number(parsed.sfxVolume ?? DEFAULT_PREFS.sfxVolume)),
+      music: musicVolume > 0,
+      sfx: sfxVolume > 0,
+      musicVolume,
+      sfxVolume,
     };
   } catch {
     return { ...DEFAULT_PREFS };
@@ -138,14 +143,12 @@ export class LakeAudio {
 
   setMusicVolume(volume: number) {
     this.prefs.musicVolume = clamp01(volume);
-    writeAudioPrefs(this.prefs);
-    this.applyMusicGain();
+    this.setMusic(this.prefs.musicVolume > 0);
   }
 
   setSfxVolume(volume: number) {
     this.prefs.sfxVolume = clamp01(volume);
-    writeAudioPrefs(this.prefs);
-    this.applySfxGain();
+    this.setSfx(this.prefs.sfxVolume > 0);
   }
 
   setMood(mood: Mood) {

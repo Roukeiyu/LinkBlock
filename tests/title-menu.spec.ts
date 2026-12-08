@@ -34,13 +34,15 @@ test('menu grid navigation and native audio controls work with the keyboard', as
   await expect(page.locator('#menu-settings')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#menu-settings-panel')).toBeVisible();
+  await expect(page.locator('#menu-settings')).toContainText('音量、形态与进度');
+  await expect(page.locator('#menu-settings-panel')).not.toContainText('主角名字');
+  await expect(page.locator('#menu-music')).toHaveCount(0);
+  await expect(page.locator('#menu-sfx')).toHaveCount(0);
   await page.keyboard.press('Tab');
-  await expect(page.locator('#menu-music')).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#menu-music')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#menu-music-volume')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#menu-music-volume')).toHaveValue('63');
   await expect(page.locator('#menu-settings-panel')).toBeVisible();
-  await page.keyboard.press('Space');
-  await expect(page.locator('#menu-music')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#menu-settings').click();
   await expect(page.locator('#menu-settings-panel')).toBeHidden();
   await page.keyboard.press('ArrowUp');
@@ -116,7 +118,7 @@ test('story takes the guide slot, and attribute points sit beside start only aft
   await page.reload();
   await expect(page.locator('#cover-stats')).toBeVisible();
   await expect(page.locator('#cover-stats')).toContainText('属性分配');
-  await expect(page.locator('#open-stats')).toBeVisible();
+  await expect(page.locator('#open-stats')).not.toHaveAttribute('hidden');
   const start = await page.locator('#menu-start').boundingBox();
   const stats = await page.locator('#cover-stats').boundingBox();
   expect(stats!.x).toBeGreaterThanOrEqual(start!.x + start!.width - 1);
@@ -154,6 +156,7 @@ test('story takes the guide slot, and attribute points sit beside start only aft
   await dismissAvgIfOpen(page);
   await expect(page.locator('#title-screen')).toBeHidden();
   await expect(page.locator('#level-title')).toContainText('第八关');
+  await page.locator('#level-settings').click();
   await expect(page.locator('#open-stats')).toBeVisible();
   await page.locator('#home').click();
   await page.locator('#menu-settings').click();

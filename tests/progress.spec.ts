@@ -65,6 +65,7 @@ test('a real capture victory records one seal and retains it after reload and re
   await expect(page.locator('#seal-count')).toHaveText('已解封 1/20');
   await page.locator('#menu-start').click();
   await dismissAvgIfOpen(page);
+  await page.locator('#level-settings').click();
   await page.locator('#restart').click();
   await page.reload();
   await expect(page.locator('#seal-count')).toHaveText('已解封 1/20');
