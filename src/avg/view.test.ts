@@ -2,9 +2,10 @@
 // @ts-expect-error node builtin is available to the test runner
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LEVELS } from '../levels';
 import { presentLine } from './present';
-import { chapterById } from './story';
-import { lineVoice } from './view';
+import { CHAPTERS, chapterById } from './story';
+import { JOURNAL_UNKNOWN, journalCardTitle, journalHeading, journalPlaceKnown, journalSectionViews, lineVoice } from './view';
 
 describe('avg stage presentation', () => {
   it('fills the view with a cover plate and overlays the dialogue', () => {
@@ -91,5 +92,99 @@ describe('avg stage presentation', () => {
     }
     const asked = opening.find(line => line.askName)!;
     expect(presentLine(asked, '阿宁')).toMatchObject({ speaker: '阿宁', text: '阿宁。巡印者。' });
+  });
+});
+
+const noRewards = { clear: false, ninety: false, perfect: false };
+const unseen = () => false;
+
+function journalText(sections: ReturnType<typeof journalSectionViews>) {
+  return sections.flatMap(section => [section.heading, ...section.cards.map(card => `${card.title} ${card.note}`)]).join('\n');
+}
+
+describe('story journal masks unknown places', () => {
+  it('replaces an unknown shore and its person with question marks, and keeps the chapter kinds', () => {
+    expect(journalHeading('第一关 · 月下封林', false)).toBe('第一关 · ？？？');
+    expect(journalHeading('第二十关 · 万象封门', false)).toBe('第二十关 · ？？？');
+    expect(journalHeading('没有分隔', false)).toBe(JOURNAL_UNKNOWN);
+    expect(journalHeading('第一关 · 月下封林', true)).toBe('第一关 · 月下封林');
+    expect(journalCardTitle('卢坎', 'opening', false)).toBe('？？？ · 初见');
+    expect(journalCardTitle('卢坎', 'reward', true)).toBe('卢坎 · 魔物相认');
+    expect(journalPlaceKnown(false, noRewards)).toBe(false);
+    expect(journalPlaceKnown(true, noRewards)).toBe(true);
+    expect(journalPlaceKnown(false, { clear: false, ninety: true, perfect: false })).toBe(true);
+
+    const sections = journalSectionViews({ seen: unseen, rewardsFor: () => noRewards });
+    expect(sections).toHaveLength(LEVELS.length);
+    const text = journalText(sections);
+    for (const level of LEVELS) {
+      const [prefix, place] = level.title.split(' · ');
+      expect(text, place).not.toContain(place);
+      expect(sections[level.id - 1].heading).toBe(`${prefix} · ${JOURNAL_UNKNOWN}`);
+    }
+    for (const chapter of CHAPTERS) expect(text, chapter.name).not.toContain(chapter.name);
+    expect(sections[0].cards.map(card => card.title)).toEqual([
+      '？？？ · 初见', '？？？ · 通关解封', '？？？ · 满血余韵', '？？？ · 魔物相认',
+    ]);
+    expect(sections[0].cards.every(card => !card.open && card.note === '未解锁')).toBe(true);
+    expect(sections[1].heading).toBe('第二关 · ？？？');
+    expect(sections[4].cards.every(card => card.title.startsWith('？？？ · '))).toBe(true);
+  });
+
+  it('keeps 卢坎 on locked sequels after 初见, and still hides later shores', () => {
+    const sections = journalSectionViews({
+      seen: (levelId, kind) => levelId === 1 && kind === 'opening',
+      rewardsFor: () => noRewards,
+    });
+    expect(sections[0].heading).toBe('第一关 · 月下封林');
+    expect(sections[0].cards.map(card => [card.title, card.open, card.note])).toEqual([
+      ['卢坎 · 初见', true, '已读 · 重看'],
+      ['卢坎 · 通关解封', false, '未解锁'],
+      ['卢坎 · 满血余韵', false, '未解锁'],
+      ['卢坎 · 魔物相认', false, '未解锁'],
+    ]);
+    const hidden = ['沙漠神殿', '门赫特', '雷雨实验室', '康拉德', '玫瑰古堡', '卢希安', '秋夜南瓜谷', '哈伦'];
+    const rest = journalText(sections.slice(1));
+    for (const name of hidden) expect(rest, name).not.toContain(name);
+    expect(sections[1].heading).toBe('第二关 · ？？？');
+    expect(sections[1].cards[0].title).toBe('？？？ · 初见');
+    expect(sections[4].heading).toBe('第五关 · ？？？');
+  });
+
+  it('reveals a visited shore from a seal when 初见 was not stored, and leaves the next shore masked', () => {
+    const sections = journalSectionViews({
+      seen: unseen,
+      rewardsFor: levelId => levelId === 4 ? { clear: true, ninety: true, perfect: false } : noRewards,
+    });
+    expect(sections[3].heading).toBe('第四关 · 玫瑰古堡');
+    expect(sections[3].cards.map(card => [card.title, card.open, card.note])).toEqual([
+      ['卢希安 · 初见', true, '阅读'],
+      ['卢希安 · 通关解封', true, '阅读'],
+      ['卢希安 · 满血余韵', true, '阅读'],
+      ['卢希安 · 魔物相认', false, '未解锁'],
+    ]);
+    const next = journalText([sections[4]]);
+    expect(next).not.toContain('哈伦');
+    expect(next).not.toContain('秋夜南瓜谷');
+    expect(sections[4].heading).toBe('第五关 · ？？？');
+  });
+
+  it('shows every shore once it has been read', () => {
+    const sections = journalSectionViews({
+      seen: () => true,
+      rewardsFor: () => ({ clear: true, ninety: true, perfect: true }),
+    });
+    expect(journalText(sections)).not.toContain(JOURNAL_UNKNOWN);
+    expect(sections.map(section => section.heading)).toEqual(LEVELS.map(level => level.title));
+    expect(sections.map(section => section.cards[0].title)).toEqual(CHAPTERS.map(chapter => `${chapter.name} · 初见`));
+    expect(sections.every(section => section.cards.every(card => card.open && card.note === '已读 · 重看'))).toBe(true);
+  });
+
+  it('paints the journal list from those masked sections', () => {
+    const view = readFileSync(new URL('./view.ts', import.meta.url), 'utf8');
+    const render = view.slice(view.indexOf('function renderJournal'), view.indexOf('function openJournal'));
+    expect(render).toContain('journalSectionViews');
+    expect(render).not.toContain('chapter.name');
+    expect(render).not.toContain('level.title');
   });
 });

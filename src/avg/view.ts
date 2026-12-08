@@ -26,6 +26,66 @@ export function lineVoice(speaker: string | undefined): 'speech' | 'narration' {
 
 const JOURNAL_KINDS: readonly SceneKind[] = ['opening', 'main', 'extra', 'reward'];
 
+/** Hidden place or person in the story journal. Fullwidth, same as the rest of the Chinese UI. */
+export const JOURNAL_UNKNOWN = '？？？';
+
+export interface JournalRewards { clear: boolean; ninety: boolean; perfect: boolean }
+
+/**
+ * A place is known once the player has met it.
+ * Reading any chapter counts, and so does a seal: those only exist after a visit.
+ * Selecting the level does not. 初见 stays locked until it is read or the seal breaks,
+ * so the next shore must not give its name away in this list.
+ */
+export function journalPlaceKnown(met: boolean, rewards: JournalRewards): boolean {
+  return met || rewards.clear || rewards.ninety || rewards.perfect;
+}
+
+/** `第一关 · 月下封林` becomes `第一关 · ？？？` while the place is unknown. */
+export function journalHeading(title: string, known: boolean): string {
+  if (known) return title;
+  const prefix = /^第.+?关(?= · )/.exec(title)?.[0];
+  return prefix ? `${prefix} · ${JOURNAL_UNKNOWN}` : JOURNAL_UNKNOWN;
+}
+
+/** `卢坎 · 初见` becomes `？？？ · 初见` while that person is unknown. */
+export function journalCardTitle(name: string, kind: SceneKind, known: boolean): string {
+  const label = KIND_LABEL[kind];
+  return `${known ? name : JOURNAL_UNKNOWN} · ${label}`;
+}
+
+export interface JournalCardView {
+  kind: SceneKind;
+  title: string;
+  open: boolean;
+  note: string;
+}
+
+export interface JournalSectionView {
+  levelId: number;
+  heading: string;
+  cards: JournalCardView[];
+}
+
+export function journalSectionViews(args: {
+  seen: (levelId: number, kind: SceneKind) => boolean;
+  rewardsFor: (levelId: number) => JournalRewards;
+}): JournalSectionView[] {
+  return LEVELS.map(level => {
+    const chapter = chapterById(level.id);
+    const rewards = args.rewardsFor(level.id);
+    const met = JOURNAL_KINDS.some(kind => args.seen(level.id, kind));
+    const known = journalPlaceKnown(met, rewards);
+    const cards = JOURNAL_KINDS.map(kind => {
+      const seen = args.seen(level.id, kind);
+      const open = kind === 'opening' ? seen || rewards.clear : sceneUnlocked(rewards, kind);
+      const note = open ? (seen ? '已读 · 重看' : '阅读') : '未解锁';
+      return { kind, title: journalCardTitle(chapter.name, kind, known), open, note };
+    });
+    return { levelId: level.id, heading: journalHeading(level.title, known), cards };
+  });
+}
+
 export interface StoryHooks {
   asset: (file: string) => string;
   useTrack: (stem: string) => void;
@@ -306,23 +366,15 @@ export function mountStory(hooks: StoryHooks) {
     if (!askingName()) advanceButton.focus({ preventScroll: true });
   }
 
-  function journalOpenFor(levelId: number, kind: SceneKind, rewards: { clear: boolean; ninety: boolean; perfect: boolean }) {
-    if (kind === 'opening') return hasSeen(save, { levelId, kind: 'opening' }) || rewards.clear;
-    return sceneUnlocked(rewards, kind);
-  }
-
   function renderJournal() {
-    $('#story-list').innerHTML = LEVELS.map(level => {
-      const chapter = chapterById(level.id);
-      const rewards = hooks.rewardsFor(level.id);
-      const items = JOURNAL_KINDS.map(kind => {
-        const open = journalOpenFor(level.id, kind, rewards);
-        const seen = hasSeen(save, { levelId: level.id, kind });
-        const note = open ? (seen ? '已读 · 重看' : '阅读') : '未解锁';
-        return `<button type="button" class="story-item${open ? '' : ' is-locked'}" data-level="${level.id}" data-kind="${kind}" ${open ? '' : 'disabled'}>
-          <span>${chapter.name} · ${KIND_LABEL[kind]}</span><small>${note}</small></button>`;
-      }).join('');
-      return `<section class="story-level"><h3>${level.title}</h3><div class="story-row">${items}</div></section>`;
+    const sections = journalSectionViews({
+      seen: (levelId, kind) => hasSeen(save, { levelId, kind }),
+      rewardsFor: levelId => hooks.rewardsFor(levelId),
+    });
+    $('#story-list').innerHTML = sections.map(section => {
+      const items = section.cards.map(card => `<button type="button" class="story-item${card.open ? '' : ' is-locked'}" data-level="${section.levelId}" data-kind="${card.kind}" ${card.open ? '' : 'disabled'}>
+          <span>${card.title}</span><small>${card.note}</small></button>`).join('');
+      return `<section class="story-level"><h3>${section.heading}</h3><div class="story-row">${items}</div></section>`;
     }).join('');
   }
 
