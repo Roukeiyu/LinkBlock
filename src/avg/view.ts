@@ -10,6 +10,7 @@ import {
 import { planVictory, type VictoryPlan } from './loop';
 import { rollPlayerName } from './names';
 import { presentLine, substituteProtagonist } from './present';
+import { sceneMusicStem } from './music';
 import { chapterById, CHAPTERS } from './story';
 import type { AvgLine, SceneKind } from './script';
 import { hasSeen, markSeen, normalizePlayerName, protagonistName, readAvg, writeAvg, type AvgSave } from './storage';
@@ -111,7 +112,10 @@ export function mountStory(hooks: StoryHooks) {
       pending = null;
       afterPlan = null;
       if (plan?.after === 'next-level' && plan.nextLevelId) hooks.onEnterLevel(plan.nextLevelId);
-      else hooks.onVictoryDone();
+      else {
+        hooks.onVictoryDone();
+        restoreMusic();
+      }
     } else if (ending === 'journal') {
       restoreMusic();
       renderJournal();
@@ -158,6 +162,17 @@ export function mountStory(hooks: StoryHooks) {
     return presentLine(formed(line, ref), name);
   }
 
+  function paintAuto(on: boolean) {
+    const label = on ? '自动中' : '自动';
+    autoButton.setAttribute('aria-pressed', String(on));
+    autoButton.setAttribute('aria-label', label);
+    autoButton.title = label;
+    const text = autoButton.querySelector('.avg-label');
+    if (text) text.textContent = label;
+    autoButton.querySelector('.avg-ico-play')?.toggleAttribute('hidden', on);
+    autoButton.querySelector('.avg-ico-pause')?.toggleAttribute('hidden', !on);
+  }
+
   function paint() {
     if (!state) return;
     const view = viewOf(state, book);
@@ -194,8 +209,7 @@ export function mountStory(hooks: StoryHooks) {
     const count = view.sceneCount > 1 ? ` · ${view.sceneIndex + 1}/${view.sceneCount}` : '';
     meta.textContent = `${level.title} · ${KIND_LABEL[view.ref.kind]}${count}`;
     backButton.disabled = !view.canBack;
-    autoButton.setAttribute('aria-pressed', String(state.auto));
-    autoButton.textContent = state.auto ? '自动中' : '自动';
+    paintAuto(state.auto);
     skipAllButton.hidden = view.sceneCount < 2;
     advanceButton.disabled = view.waitingChoice;
     advanceButton.setAttribute('aria-disabled', String(view.waitingChoice));
@@ -213,7 +227,7 @@ export function mountStory(hooks: StoryHooks) {
       const current = logList.querySelector('.is-current');
       current?.scrollIntoView({ block: 'nearest' });
     }
-    hooks.useTrack(level.music);
+    hooks.useTrack(sceneMusicStem(view.ref.levelId, view.ref.kind, level.music));
     if (view.waitingChoice && !state.logOpen && !asking && !choices.contains(document.activeElement)) {
       choices.querySelector('button')?.focus();
     }

@@ -133,4 +133,27 @@ describe('appearance variants', () => {
       expect(applyAppearance(chapter.levelId, 'reward', reward, 'monster'), chapter.name).toBe(reward);
     }
   });
+
+  it('refers to the player as 我 in both forms and keeps the wording pairs aligned', () => {
+    for (const chapter of CHAPTERS) {
+      for (const kind of PLAY) {
+        for (const line of linesOf(chapter, kind)) {
+          if (line.speaker) continue;
+          const monster = applyAppearance(chapter.levelId, kind, line.text, 'monster');
+          expect(line.text, `${chapter.levelId} ${kind}`).not.toContain('沈照微');
+          expect(monster, `${chapter.levelId} ${kind} monster`).not.toContain('沈照微');
+          expect(monster, `${chapter.levelId} ${kind}`).not.toContain('阿宁');
+        }
+      }
+      for (const [from, to] of appearancePairs(chapter.levelId)) {
+        expect(from, chapter.name).not.toContain('沈照微');
+        expect(to, `${chapter.name} monster`).not.toContain('沈照微');
+      }
+    }
+    const wolf = linesOf(CHAPTERS[0], 'opening').find(line => line.text.includes('三步'))!;
+    expect(wolf.text).toContain('他在离我三步的地方停下');
+    expect(applyAppearance(1, 'opening', wolf.text, 'monster')).toContain('完整的狼首');
+    expect(applyAppearance(1, 'opening', wolf.text, 'monster')).toContain('他在离我三步的地方停下');
+    expect(applyAppearance(1, 'opening', wolf.text, 'human')).toBe(wolf.text);
+  });
 });

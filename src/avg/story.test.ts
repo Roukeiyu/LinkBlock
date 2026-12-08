@@ -114,4 +114,34 @@ describe('twenty-chapter script', () => {
     });
     expect(scenePlate(3, 'main', { text: '空镜', cutout: null }).cutout).toBeNull();
   });
+
+  it('keeps the player name out of narration and out of the opening before it is asked', () => {
+    const opening = chapterById(1).opening;
+    const askAt = opening.findIndex(line => line.askName);
+    const before = opening.slice(0, askAt);
+    expect(before.length).toBeGreaterThan(0);
+    for (const line of before) {
+      const shown = presentLine(line, '阿宁');
+      const blob = [shown.speaker ?? '', shown.text, ...shown.choice?.flatMap(option => [option.speaker ?? '', option.label, option.reply]) ?? []].join('\n');
+      expect(blob, line.text.slice(0, 24)).not.toContain(PROTAGONIST);
+      expect(blob, line.text.slice(0, 24)).not.toContain('阿宁');
+    }
+    expect(before.find(line => line.text.startsWith('我不住'))).toMatchObject({ speaker: '我', text: '我不住。路过这里，停一下。' });
+
+    for (const chapter of CHAPTERS) {
+      for (const line of [...chapter.opening, ...chapter.main, ...chapter.extra, ...chapter.reward]) {
+        if (!line.speaker) expect(line.text, `${chapter.levelId}`).not.toContain(PROTAGONIST);
+        for (const option of line.choice ?? []) {
+          if (!line.speaker) expect(option.label, chapter.name).not.toContain(PROTAGONIST);
+          if (!option.speaker) expect(option.reply, chapter.name).not.toContain(PROTAGONIST);
+        }
+      }
+    }
+
+    const remembered = chapterById(1).opening.find(line => line.speaker === '卢坎' && line.text.includes(PROTAGONIST));
+    expect(remembered?.text).toBe('沈照微。我嘴里不利落。可我记住了。巡印者是做什么的。盖章吗。我这儿的树不喜欢章。');
+    const named = chapterById(1).opening.find(line => line.askName);
+    expect(presentLine(named!, '阿宁')).toMatchObject({ speaker: '阿宁', text: '阿宁。巡印者。' });
+    expect(presentLine({ speaker: '沈照微', text: '我是巡印者沈照微。' }, '阿宁')).toMatchObject({ speaker: '阿宁', text: '我是巡印者阿宁。' });
+  });
 });

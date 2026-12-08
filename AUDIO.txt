@@ -129,3 +129,28 @@ The title screen and its settings/gallery use this dedicated track; starting
 or resuming a level selects that level's music, and returning home restores
 the menu track. Playback still requires the first user gesture and honors
 music mute, remembered volume and tab visibility. No level audio is replaced.
+
+AVG cutscenes only
+------------------
+Four story loops are separate from the menu track and from every level.music
+combat loop. The game prefers the Opus .ogg and falls back to .mp3. These
+files were committed as provided and were not re-encoded here. Measurements
+and source hashes: public/audio/avg-suno-v1-sources.json.
+
+  初见 opening — avg-night-water-suno-v1 for level 1 卢坎 and level 14 紫绎 only.
+  Every other opening keeps that level's combat track until a stem exists.
+  通关解封 main — avg-unseal-soft-suno-v1 for every chapter, including 10 and 20.
+  满血余韵 extra — avg-afterglow-near-suno-v1 for every chapter.
+  魔物相认 reward — avg-trueform-gaze-suno-v1 for every chapter.
+
+When @enter starts gameplay, the level's combat loop returns with a 1.5 second
+equal-power crossfade from the cutscene stem. Hiding the dialogue box does not
+change the track. The rewards review still has a per-level 背景音乐 button for
+the combat loop, plus 初见 / 通关解封 / 满血余韵 / 魔物相认 buttons that use the
+same sceneMusicStem selection. review/music.html is the listening tab: 菜单曲,
+战斗曲, and 过场曲 / AVG. The AVG group lists every live stem in
+public/audio/avg-suno-v1-sources.json and shows which levels sceneMusicStem
+assigns to it. Playback prefers Opus .ogg, falls back to .mp3, and uses the
+same looping player and default element volume as the per-level buttons.
+The in-game story journal uses the same selection. scripts/prepare-avg-suno-audio.py
+is the optional rebuild helper shipped with the stems; normal builds do not run it.
