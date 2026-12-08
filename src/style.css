@@ -551,6 +551,15 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-log-head h2{margin:0;font-size:18px}
 .avg-log-line{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;font-size:16px;line-height:1.7}
 .avg-log-line.is-current{background:#f6e7c4}
+.avg-chapter{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:28px 24px;background:#000;color:#f6e6c4;text-align:center;pointer-events:auto;cursor:default}
+.avg-chapter[hidden]{display:none}
+.avg-chapter-card{display:flex;flex-direction:column;align-items:center;gap:16px;width:min(680px,100%)}
+.avg-chapter-kicker{margin:0;color:#e7d3a4;font-size:14px;letter-spacing:.48em;text-indent:.48em;line-height:1}
+.avg-chapter-rule{width:min(300px,72%);height:auto;margin:2px 0}
+.avg-chapter h2{margin:0;color:#f6e6c4;font-size:clamp(28px,4.4vw,48px);font-weight:600;letter-spacing:.18em;line-height:1.35}
+.avg-chapter-kind{margin:0;color:#c4a06a;font-size:16px;letter-spacing:.34em;text-indent:.34em}
+@media(max-width:620px){.avg-chapter h2{font-size:26px;letter-spacing:.08em}.avg-chapter-kicker,.avg-chapter-kind{letter-spacing:.28em;text-indent:.28em}}
+.avg.is-chapter-gate .avg-stage,.avg.is-chapter-gate .avg-dock,.avg.is-chapter-gate .avg-log,.avg.is-chapter-gate .avg-reveal{pointer-events:none}
 /* Phone portrait keeps the agreed cover crop. A tall desktop window is a 16:9 stage, so it does not use this crop. */
 @media(max-width:620px) and (orientation:portrait){#avg-figure{left:50%;height:96%}#avg-bg{object-fit:cover;object-position:center center}.avg-box{min-height:22vh;max-height:34vh}}
 @media(max-width:620px){.avg-box{font-size:17px}.avg-panel.is-speech .avg-nameplate{font-size:15px}}

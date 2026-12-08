@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../levels';
 import { presentLine } from './present';
 import { CHAPTERS, chapterById } from './story';
+import { chapterTip } from './chapter-gate';
 import { JOURNAL_UNKNOWN, journalCardTitle, journalHeading, journalPlaceKnown, journalSectionViews, lineVoice } from './view';
 
 describe('avg stage presentation', () => {
@@ -46,6 +47,23 @@ describe('avg stage presentation', () => {
     expect(view).toContain('is-speech');
     expect(view).toContain('is-narration');
     expect(view).toContain('dataset.voice');
+  });
+
+  it('names the next chapter on a black card and keeps that card between levels only', () => {
+    expect(chapterTip('第二关 · 沙漠神殿', 'opening')).toEqual({ kicker: '下一章', title: '第二关 · 沙漠神殿', kind: '初见' });
+    expect(chapterTip('第十关 · 熔冠终庭', 'reward')).toEqual({ kicker: '下一章', title: '第十关 · 熔冠终庭', kind: '魔物相认' });
+    const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+    const html = readFileSync(new URL('../main.ts', import.meta.url), 'utf8');
+    const view = readFileSync(new URL('./view.ts', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.avg-chapter\{[^}]*background:#000/);
+    expect(css).toMatch(/\.avg-chapter\[hidden\]\{[^}]*display:none/);
+    expect(html).toContain('id="avg-chapter"');
+    expect(html).toContain('id="avg-chapter-kicker"');
+    expect(html).toContain('id="avg-chapter-title"');
+    expect(html).toContain('ink_divider.png');
+    expect(view).toContain('CHAPTER_GATE_MS');
+    expect(view).toContain('crossedChapter');
+    expect(view).toContain('setLayerLocked');
   });
 
   it('uses icon-only story controls on phones and keeps the Chinese names', () => {
