@@ -3,6 +3,8 @@ import { artworkRevision, LEVELS } from '../levels';
 import { plateUrl, scenePlate } from './art';
 import { presentLine, substituteProtagonist } from './present';
 import { sceneHanCount } from './script';
+import { dialogueSpansKeptWhole } from './appearance';
+import { splitDialoguePreserving, splitDialogueText } from './sentences';
 import { NPC_NAMES } from './names';
 import { CHAPTERS, OFFICE, PROTAGONIST, chapterById } from './story';
 
@@ -57,7 +59,8 @@ describe('twenty-chapter script', () => {
       const reward = sceneHanCount(chapter.reward);
       expect(reward, `${chapter.levelId} reward ${reward}`).toBeGreaterThanOrEqual(400);
       expect(reward, chapter.name).toBeLessThan(sceneHanCount(chapter.opening) + sceneHanCount(chapter.main));
-      expect(chapter.reward.at(-1)?.text, chapter.name).toMatch(/离开|上路/);
+      const ending = chapter.reward.slice(-6).map(line => line.text).join('');
+      expect(ending, chapter.name).toMatch(/离开|上路/);
     }
   });
 
@@ -74,7 +77,8 @@ describe('twenty-chapter script', () => {
     expect(first).toContain('不居之律');
     expect(CHAPTERS.map(chapter => chapter.name)).toEqual([...NPC_NAMES]);
     const askAt = chapterById(1).opening.findIndex(line => line.askName);
-    expect(chapterById(1).opening[askAt - 1]).toMatchObject({ speaker: '卢坎', text: '路过的人也会有名字。你的呢。' });
+    expect(chapterById(1).opening[askAt - 2]).toMatchObject({ speaker: '卢坎', text: '路过的人也会有名字。' });
+    expect(chapterById(1).opening[askAt - 1]).toMatchObject({ speaker: '卢坎', text: '你的呢。' });
     const campaign = CHAPTERS.flatMap(chapter => [chapter.name, ...[...chapter.opening, ...chapter.main, ...chapter.extra, ...chapter.reward].flatMap(line => [line.speaker ?? '', line.text, ...line.choice?.flatMap(option => [option.label, option.reply, option.speaker ?? '']) ?? []])]).join('\n');
     for (const banned of ['阿澈', '临沙', '柯霁', '柯雊', '洛白', '赫秋', '潮生', '白绛', '霜峤', '暮衡', '烬川', '青角', '金砺', '枢', '珀炎', '夜歌', '霆川', '陨衡', '归衡', '吕西安', '希拉努伊', '奥里希梅', '薇奥莱特', '艾翁', '雅努斯', '阿南刻', 'Ahche', 'Linsha', 'Lucan', 'Menkhet', 'Oisín', 'Céleste', 'Shiranui', 'Orihime', 'Violet', 'Kosmos']) {
       expect(campaign, banned).not.toContain(banned);
@@ -100,9 +104,12 @@ describe('twenty-chapter script', () => {
     expect(scenePlate(1, 'opening', { text: '伤', expression: 'hurt' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(chapterById(1).main.some(line => line.cutout === undefined)).toBe(true);
     expect(artworkRevision(clear.background)).toBe('?v=avg-bg-178');
-    const named = chapterById(1).opening.find(line => line.askName);
+    const namedAt = chapterById(1).opening.findIndex(line => line.askName);
+    const named = chapterById(1).opening[namedAt];
     expect(named?.speaker).toBe('沈照微');
-    expect(named?.text).toBe('沈照微。巡印者。');
+    expect(named?.text).toBe('沈照微。');
+    expect(chapterById(1).opening[namedAt + 1]).toMatchObject({ speaker: '沈照微', text: '巡印者。' });
+    expect(chapterById(1).opening[namedAt + 1].askName).toBeUndefined();
     expect(CHAPTERS.flatMap(chapter => [...chapter.opening, ...chapter.main, ...chapter.extra, ...chapter.reward]).filter(line => line.askName)).toHaveLength(1);
     expect(artworkRevision(clear.cutout!)).toBe('?v=avg-cutout-r2');
     expect(plateUrl(clear.cutout!)).toBe(`review/cutouts/1-human.webp${artworkRevision(clear.cutout!)}`);
@@ -126,7 +133,9 @@ describe('twenty-chapter script', () => {
       expect(blob, line.text.slice(0, 24)).not.toContain(PROTAGONIST);
       expect(blob, line.text.slice(0, 24)).not.toContain('阿宁');
     }
-    expect(before.find(line => line.text.startsWith('我不住'))).toMatchObject({ speaker: '我', text: '我不住。路过这里，停一下。' });
+    const stayed = before.findIndex(line => line.text.startsWith('我不住'));
+    expect(before[stayed]).toMatchObject({ speaker: '我', text: '我不住。' });
+    expect(before[stayed + 1]).toMatchObject({ speaker: '我', text: '路过这里，停一下。' });
 
     for (const chapter of CHAPTERS) {
       for (const line of [...chapter.opening, ...chapter.main, ...chapter.extra, ...chapter.reward]) {
@@ -138,10 +147,52 @@ describe('twenty-chapter script', () => {
       }
     }
 
-    const remembered = chapterById(1).opening.find(line => line.speaker === '卢坎' && line.text.includes(PROTAGONIST));
-    expect(remembered?.text).toBe('沈照微。我嘴里不利落。可我记住了。巡印者是做什么的。盖章吗。我这儿的树不喜欢章。');
+    const rememberedAt = chapterById(1).opening.findIndex(line => line.speaker === '卢坎' && line.text.includes(PROTAGONIST));
+    expect(chapterById(1).opening.slice(rememberedAt, rememberedAt + 6).map(line => line.text)).toEqual([
+      '沈照微。',
+      '我嘴里不利落。',
+      '可我记住了。',
+      '巡印者是做什么的。',
+      '盖章吗。',
+      '我这儿的树不喜欢章。',
+    ]);
+    expect(chapterById(1).opening.slice(rememberedAt, rememberedAt + 6).every(line => line.speaker === '卢坎')).toBe(true);
     const named = chapterById(1).opening.find(line => line.askName);
-    expect(presentLine(named!, '阿宁')).toMatchObject({ speaker: '阿宁', text: '阿宁。巡印者。' });
+    expect(presentLine(named!, '阿宁')).toMatchObject({ speaker: '阿宁', text: '阿宁。' });
     expect(presentLine({ speaker: '沈照微', text: '我是巡印者沈照微。' }, '阿宁')).toMatchObject({ speaker: '阿宁', text: '我是巡印者阿宁。' });
+  });
+
+  it('gives each full stop its own beat and leaves choices in one beat', () => {
+    const main = chapterById(1).main;
+    const hurt = main.findIndex(line => line.text === '不是今晚的伤。');
+    expect(main.slice(hurt, hurt + 5).map(line => [line.speaker, line.text])).toEqual([
+      ['沈照微', '不是今晚的伤。'],
+      ['沈照微', '是住进去的那种。'],
+      ['沈照微', '林子里若有别的说法，我不能替它作证。'],
+      ['沈照微', '我只能告诉你，伤会落在留下我的人身上。'],
+      ['沈照微', '所以我不能留。'],
+    ]);
+    const loosened = main.findIndex(line => line.text === '印松开了。');
+    expect(main.slice(loosened, loosened + 4).map(line => line.text)).toEqual([
+      '印松开了。',
+      '松开的不是住处，是话还能接着说。',
+      '卢坎的耳尖仍热，尾巴却不再发抖。',
+      '他看着我，像要把名字再叫一遍。',
+    ]);
+    expect(main[loosened].speaker).toBeUndefined();
+    const choice = chapterById(1).opening.find(line => line.choice);
+    expect(choice?.text).toBe('狼耳偏过来，鼻尖还停在你的袖口外。卢坎把下一句让给你。');
+    expect(choice?.choice?.[0].reply).toBe('你继续。我听着，不把这句写成留。');
+    expect(splitDialogueText('他说「留下。天亮。」我摇头。他不说话。')).toEqual([
+      '他说「留下。天亮。」我摇头。',
+      '他不说话。',
+    ]);
+    for (const chapter of CHAPTERS) {
+      const preserved = dialogueSpansKeptWhole(chapter.levelId);
+      for (const line of [...chapter.opening, ...chapter.main, ...chapter.extra, ...chapter.reward]) {
+        if (line.choice) continue;
+        expect(splitDialoguePreserving(line.text, preserved), line.text.slice(0, 24)).toEqual([line.text]);
+      }
+    }
   });
 });

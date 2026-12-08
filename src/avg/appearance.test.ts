@@ -7,16 +7,21 @@ import { CHAPTERS } from './story';
 
 const PLAY: readonly SceneKind[] = ['opening', 'main', 'extra'];
 
-function body(levelId: number, kinds: readonly SceneKind[]): string {
+function pieces(levelId: number, kinds: readonly SceneKind[]): string[] {
   const chapter = CHAPTERS.find(item => item.levelId === levelId)!;
   return kinds.flatMap(kind => linesOf(chapter, kind).flatMap(line => [
     line.text,
     ...(line.choice?.flatMap(option => [option.label, option.reply]) ?? []),
-  ])).join('\n');
+  ]));
+}
+
+/** Sentence beats are stored apart. Appearance phrases still have to match the continuous prose. */
+function prose(levelId: number, kinds: readonly SceneKind[]): string {
+  return pieces(levelId, kinds).join('');
 }
 
 function shown(levelId: number, form: 'human' | 'monster'): string {
-  return PLAY.map(kind => applyAppearance(levelId, kind, body(levelId, [kind]), form)).join('\n');
+  return PLAY.map(kind => applyAppearance(levelId, kind, prose(levelId, [kind]), form)).join('');
 }
 
 /** Human-face or human-body phrases that must not survive a monster-form reading. */
@@ -118,7 +123,7 @@ describe('appearance variants', () => {
     for (const chapter of CHAPTERS) {
       const human = shown(chapter.levelId, 'human');
       const monster = shown(chapter.levelId, 'monster');
-      expect(human, chapter.name).toBe(body(chapter.levelId, PLAY));
+      expect(human, chapter.name).toBe(prose(chapter.levelId, PLAY));
       expect(monster, chapter.name).not.toBe(human);
       expect(monster, chapter.name).toContain(NEED[chapter.levelId]);
       for (const name of OLD_NAMES) expect(monster, `${chapter.name} ${name}`).not.toContain(name);
@@ -129,7 +134,7 @@ describe('appearance variants', () => {
       for (const [from] of appearancePairs(chapter.levelId)) {
         expect(human, `${chapter.name} missing ${from.slice(0, 24)}`).toContain(from);
       }
-      const reward = body(chapter.levelId, ['reward']);
+      const reward = prose(chapter.levelId, ['reward']);
       expect(applyAppearance(chapter.levelId, 'reward', reward, 'monster'), chapter.name).toBe(reward);
     }
   });
@@ -150,10 +155,12 @@ describe('appearance variants', () => {
         expect(to, `${chapter.name} monster`).not.toContain('沈照微');
       }
     }
-    const wolf = linesOf(CHAPTERS[0], 'opening').find(line => line.text.includes('三步'))!;
-    expect(wolf.text).toContain('他在离我三步的地方停下');
+    const wolf = linesOf(CHAPTERS[0], 'opening').find(line => line.text.includes('长发又深又乱'))!;
     expect(applyAppearance(1, 'opening', wolf.text, 'monster')).toContain('完整的狼首');
-    expect(applyAppearance(1, 'opening', wolf.text, 'monster')).toContain('他在离我三步的地方停下');
+    expect(applyAppearance(1, 'opening', wolf.text, 'monster')).toContain('黄眼睛');
     expect(applyAppearance(1, 'opening', wolf.text, 'human')).toBe(wolf.text);
+    const step = linesOf(CHAPTERS[0], 'opening').find(line => line.text.includes('三步'))!;
+    expect(step.text).toContain('他在离我三步的地方停下');
+    expect(applyAppearance(1, 'opening', step.text, 'human')).toBe(step.text);
   });
 });

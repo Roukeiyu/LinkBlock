@@ -12,7 +12,7 @@ import { planVictory, type VictoryPlan } from './loop';
 import { rollPlayerName } from './names';
 import { presentLine, substituteProtagonist } from './present';
 import { sceneMusicStem } from './music';
-import { chapterById, CHAPTERS } from './story';
+import { chapterById, CHAPTERS, PROTAGONIST } from './story';
 import type { AvgLine, SceneKind } from './script';
 import { hasSeen, markSeen, normalizePlayerName, protagonistName, readAvg, writeAvg, type AvgSave } from './storage';
 
@@ -22,6 +22,14 @@ const book = bookFromChapters(CHAPTERS);
 export function lineVoice(speaker: string | undefined): 'speech' | 'narration' {
   const name = speaker?.trim();
   return name && name !== '旁白' ? 'speech' : 'narration';
+}
+
+/** 「我」 and the protagonist's name are the player. Every other speaker is an NPC. */
+export function speechSide(speaker: string | undefined, playerName: string): 'narration' | 'player' | 'npc' {
+  if (lineVoice(speaker) !== 'speech') return 'narration';
+  const name = speaker?.trim() ?? '';
+  if (name === '我' || name === PROTAGONIST || name === playerName.trim()) return 'player';
+  return 'npc';
 }
 
 const JOURNAL_KINDS: readonly SceneKind[] = ['opening', 'main', 'extra', 'reward'];
@@ -326,11 +334,15 @@ export function mountStory(hooks: StoryHooks) {
     const spoken = presentLine(formedLine, activeName);
     const voice = lineVoice(spoken.speaker);
     const speech = voice === 'speech';
+    const side = speechSide(spoken.speaker, activeName);
     speaker.hidden = asking || !speech;
     speaker.textContent = speech ? spoken.speaker ?? '' : '';
     panel.classList.toggle('is-speech', speech);
     panel.classList.toggle('is-narration', !speech);
+    panel.classList.toggle('is-player', side === 'player');
+    panel.classList.toggle('is-npc', side === 'npc');
     advanceButton.dataset.voice = voice;
+    advanceButton.dataset.side = side;
     advanceButton.setAttribute('aria-roledescription', speech ? '对白' : '旁白');
     nameField.hidden = !asking;
     text.textContent = spoken.text;

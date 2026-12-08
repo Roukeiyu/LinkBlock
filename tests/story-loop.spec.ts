@@ -53,7 +53,7 @@ test('choices wait for a click, skip uses the default, and the journal can choos
   const story = page.locator('#avg');
   await expect(story).toBeVisible();
   const choices = page.locator('#avg-choices button');
-  for (let i = 0; i < 40 && !(await choices.first().isVisible()); i++) await page.locator('#avg-advance').click();
+  for (let i = 0; i < 120 && !(await choices.first().isVisible()); i++) await page.locator('#avg-advance').click();
   await expect(choices).toHaveCount(2);
   const prompt = await page.locator('#avg-text').textContent();
   await page.locator('#avg-auto').click();
@@ -74,7 +74,7 @@ test('choices wait for a click, skip uses the default, and the journal can choos
   await page.locator('#menu-story').click();
   await page.locator('#story-list button[data-level="1"][data-kind="opening"]').click();
   await expect(story).toBeVisible();
-  for (let i = 0; i < 40 && !(await choices.first().isVisible()); i++) await page.locator('#avg-advance').click();
+  for (let i = 0; i < 120 && !(await choices.first().isVisible()); i++) await page.locator('#avg-advance').click();
   await expect(choices.first()).toBeVisible();
   await choices.first().click();
   await expect(page.locator('#avg-text')).not.toHaveText(prompt!);
@@ -90,7 +90,7 @@ test('monster form shows a monster standee and monster wording, and toggles back
   const story = page.locator('#avg');
   await expect(story).toBeVisible();
   const text = page.locator('#avg-text');
-  for (let i = 0; i < 12 && !(await text.textContent())?.includes('完整的狼首'); i++) await page.locator('#avg-advance').click();
+  for (let i = 0; i < 40 && !(await text.textContent())?.includes('完整的狼首'); i++) await page.locator('#avg-advance').click();
   await expect(text).toContainText('完整的狼首');
   await expect(text).toContainText('黄眼睛');
   await expect(text).not.toContainText('长发又深又乱');
@@ -104,7 +104,7 @@ test('monster form shows a monster standee and monster wording, and toggles back
   await page.locator('#home').click();
   await page.locator('#menu-story').click();
   await page.locator('#story-list button[data-level="1"][data-kind="opening"]').click();
-  for (let i = 0; i < 12 && !(await text.textContent())?.includes('长发又深又乱'); i++) await page.locator('#avg-advance').click();
+  for (let i = 0; i < 40 && !(await text.textContent())?.includes('长发又深又乱'); i++) await page.locator('#avg-advance').click();
   await expect(text).toContainText('狼耳立着');
   await expect(page.locator('#avg-figure')).toHaveAttribute('src', /\/1-human\.webp/);
 });

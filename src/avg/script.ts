@@ -1,3 +1,6 @@
+import { dialogueSpansKeptWhole } from './appearance';
+import { expandDialogueBeats } from './sentences';
+
 /** Visual-novel lines. Speaker is omitted for narration. `cutout: null` hides the figure. */
 export type CutoutId = 'human' | 'human-ninety' | 'human-perfect' | 'monster' | 'monster-ninety' | 'monster-perfect';
 
@@ -152,7 +155,7 @@ function parseChoice(source: string, label: string, index: number): AvgLine {
  * Optional tags may precede the speaker: `@cutout`, `@none`, `@enter`, `@askname`, `@mood soft`.
  * A `@choice` … `@endchoice` block is one prompt plus short replies that merge afterward.
  */
-export function parseScript(source: string, label = 'script'): AvgLine[] {
+export function parseScript(source: string, label = 'script', preserved: readonly string[] = []): AvgLine[] {
   const blocks = source.replace(/\r\n/g, '\n').trim().split(/\n{2,}/);
   const lines: AvgLine[] = [];
   blocks.forEach((block, index) => {
@@ -164,20 +167,21 @@ export function parseScript(source: string, label = 'script'): AvgLine[] {
     }
     const tagged = takeTags(raw, label, index);
     const line = spoken(tagged.body, label, index);
-    lines.push({
+    lines.push(...expandDialogueBeats({
       ...line,
       ...(tagged.cutout !== undefined ? { cutout: tagged.cutout } : {}),
       ...(tagged.expression ? { expression: tagged.expression } : {}),
       ...(tagged.enter ? { enter: true } : {}),
       ...(tagged.askName ? { askName: true } : {}),
-    });
+    }, preserved));
   });
   if (!lines.length) throw new Error(`${label} has no lines`);
   return lines;
 }
 
 export function defineChapter(levelId: number, name: string, main: string, extra: string, reward: string): AvgChapter {
-  const lines = parseScript(main, `${levelId} main`);
+  const preserved = dialogueSpansKeptWhole(levelId);
+  const lines = parseScript(main, `${levelId} main`, preserved);
   const enterAt = lines.findIndex(line => line.enter);
   if (enterAt < 0) throw new Error(`${levelId} main has no @enter beat`);
   if (lines.slice(enterAt + 1).some(line => line.enter)) throw new Error(`${levelId} main has more than one @enter beat`);
@@ -189,7 +193,7 @@ export function defineChapter(levelId: number, name: string, main: string, extra
     name,
     opening,
     main: closing,
-    extra: parseScript(extra, `${levelId} extra`),
-    reward: parseScript(reward, `${levelId} reward`),
+    extra: parseScript(extra, `${levelId} extra`, preserved),
+    reward: parseScript(reward, `${levelId} reward`, preserved),
   };
 }

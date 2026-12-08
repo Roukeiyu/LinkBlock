@@ -6,7 +6,7 @@ import { LEVELS } from '../levels';
 import { presentLine } from './present';
 import { CHAPTERS, chapterById } from './story';
 import { chapterTip } from './chapter-gate';
-import { JOURNAL_UNKNOWN, journalCardTitle, journalHeading, journalPlaceKnown, journalSectionViews, lineVoice } from './view';
+import { JOURNAL_UNKNOWN, journalCardTitle, journalHeading, journalPlaceKnown, journalSectionViews, lineVoice, speechSide } from './view';
 
 describe('avg stage presentation', () => {
   it('fills the view with a cover plate and overlays the dialogue', () => {
@@ -42,11 +42,26 @@ describe('avg stage presentation', () => {
     expect(lineVoice('  ')).toBe('narration');
     expect(lineVoice('卢坎')).toBe('speech');
     expect(lineVoice('沈照微')).toBe('speech');
+    expect(speechSide(undefined, '沈照微')).toBe('narration');
+    expect(speechSide('旁白', '阿宁')).toBe('narration');
+    expect(speechSide('我', '沈照微')).toBe('player');
+    expect(speechSide('沈照微', '沈照微')).toBe('player');
+    expect(speechSide('阿宁', '阿宁')).toBe('player');
+    expect(speechSide('卢坎', '阿宁')).toBe('npc');
+    expect(css).toMatch(/\.avg-panel\.is-npc \.avg-box\{[^}]*#c9965a/);
+    expect(css).toMatch(/\.avg-panel\.is-npc \.avg-nameplate\{[^}]*flex-start/);
+    expect(css).toMatch(/\.avg-panel\.is-player \.avg-box\{[^}]*#f8edd4/);
+    expect(css).toMatch(/\.avg-panel\.is-player \.avg-box\{[^}]*#8a3a32/);
+    expect(css).toMatch(/\.avg-panel\.is-player \.avg-nameplate\{[^}]*flex-end/);
+    expect(css).toMatch(/@container play \(min-width:600px\)\{[^}]*\.avg-box\{[^}]*clamp\(22px/);
     const view = readFileSync(new URL('./view.ts', import.meta.url), 'utf8');
     expect(view).toContain('aria-roledescription');
     expect(view).toContain('is-speech');
     expect(view).toContain('is-narration');
+    expect(view).toContain('is-player');
+    expect(view).toContain('is-npc');
     expect(view).toContain('dataset.voice');
+    expect(view).toContain('dataset.side');
   });
 
   it('names the next chapter on a black card and keeps that card between levels only', () => {
@@ -109,7 +124,7 @@ describe('avg stage presentation', () => {
       expect(shown.text).not.toContain('阿宁');
     }
     const asked = opening.find(line => line.askName)!;
-    expect(presentLine(asked, '阿宁')).toMatchObject({ speaker: '阿宁', text: '阿宁。巡印者。' });
+    expect(presentLine(asked, '阿宁')).toMatchObject({ speaker: '阿宁', text: '阿宁。' });
   });
 });
 
