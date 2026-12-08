@@ -21,6 +21,7 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
     await page.goto('/'); await page.clock.install();
     await page.locator('#menu-start').click();
     await dismissAvgIfOpen(page);
+    await page.locator('#level-settings').click();
     await page.locator('#combat-help').click();
     await expect(page.locator('#combat-guide section')).toHaveCount(20);
     await expect(page.locator('#combat-guide section').first()).toContainText('场上最多 6 只小怪');
@@ -76,8 +77,12 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
       expect(await page.evaluate(() => window.battle().bossAttack!.warning)).toBeGreaterThan(0);
       const angles = await page.evaluate(() => [...(window.battle().bossAttack!.warningAngles ?? [])]);
       if (id > 1) expect(angles.length).toBeGreaterThan(0);
-      const help = await page.locator('#combat-help').boundingBox();
+      const help = await page.locator('#level-settings').boundingBox();
       expect(help!.x).toBeGreaterThanOrEqual(0); expect(help!.x + help!.width).toBeLessThanOrEqual(width);
+      await page.locator('#level-settings').click();
+      const sheet = await page.locator('#level-settings-panel').boundingBox();
+      expect(sheet!.x).toBeGreaterThanOrEqual(-1);
+      expect(sheet!.x + sheet!.width).toBeLessThanOrEqual(width + 1);
       await page.locator('#combat-help').click();
       const elapsed = await page.evaluate(() => window.battle().elapsed);
       const beforePause = await page.evaluate(() => window.firedProjectiles);
@@ -93,6 +98,7 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
       }
       expect(await page.evaluate(() => window.battle().elapsed), `level ${id} should resume`).toBeGreaterThanOrEqual(resumedAt + 0.7);
       expect(await page.evaluate(() => window.firedProjectiles), `level ${id} should fire its first volley`).toBeGreaterThan(0);
+      await page.locator('#level-settings').click();
       await page.locator('#restart').click();
       await expect(page.locator('#state-label')).toHaveText('选择起点');
       expect(await page.evaluate(() => window.battle().hazards.length)).toBe(0);

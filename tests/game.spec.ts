@@ -276,8 +276,8 @@ for (const viewport of ['desktop', 'phone']) test(`random opening has varied saf
 });
 
 test('random opening selection pauses, stays empty and auto-confirms the final rectangle at five seconds', async ({ page }) => {
-  await page.locator('#sound').focus(); await page.keyboard.press('Space');
-  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('#state-label')).toHaveText('选择起点');
+  await page.locator('#level-settings').focus(); await page.keyboard.press('Space');
+  await expect(page.locator('#level-settings-panel')).toBeVisible(); await expect(page.locator('#state-label')).toHaveText('选择起点');
   await page.locator('#board').focus();
   await page.clock.runFor(1000); expect((await probe(page)).enemyBodies).toHaveLength(0);
   await page.keyboard.press('KeyP'); await page.clock.runFor(10000); await expect(page.locator('#state-label')).toHaveText('已暂停');
@@ -699,8 +699,10 @@ for (const variant of ['left edge', 'right edge', 'safe area']) test(`island coa
   await session.send('Input.dispatchTouchEvent', { type: variant === 'safe area' ? 'touchCancel' : 'touchEnd', touchPoints: [] }); await page.clock.runFor(500); await session.detach();
   expect((await probe(page)).player).toEqual({ x: 24, y: 18 }); expect((await probe(page)).trail).toHaveLength(0); await expect(pad).toHaveAttribute('aria-pressed', 'false');
   expect(await pad.evaluate(e => (e as HTMLElement).style.getPropertyValue('--origin-x'))).toBe('');
+  await page.locator('#level-settings').click();
   await page.locator('#pause').click(); await expect(page.locator('#state-label')).toHaveText('已暂停'); await page.locator('#pause').click();
   await page.locator('#control-mode').click(); await expect(page.locator('.touch-controls')).toHaveAttribute('data-mode', 'two-left'); await expect(pad).toBeHidden();
+  await page.locator('#level-settings').click();
   await page.locator('#restart').click(); await expect(page.locator('#state-label')).toHaveText('选择起点'); expect(errors).toEqual([]);
 });
 
@@ -1241,10 +1243,11 @@ test('pause, sound, restart and background pause', async ({ page }) => {
   await expect(page.locator('#elapsed')).toHaveText(time!);
   await page.locator('#primary').click();
   await expect(page.locator('#state-label')).toHaveText('探索中');
-  await page.locator('#sound').click();
-  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false');
-  await page.locator('#sound').click();
-  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#level-settings').click();
+  await page.locator('#sfx-volume').evaluate((el: HTMLInputElement) => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('linkblock.fenglin.audio')!).sfx)).toBe(false);
+  await page.locator('#sfx-volume').evaluate((el: HTMLInputElement) => { el.value = '78'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('linkblock.fenglin.audio')!).sfx)).toBe(true);
   await page.keyboard.press('KeyR');
   await expect(page.locator('#state-label')).toHaveText('选择起点');
   await expect(page.locator('#score')).toHaveText('000000');

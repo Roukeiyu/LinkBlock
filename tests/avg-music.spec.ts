@@ -29,9 +29,9 @@ test('opening, victory scenes, and the enter crossfade use the AVG stems', async
   expect(await page.locator('#avg-bg').evaluate(el => getComputedStyle(el).objectPosition)).toBe(position);
   await expect(active(page)).toHaveAttribute('src', /avg-night-water-suno-v1\.ogg$/);
 
-  await page.locator('#music').evaluate((el: HTMLButtonElement) => el.click());
+  await page.locator('#music-volume').evaluate((el: HTMLInputElement) => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await expect.poll(() => active(page).evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
-  await page.locator('#music').evaluate((el: HTMLButtonElement) => el.click());
+  await page.locator('#music-volume').evaluate((el: HTMLInputElement) => { el.value = '62'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await expect.poll(() => active(page).evaluate((el: HTMLAudioElement) => !el.paused && el.currentTime > 0)).toBe(true);
   await page.locator('#music-volume').evaluate((el: HTMLInputElement) => {
     el.value = '40';

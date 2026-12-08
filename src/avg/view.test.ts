@@ -20,7 +20,7 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/\.name-roll[^{]*\{[^}]*width:44px[^}]*height:44px/);
     const html = readFileSync(new URL('../main.ts', import.meta.url), 'utf8');
     expect(html).toMatch(/id="avg-name"[\s\S]*id="avg-name-roll"[\s\S]*<\/label>/);
-    expect(html).toMatch(/id="menu-name-roll"/);
+    expect(html).not.toMatch(/id="menu-name/);
     const nameLabel = html.slice(html.indexOf('id="avg-name"'), html.indexOf('id="avg-advance"'));
     expect(nameLabel).toContain('id="avg-name-roll"');
   });

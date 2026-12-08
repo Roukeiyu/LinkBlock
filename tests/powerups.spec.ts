@@ -39,6 +39,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     const active = await page.evaluate(() => window.powerUpGame().powerUpEffects.stop);
     expect(active).toBeGreaterThan(2.6); expect(active).toBeLessThan(3);
     expect(await page.evaluate(() => window.powerUpGame().powerUp)).toBeUndefined();
+    await page.locator('#level-settings').click();
     await page.locator('#pause').click(); await page.clock.runFor(5000);
     expect(await page.evaluate(() => window.powerUpGame().powerUpEffects.stop)).toBe(active);
     await expect(page.locator('#powerup-status')).toContainText('止步');
