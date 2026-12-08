@@ -93,8 +93,8 @@ describe('unlock schedule', () => {
     expect(first.steps[2].text).toContain('岛岸');
     const rules = pendingLesson(3, 3, blank)!;
     expect(rules.steps[0].text).toContain('75%');
-    expect(rules.steps[0].text).toContain('攻略');
     expect(rules.steps[0].text).toContain('3 条命');
+    expect(rules.steps[0].text).not.toContain('攻略');
     expect(pendingLesson(6, 6, blank)?.steps[0].text).toContain('护盾');
     expect(pendingLesson(8, 8, blank)?.steps[0].text).toContain('移速');
     expect(pendingLesson(8, 8, blank)?.steps[0].text).toContain('拾取范围');

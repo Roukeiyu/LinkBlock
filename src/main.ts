@@ -76,7 +76,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </div>
   <header class="site-header">
     <button id="home" class="brand" type="button" aria-label="返回主界面"><img class="brand-logo" src="${ui('logo.png')}" alt="LinkBlock 解封" /></button>
-    <div class="top-controls" role="toolbar" aria-label="游戏控制"><button id="level-settings" class="ink-tab" type="button" aria-expanded="false" aria-controls="level-settings-panel">${icon('settings')}<span>设置</span></button><div id="level-settings-panel" class="level-settings" role="region" aria-label="设置" hidden><button id="pause" class="ink-tab" type="button" disabled>${icon('pause')}<span>暂停</span><kbd>P</kbd></button><button id="restart" class="ink-tab" type="button">${icon('reset')}<span>重新开始</span><kbd>R</kbd></button><label class="audio-slider"><span>音乐音量</span><input id="music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label><label class="audio-slider"><span>音效音量</span><input id="sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label><button id="open-stats" class="ink-tab" type="button" hidden>属性</button><button id="combat-help" class="ink-tab" type="button">攻略</button></div></div>
+    <div class="top-controls" role="toolbar" aria-label="游戏控制"><button id="level-settings" class="ink-tab" type="button" aria-expanded="false" aria-controls="level-settings-panel">${icon('settings')}<span>设置</span></button><div id="level-settings-panel" class="level-settings" role="region" aria-label="设置" hidden><button id="pause" class="ink-tab" type="button" disabled>${icon('pause')}<span>暂停</span><kbd>P</kbd></button><button id="restart" class="ink-tab" type="button">${icon('reset')}<span>重新开始</span><kbd>R</kbd></button><label class="audio-slider"><span>音乐音量</span><input id="music-volume" type="range" min="0" max="100" value="62" aria-label="音乐音量"></label><label class="audio-slider"><span>音效音量</span><input id="sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label><button id="open-stats" class="ink-tab" type="button" hidden>属性</button></div></div>
   </header>
   <main>
     <section class="intro"><div><p class="eyebrow">解封</p><h1>连接，划出你的领地<span>。</span></h1><p class="intro-copy">画线净化被封住的区域，揭开这一关的封印。</p></div><div class="chapter"><span></span><p>解封</p></div></section>
@@ -981,7 +981,6 @@ function sync() {
   overlay.hidden = story.avgOpen() || !$('#title-screen').hidden || game.phase === 'playing' || selecting || (game.phase === 'won' && effects.length > 0);
   placeShade();
   $('#level-title').textContent = current.title;
-  $('#combat-help').title = `${current.difficulty} · ${game.bossAttack?.name ?? current.names.boss}：${current.tactic}`;
   const showCard = refreshCard || lastPhase !== game.phase;
   if (lastPhase === game.phase && !refreshCard) return;
   refreshCard = false;
@@ -1395,13 +1394,6 @@ function closeStats() {
   }
   target.focus();
 }
-function openCombatGuide() {
-  closeLevelSettings();
-  if (game.phase === 'playing' || game.phase === 'opening') togglePause();
-  clearInput(); $('#combat-guide').hidden = false; placeShade();
-  $('#combat-guide-close').focus();
-}
-$('#combat-help').addEventListener('click', openCombatGuide);
 $('#open-stats').addEventListener('click', openStats);
 $('#menu-stats').addEventListener('click', openStats);
 $('#cover-stats').addEventListener('click', openStats);

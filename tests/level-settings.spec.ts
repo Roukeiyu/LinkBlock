@@ -21,7 +21,7 @@ test('the title settings sheet keeps volumes and drops name and mute switches', 
   await expect(panel).not.toContainText('主角名字');
 });
 
-test('in-level chrome is one settings button for pause, restart, volume and the guide', async ({ page }) => {
+test('in-level chrome is one settings button for pause, restart and volume', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.locator('#menu-start').click();
@@ -32,7 +32,8 @@ test('in-level chrome is one settings button for pause, restart, volume and the 
   await expect(topButtons).toHaveCount(1);
   await expect(topButtons).toHaveText('设置');
   await expect(page.locator('#level-settings-panel')).toBeHidden();
-  await expect(page.locator('#combat-help')).toBeHidden();
+  await expect(page.locator('#combat-help')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '攻略' })).toHaveCount(0);
   await expect(page.locator('#pause')).toBeHidden();
   await expect(page.locator('#music, #sound, #menu-music, #menu-sfx')).toHaveCount(0);
 
@@ -43,7 +44,7 @@ test('in-level chrome is one settings button for pause, restart, volume and the 
   await expect(sheet.locator('#restart')).toContainText('重新开始');
   await expect(sheet.locator('#music-volume')).toBeVisible();
   await expect(sheet.locator('#sfx-volume')).toBeVisible();
-  await expect(sheet.locator('#combat-help')).toHaveText('攻略');
+  await expect(sheet).not.toContainText('攻略');
   await expect(page.locator('#level-settings')).toHaveAttribute('aria-expanded', 'true');
 
   await page.locator('#board').focus();
@@ -63,13 +64,6 @@ test('in-level chrome is one settings button for pause, restart, volume and the 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('linkblock.fenglin.audio')!).musicVolume)).toBe(0);
   await page.locator('#sfx-volume').evaluate((el: HTMLInputElement) => { el.value = '40'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await expect(page.locator('#menu-sfx-volume')).toHaveValue('40');
-
-  await page.locator('#combat-help').click();
-  await expect(page.locator('#combat-guide')).toBeVisible();
-  await expect(page.locator('#state-label')).toHaveText('已暂停');
-  await expect(page.locator('#level-settings-panel')).toBeHidden();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#combat-guide')).toBeHidden();
 
   await page.keyboard.press('KeyR');
   await expect(page.locator('#state-label')).toHaveText('选择起点');

@@ -21,16 +21,18 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
     await page.goto('/'); await page.clock.install();
     await page.locator('#menu-start').click();
     await dismissAvgIfOpen(page);
-    await page.locator('#level-settings').click();
-    await page.locator('#combat-help').click();
     await expect(page.locator('#combat-guide section')).toHaveCount(20);
     await expect(page.locator('#combat-guide section').first()).toContainText('场上最多 6 只小怪');
     await expect(page.locator('#combat-guide section').nth(4)).toContainText('每 4 秒最多补 1 只');
-    const guide = await page.locator('.combat-guide-card').boundingBox();
-    expect(guide!.y).toBeGreaterThanOrEqual(0);
-    expect(guide!.y + guide!.height).toBeLessThanOrEqual(height + 1);
-    await page.keyboard.press('Escape'); await expect(page.locator('#combat-guide')).toBeHidden();
-    await page.locator('#back-menu').click();
+    await page.locator('#level-settings').click();
+    await expect(page.getByRole('button', { name: '攻略' })).toHaveCount(0);
+    await expect(page.locator('#level-settings-panel')).not.toContainText('攻略');
+    const sheet = await page.locator('#level-settings-panel').boundingBox();
+    expect(sheet!.y).toBeGreaterThanOrEqual(0);
+    expect(sheet!.y + sheet!.height).toBeLessThanOrEqual(height + 1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#level-settings-panel')).toBeHidden();
+    await page.locator('#home').click();
     await expect(page.locator('#title-screen')).toBeVisible();
     const names = ['十字 / X 交替', '流沙扇射', '旋转电弧', '血翼夹击', '缺口围猎', '快慢双潮', '三方狐火', '冰晶排射', '四翼石羽', '熔冠轮舞'];
     for (let id = 1; id <= 10; id++) {
@@ -79,18 +81,13 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
       if (id > 1) expect(angles.length).toBeGreaterThan(0);
       const help = await page.locator('#level-settings').boundingBox();
       expect(help!.x).toBeGreaterThanOrEqual(0); expect(help!.x + help!.width).toBeLessThanOrEqual(width);
-      await page.locator('#level-settings').click();
-      const sheet = await page.locator('#level-settings-panel').boundingBox();
-      expect(sheet!.x).toBeGreaterThanOrEqual(-1);
-      expect(sheet!.x + sheet!.width).toBeLessThanOrEqual(width + 1);
-      await page.locator('#combat-help').click();
+      await page.keyboard.press('KeyP');
+      await expect(page.locator('#state-label')).toHaveText('已暂停');
       const elapsed = await page.evaluate(() => window.battle().elapsed);
       const beforePause = await page.evaluate(() => window.firedProjectiles);
-      await page.keyboard.press('KeyR'); await page.keyboard.press('KeyP');
       await page.clock.runFor(1000);
       expect(await page.evaluate(() => window.battle().elapsed)).toBe(elapsed);
       expect(await page.evaluate(() => window.firedProjectiles)).toBe(beforePause);
-      await page.locator('#combat-guide-close').click();
       await page.locator('#primary').click();
       const resumedAt = await page.evaluate(() => window.battle().elapsed);
       for (let i = 0; i < 50 && await page.evaluate(() => window.battle().elapsed) < resumedAt + 0.7; i++) {
