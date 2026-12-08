@@ -1,6 +1,9 @@
 // Sound effects are synthesized in the browser with the Web Audio API (CC0).
 // Background music uses owner-authorized menu and level tracks, loaded on the
-// first gesture. See AUDIO.txt for Suno sources and processing details.
+// first gesture. AVG scenes select their own stems; leaving one for combat or
+// the menu overlaps the two loops. See AUDIO.txt.
+
+import { musicFadeMs } from './avg/music';
 
 export type Mood = 'calm' | 'tense' | 'bright';
 export const MENU_MUSIC = 'curious-pages-suno-v1';
@@ -68,6 +71,12 @@ export class LakeAudio {
   private noise?: AudioBuffer;
   private hum?: { osc: OscillatorNode; gain: GainNode };
   private track?: HTMLAudioElement;
+  private trackGain?: GainNode;
+  private trackSource?: MediaElementAudioSourceNode;
+  private outgoing?: { el: HTMLAudioElement; gain: GainNode; source: MediaElementAudioSourceNode };
+  private outgoingTimer = 0;
+  private outgoingUntil = 0;
+  private mix = 0;
   private stem = MENU_MUSIC;
   private mood: Mood = 'calm';
   private hidden = false;
@@ -82,7 +91,7 @@ export class LakeAudio {
       if (!this.ctx) return;
       if (this.hidden) {
         this.applyMusicGain(0.0001);
-        this.track?.pause();
+        this.pauseTracks();
       } else {
         void this.ctx.resume().catch(() => {});
         this.applyMusicGain();
@@ -117,7 +126,7 @@ export class LakeAudio {
     if (on && this.unlocked && !this.hidden) {
       this.started = true;
       this.startTrack();
-    } else if (!on) this.track?.pause();
+    } else if (!on) this.pauseTracks();
   }
 
   setSfx(on: boolean) {
@@ -288,14 +297,18 @@ export class LakeAudio {
     this.sfxGain.gain.value = this.prefs.sfx ? this.prefs.sfxVolume : 0;
   }
 
-  /** Remember which menu/level loop to play. Fetch only once playback starts. */
+  /** Remember which menu/level loop to play. Fetch only once playback starts.
+   *  The same stem is a no-op, so hiding the dialogue box does not restart it.
+   *  Leaving an AVG stem overlaps the new loop instead of cutting to silence. */
   useTrack(stem: string) {
     if (this.stem === stem) return;
+    const from = this.stem;
     this.stem = stem;
+    this.mix += 1;
     if (!this.track) return;
-    this.track.pause();
-    this.track.src = musicSrc(stem);
-    if (this.started && this.prefs.music && !this.hidden) void this.track.play().catch(() => {});
+    const fadeMs = musicFadeMs(from, stem);
+    if (fadeMs > 0 && this.canCrossfade()) this.beginCrossfade(stem, fadeMs, this.mix);
+    else this.cutTo(stem);
   }
 
   /** Fetch the selected track only after a gesture, then loop it through the music gain. */
@@ -305,22 +318,150 @@ export class LakeAudio {
     if (!ctx || !bus || !this.prefs.music || this.hidden) return;
     const src = musicSrc(this.stem);
     if (!this.track) {
-      const track = new Audio();
-      track.loop = true;
-      track.preload = 'none';
-      track.setAttribute('playsinline', '');
-      track.setAttribute('aria-hidden', 'true');
-      track.style.display = 'none';
-      track.src = src;
-      document.body.appendChild(track);
+      const track = this.makeAudio(src);
+      const gain = ctx.createGain();
+      gain.gain.value = 1;
       const source = ctx.createMediaElementSource(track);
-      source.connect(bus);
+      source.connect(gain);
+      gain.connect(bus);
+      document.body.appendChild(track);
       this.track = track;
+      this.trackGain = gain;
+      this.trackSource = source;
     } else if (!sameMusicSource(this.track.currentSrc || this.track.src, src, document.baseURI)) {
+      this.stopOutgoing();
       this.track.pause();
       this.track.src = src;
+      this.trackGain?.gain.cancelScheduledValues(ctx.currentTime);
+      this.trackGain?.gain.setValueAtTime(1, ctx.currentTime);
     }
+    this.track.dataset.active = 'true';
     void this.track.play().catch(() => {});
+    if (this.outgoing && performance.now() < this.outgoingUntil) void this.outgoing.el.play().catch(() => {});
+  }
+
+  private canCrossfade() {
+    return Boolean(this.ctx && this.musicGain && this.track && this.trackGain && this.trackSource && this.started && this.prefs.music && !this.hidden);
+  }
+
+  private makeAudio(src: string) {
+    const track = new Audio();
+    track.loop = true;
+    track.preload = 'none';
+    track.setAttribute('playsinline', '');
+    track.setAttribute('aria-hidden', 'true');
+    track.style.display = 'none';
+    track.src = src;
+    return track;
+  }
+
+  private cutTo(stem: string) {
+    this.stopOutgoing();
+    if (!this.track) return;
+    if (this.ctx && this.trackGain) {
+      this.trackGain.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.trackGain.gain.setValueAtTime(1, this.ctx.currentTime);
+    }
+    this.track.pause();
+    this.track.src = musicSrc(stem);
+    this.track.dataset.active = 'true';
+    delete this.track.dataset.outgoing;
+    if (this.started && this.prefs.music && !this.hidden) void this.track.play().catch(() => {});
+  }
+
+  /** Equal-power overlap. The outgoing loop stays audible until the incoming one is playing. */
+  private beginCrossfade(stem: string, fadeMs: number, token: number) {
+    const ctx = this.ctx;
+    const bus = this.musicGain;
+    const outgoingEl = this.track;
+    const outgoingGain = this.trackGain;
+    const outgoingSource = this.trackSource;
+    if (!ctx || !bus || !outgoingEl || !outgoingGain || !outgoingSource) {
+      this.cutTo(stem);
+      return;
+    }
+    this.stopOutgoing();
+    const incoming = this.makeAudio(musicSrc(stem));
+    const incomingGain = ctx.createGain();
+    incomingGain.gain.value = 0.0001;
+    const incomingSource = ctx.createMediaElementSource(incoming);
+    incomingSource.connect(incomingGain);
+    incomingGain.connect(bus);
+    document.body.appendChild(incoming);
+    incoming.dataset.active = 'true';
+    delete outgoingEl.dataset.active;
+    outgoingEl.dataset.outgoing = 'true';
+    this.track = incoming;
+    this.trackGain = incomingGain;
+    this.trackSource = incomingSource;
+    this.outgoing = { el: outgoingEl, gain: outgoingGain, source: outgoingSource };
+    void incoming.play().then(() => {
+      if (token !== this.mix || this.track !== incoming) return;
+      const now = ctx.currentTime;
+      const steps = 64;
+      const fadeOut = new Float32Array(steps);
+      const fadeIn = new Float32Array(steps);
+      for (let i = 0; i < steps; i++) {
+        const t = i / (steps - 1);
+        fadeOut[i] = Math.max(0.0001, Math.cos(t * Math.PI / 2));
+        fadeIn[i] = Math.max(0.0001, Math.sin(t * Math.PI / 2));
+      }
+      const dur = fadeMs / 1000;
+      outgoingGain.gain.cancelScheduledValues(now);
+      outgoingGain.gain.setValueAtTime(Math.max(0.0001, outgoingGain.gain.value), now);
+      outgoingGain.gain.setValueCurveAtTime(fadeOut, now + 0.03, dur);
+      incomingGain.gain.cancelScheduledValues(now);
+      incomingGain.gain.setValueCurveAtTime(fadeIn, now + 0.03, dur);
+      this.outgoingUntil = performance.now() + fadeMs + 80;
+      this.outgoingTimer = window.setTimeout(() => {
+        if (token === this.mix) this.finishOutgoing(outgoingEl);
+      }, fadeMs + 80);
+    }).catch(() => {
+      if (token !== this.mix) return;
+      incoming.pause();
+      incoming.remove();
+      incomingGain.disconnect();
+      try { incomingSource.disconnect(); } catch { /* Already disconnected. */ }
+      this.outgoing = undefined;
+      this.track = outgoingEl;
+      this.trackGain = outgoingGain;
+      this.trackSource = outgoingSource;
+      delete outgoingEl.dataset.outgoing;
+      outgoingEl.dataset.active = 'true';
+      if (!outgoingEl.isConnected) document.body.appendChild(outgoingEl);
+      this.cutTo(stem);
+    });
+  }
+
+  private finishOutgoing(el: HTMLAudioElement) {
+    if (!this.outgoing || this.outgoing.el !== el) return;
+    const { el: outgoing, gain, source } = this.outgoing;
+    this.outgoing = undefined;
+    this.outgoingUntil = 0;
+    if (this.outgoingTimer) window.clearTimeout(this.outgoingTimer);
+    this.outgoingTimer = 0;
+    outgoing.pause();
+    outgoing.remove();
+    try { gain.disconnect(); } catch { /* Already disconnected. */ }
+    try { source.disconnect(); } catch { /* Already disconnected. */ }
+  }
+
+  private stopOutgoing() {
+    const outgoing = this.outgoing;
+    this.outgoing = undefined;
+    this.outgoingUntil = 0;
+    if (this.outgoingTimer) window.clearTimeout(this.outgoingTimer);
+    this.outgoingTimer = 0;
+    if (!outgoing) return;
+    outgoing.el.pause();
+    outgoing.el.remove();
+    try { outgoing.gain.disconnect(); } catch { /* Already disconnected. */ }
+    try { outgoing.source.disconnect(); } catch { /* Already disconnected. */ }
+  }
+
+  private pauseTracks() {
+    this.track?.pause();
+    this.outgoing?.el.pause();
   }
 
   private stopHum() {

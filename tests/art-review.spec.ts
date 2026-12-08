@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { dismissAvgIfOpen } from './story-flow';
+import { sceneMusicStem } from '../src/avg/music';
 import { LEVELS, artworkRevision } from '../src/levels';
 
 const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
@@ -1166,4 +1167,97 @@ test('player uses four frames, freezes on pause, and respects reduced motion', a
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.runFor(40); await reset(); await page.clock.runFor(850);
   expect(await samples()).toEqual([0]);
+});
+
+test('BGM tab lists menu, combat, and the four AVG stems', async ({ page }) => {
+  const manifest = JSON.parse(readFileSync(resolve('public/audio/avg-suno-v1-sources.json'), 'utf8')) as {
+    title: string;
+    outputs: { file: string }[];
+  }[];
+  const liveStem = (row: { outputs: { file: string }[] }) => row.outputs.find(output => output.file.endsWith('.ogg') && !output.file.includes('/variants/'))!.file.split('/').pop()!.replace(/\.ogg$/, '');
+  const required = ['avg-night-water-suno-v1', 'avg-unseal-soft-suno-v1', 'avg-afterglow-near-suno-v1', 'avg-trueform-gaze-suno-v1'];
+  const kinds = ['opening', 'main', 'extra', 'reward'] as const;
+  const kindLabel = { opening: '初见', main: '通关解封', extra: '满血余韵', reward: '魔物相认' };
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/review/rewards.html');
+  await expect(page.locator('nav a[aria-current="page"]')).toHaveText('奖励图片');
+  const levelOne = page.locator('#levels section[data-level="1"] .bgm-row');
+  for (const label of ['背景音乐', '初见', '通关解封', '满血余韵', '魔物相认']) {
+    await expect(levelOne.getByRole('button', { name: new RegExp(label) })).toBeVisible();
+  }
+  await page.locator('nav a[href="music.html"]').click();
+  await expect(page).toHaveURL(/\/review\/music\.html$/);
+  await expect(page.locator('nav a[aria-current="page"]')).toHaveText('背景音乐');
+  await expect(page.getByRole('heading', { name: /菜单曲/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /过场曲 \/ AVG/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /战斗曲/ })).toBeVisible();
+
+  const avg = page.locator('#bgm-avg');
+  const stems = await avg.locator('.bgm-entry').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-stem')));
+  expect(stems).toEqual(manifest.map(liveStem));
+  for (const stem of required) expect(stems).toContain(stem);
+  for (const row of manifest) {
+    const stem = liveStem(row);
+    const card = avg.locator(`.bgm-entry[data-stem="${stem}"]`);
+    await expect(card.locator('h3')).toHaveText(row.title);
+    await expect(card.locator('.file')).toHaveText(stem);
+    for (const kind of kinds) {
+      const ids = LEVELS.filter(level => sceneMusicStem(level.id, kind, level.music) === stem).map(level => String(level.id));
+      const usage = card.locator(`[data-kind="${kind}"]`);
+      if (!ids.length) {
+        await expect(usage).toHaveCount(0);
+      } else {
+        await expect(usage).toHaveAttribute('data-levels', ids.join(','));
+        await expect(usage).toContainText(kindLabel[kind]);
+        if (ids.length === LEVELS.length) await expect(usage).toContainText(`全部 ${LEVELS.length} 关`);
+      }
+    }
+  }
+  const night = avg.locator('.bgm-entry[data-stem="avg-night-water-suno-v1"]');
+  await expect(night).toContainText('卢坎');
+  await expect(night).toContainText('紫绎');
+
+  await expect(page.locator('#bgm-menu .bgm-entry')).toHaveCount(1);
+  await expect(page.locator('#bgm-menu')).toContainText('谜趣之门');
+  await expect(page.locator('#bgm-menu .file')).toHaveText('curious-pages-suno-v1');
+  const combat = page.locator('#bgm-combat .bgm-entry');
+  await expect(combat).toHaveCount(LEVELS.length);
+  for (const [index, level] of LEVELS.entries()) {
+    const card = combat.nth(index);
+    await expect(card).toHaveAttribute('data-stem', level.music);
+    await expect(card.locator('h3')).toHaveText(level.title);
+    for (const kind of kinds) {
+      const ids = LEVELS.filter(other => sceneMusicStem(other.id, kind, other.music) === level.music).map(other => String(other.id));
+      const usage = card.locator(`[data-kind="${kind}"]`);
+      if (!ids.length) await expect(usage).toHaveCount(0);
+      else {
+        await expect(usage).toHaveAttribute('data-levels', ids.join(','));
+        await expect(usage).toContainText(kindLabel[kind]);
+      }
+    }
+  }
+
+  const play = night.getByRole('button', { name: '过场曲 月下水岸' });
+  await play.click();
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await expect(play).toHaveText('暂停月下水岸');
+  await expect.poll(async () => page.evaluate(() => (document.querySelector('#review-bgm') as HTMLAudioElement | null)?.src ?? '')).toMatch(/\/audio\/avg-night-water-suno-v1\.ogg$/);
+  expect(await page.evaluate(() => {
+    const audio = document.querySelector('#review-bgm') as HTMLAudioElement;
+    return { loop: audio.loop, volume: audio.volume, paused: audio.paused };
+  })).toEqual({ loop: true, volume: 1, paused: false });
+  const grove = page.locator('#bgm-combat .bgm-entry[data-stem="moonlit-grove"] button.bgm');
+  await grove.click();
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  await expect(grove).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => page.evaluate(() => (document.querySelector('#review-bgm') as HTMLAudioElement | null)?.src ?? '')).toMatch(/\/audio\/moonlit-grove\.ogg$/);
+  await grove.click();
+  await expect(grove).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => (document.querySelector('#review-bgm') as HTMLAudioElement).paused)).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.goto('/review/enemies.html');
+  await expect(page.locator('nav a[href="music.html"]')).toHaveText('背景音乐');
 });
