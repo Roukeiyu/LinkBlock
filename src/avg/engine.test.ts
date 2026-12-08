@@ -75,10 +75,50 @@ describe('playback, skip, and replay', () => {
     const state = startPlayback([ref('main'), ref('extra')]);
     const mid = advance(advance(state, script).state, script).state;
     expect(viewOf(back(mid, script), script)?.line.text).toBe('二');
-    const next = skipScene(state, script).state;
-    expect(viewOf(next, script)?.ref.kind).toBe('extra');
-    expect(viewOf(back(next, script), script)?.line.text).toBe('三');
+    const next = skipScene(state, script);
+    expect(next.crossedChapter).toBe(false);
+    expect(next.state.chapterFloor).toBe(0);
+    expect(viewOf(next.state, script)?.ref.kind).toBe('extra');
+    expect(viewOf(back(next.state, script), script)?.line.text).toBe('三');
     expect(back(state, script)).toBe(state);
+  });
+
+  it('seals the previous chapter once playback enters another level', () => {
+    const queue: SceneRef[] = [
+      { levelId: 1, kind: 'main' },
+      { levelId: 1, kind: 'extra' },
+      { levelId: 2, kind: 'opening' },
+    ];
+    const same = skipScene(startPlayback(queue), script);
+    expect(same.crossedChapter).toBe(false);
+    expect(viewOf(back(same.state, script), script)?.ref).toEqual(queue[0]);
+    const crossed = skipScene(toggleAuto(same.state), script);
+    expect(crossed.crossedChapter).toBe(true);
+    expect(crossed.finished).toBe(false);
+    expect(crossed.state.auto).toBe(true);
+    expect(crossed.state.chapterFloor).toBe(2);
+    expect(crossed.state.logOpen).toBe(false);
+    expect(viewOf(crossed.state, script)?.ref).toEqual(queue[2]);
+    expect(viewOf(crossed.state, script)?.canBack).toBe(false);
+    expect(back(crossed.state, script)).toBe(crossed.state);
+    const later = advance(crossed.state, script).state;
+    expect(later.chapterFloor).toBe(2);
+    expect(viewOf(later, script)?.line.text).toBe('二');
+    expect(viewOf(later, script)?.canBack).toBe(true);
+    const returned = back(later, script);
+    expect(viewOf(returned, script)?.line.text).toBe('一');
+    expect(viewOf(returned, script)?.ref.levelId).toBe(2);
+    expect(back(returned, script)).toBe(returned);
+    const walked = startPlayback([{ levelId: 6, kind: 'extra' }, { levelId: 7, kind: 'opening' }]);
+    const atEnd = advance(advance(walked, script).state, script).state;
+    const intoNext = advance(atEnd, script);
+    expect(intoNext.crossedChapter).toBe(true);
+    expect(intoNext.seen).toEqual([{ levelId: 6, kind: 'extra' }]);
+    expect(intoNext.state.chapterFloor).toBe(1);
+    expect(back(intoNext.state, script)).toBe(intoNext.state);
+    const skipped = skipAll(startPlayback(queue), script);
+    expect(skipped.crossedChapter).toBe(false);
+    expect(skipped.finished).toBe(true);
   });
 
   it('skips the current scene or the rest of the queue', () => {
