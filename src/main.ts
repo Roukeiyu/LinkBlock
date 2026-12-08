@@ -199,6 +199,14 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </div>
     <button id="avg-reveal" class="avg-reveal" type="button" hidden aria-label="显示" title="显示">${icon('eye')}<span class="avg-label">显示</span></button>
     <div id="avg-log-panel" class="avg-log" hidden><div class="avg-log-card" role="dialog" aria-label="剧情记录"><div class="avg-log-head"><h2>回溯</h2><button id="avg-log-close" type="button">关闭</button></div><div id="avg-log-list"></div></div></div>
+    <div id="avg-chapter" class="avg-chapter" hidden role="status" aria-live="polite" tabindex="-1">
+      <div class="avg-chapter-card">
+        <p id="avg-chapter-kicker" class="avg-chapter-kicker"></p>
+        <img class="avg-chapter-rule" alt="" src="${ui('ink_divider.png')}" />
+        <h2 id="avg-chapter-title"></h2>
+        <p id="avg-chapter-kind" class="avg-chapter-kind"></p>
+      </div>
+    </div>
   </div>
   <div id="story" class="gallery" hidden>
     <div class="gallery-card" role="dialog" aria-labelledby="story-title">
