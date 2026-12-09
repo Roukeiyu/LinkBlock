@@ -1149,12 +1149,17 @@ test('player uses four frames, freezes on pause, and respects reduced motion', a
   await dismissAvgIfOpen(page);
   await page.keyboard.press('Space');
   await expect(page.locator('#state-label')).toHaveText('探索中');
+  // The first-level drill freezes the clock. Spirit frames advance on that same clock.
+  await expect(page.locator('#lesson')).toBeVisible();
+  await page.locator('#lesson-skip').click();
+  await expect(page.locator('#lesson')).toBeHidden();
   await page.evaluate(() => {
     const game = window.battle();
     game.enemies = []; game.boss = undefined; game.hazards = []; game.protection = 0;
   });
   const samples = () => page.evaluate(() => [...new Set((window as unknown as { spiritSamples: number[] }).spiritSamples)]);
   const reset = () => page.evaluate(() => { (window as unknown as { spiritSamples: number[] }).spiritSamples.length = 0; });
+  await reset();
   await page.clock.runFor(850);
   expect((await samples()).length).toBe(4);
   await page.keyboard.press('KeyP');
