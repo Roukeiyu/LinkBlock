@@ -16,8 +16,8 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/\.avg-figure-slot\{[^}]*bottom:0/);
     expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-player\) \.avg-figure-slot\{[^}]*right:0/);
     expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-npc\) \.avg-figure-slot/);
-    expect(css).toMatch(/--avg-bust-height/);
-    expect(css).toMatch(/object-position:center top/);
+    expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\),\(orientation:landscape\) and \(max-height:560px\)\{[\s\S]*?\.avg-figure-slot\{[^}]*height:122%/);
+    expect(css).toMatch(/#avg-figure\{[^}]*object-position:top center/);
     expect(css).toMatch(/\.avg-dock\{[^}]*position:absolute/);
     expect(css).toMatch(/\.avg\.is-text-hidden \.avg-dock[^{]*\{[^}]*visibility:hidden/);
     expect(css).toMatch(/@media\(max-width:620px\) and \(orientation:portrait\)\{[\s\S]*?#avg-bg\{[^}]*object-fit:cover/);
@@ -52,10 +52,10 @@ describe('avg stage presentation', () => {
     expect(speechSide('沈照微', '沈照微')).toBe('player');
     expect(speechSide('阿宁', '阿宁')).toBe('player');
     expect(speechSide('卢坎', '阿宁')).toBe('npc');
-    expect(css).toMatch(/\.avg-panel\.is-npc \.avg-box\{[^}]*align-self:flex-start/);
+    expect(css).toMatch(/\.avg-panel\.is-npc \.avg-box\{[^}]*align-self:stretch[^}]*width:100%/);
     expect(css).toMatch(/\.avg-panel\.is-npc \.avg-box\{[^}]*#c9965a/);
     expect(css).toMatch(/\.avg-panel\.is-npc \.avg-nameplate\{[^}]*flex-start/);
-    expect(css).toMatch(/\.avg-panel\.is-player \.avg-box\{[^}]*align-self:flex-end/);
+    expect(css).toMatch(/\.avg-panel\.is-player \.avg-box\{[^}]*align-self:stretch[^}]*width:100%/);
     expect(css).toMatch(/\.avg-panel\.is-player \.avg-box\{[^}]*#f8edd4/);
     expect(css).toMatch(/\.avg-panel\.is-player \.avg-box\{[^}]*#8a3a32/);
     expect(css).toMatch(/\.avg-panel\.is-player \.avg-nameplate\{[^}]*flex-end/);

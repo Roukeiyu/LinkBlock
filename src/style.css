@@ -509,7 +509,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-plate{position:absolute;inset:0}
 #avg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
 /* The standee sits on the name-plate side: NPC and narration on the left, 「我」 on the right.
-   Desktop crops to the upper body and rests that bust on top of the dialogue dock. */
+   On a wide stage it is a full figure, larger than the frame, so the legs pass behind the dialogue dock. */
 .avg-figure-slot{position:absolute;bottom:0;left:0;height:100%;width:max-content;max-width:none;pointer-events:none;z-index:1}
 .avg-figure-slot:has(#avg-figure[hidden]){display:none}
 .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{left:0;right:auto}
@@ -552,11 +552,10 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-height:26vh;max-height:42vh;overflow:auto;text-align:left;padding:16px 18px 18px;border:22px solid transparent;color:#24160c;font-size:17px;line-height:1.75;transition:none}
 .avg-panel.is-narration .avg-box{border-image:url('/ui/torn-parchment.webp') 170 fill / 22px / 0 stretch}
 .avg-panel.is-speech .avg-box{gap:0;padding:0 0 14px;border:3px solid #e7d3a4;border-image:none;border-radius:0;background-color:#3a2414;background-image:linear-gradient(180deg,#4e3422 0%,#3a2414 38%,#2e1c10 100%);background-clip:padding-box;color:#f4e6cc;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08}
-/* Spoken boxes take one side. NPC stays left, with open space on the right.
-   「我」 stays right, and that right edge is the same edge as the toolbar buttons.
-   Narration keeps the full-width parchment. width:auto does not beat flex stretch. */
-.avg-panel.is-npc .avg-box{align-self:flex-start;width:calc(100% - clamp(72px, 22vw, 280px));margin-left:0;margin-right:0;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08,inset 7px 0 0 #c9965a}
-.avg-panel.is-player .avg-box{align-self:flex-end;width:calc(100% - clamp(72px, 22vw, 280px));margin-left:0;margin-right:0;border-color:#6b4428;background-color:#f0ddb4;background-image:linear-gradient(180deg,#f8edd4 0%,#f0ddb4 46%,#e4c98a 100%);color:#24160c;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #fff6,inset -7px 0 0 #8a3a32}
+/* Spoken boxes share one full-width row with the toolbar: left edge with the chapter title, right edge with 返回.
+   NPC keeps the dark wood and a left name tab. 「我」 keeps the light parchment and a right name tab. */
+.avg-panel.is-npc .avg-box{align-self:stretch;width:100%;margin-left:0;margin-right:0;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08,inset 7px 0 0 #c9965a}
+.avg-panel.is-player .avg-box{align-self:stretch;width:100%;margin-left:0;margin-right:0;border-color:#6b4428;background-color:#f0ddb4;background-image:linear-gradient(180deg,#f8edd4 0%,#f0ddb4 46%,#e4c98a 100%);color:#24160c;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #fff6,inset -7px 0 0 #8a3a32}
 .avg-box:disabled{cursor:default}
 .avg-choices{display:flex;flex-direction:column;gap:8px}
 .avg-choices[hidden]{display:none}
@@ -578,13 +577,11 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-chapter-kind{margin:0;color:#c4a06a;font-size:16px;letter-spacing:.34em;text-indent:.34em}
 @media(max-width:620px){.avg-chapter h2{font-size:26px;letter-spacing:.08em}.avg-chapter-kicker,.avg-chapter-kind{letter-spacing:.28em;text-indent:.28em}}
 .avg.is-chapter-gate .avg-stage,.avg.is-chapter-gate .avg-dock,.avg.is-chapter-gate .avg-log,.avg.is-chapter-gate .avg-reveal{pointer-events:none}
-/* Desktop and short landscape: half-body (head through the hips) standing on the dialogue dock,
-   so the text box does not cut the legs off. Hiding the text reveals the full standee again. */
+/* Wide stage: full standee, head near the top, legs continuing behind the dialogue dock.
+   The stage clips only what falls past the frame. There is no horizontal crop in the open background. */
 @media(min-width:621px) and (min-height:561px),(orientation:landscape) and (max-height:560px){
- .avg:not(.is-text-hidden) .avg-figure-slot{bottom:var(--avg-figure-bottom, 30%);height:var(--avg-bust-height, 62%);width:var(--avg-bust-width, 40%);max-width:46%;overflow:hidden}
- .avg:not(.is-text-hidden) #avg-figure{width:100%;height:172.4138%;object-fit:cover;object-position:center top}
- .avg.is-text-hidden .avg-figure-slot{bottom:0;height:100%;width:max-content;max-width:72%;overflow:visible}
- .avg.is-text-hidden #avg-figure{width:auto;height:100%;object-fit:contain;object-position:bottom center}
+ .avg-figure-slot{top:0;bottom:auto;height:122%;width:max-content;max-width:none;overflow:visible}
+ #avg-figure{width:auto;height:100%;object-fit:contain;object-position:top center}
 }
 /* Phone portrait keeps the agreed cover crop and a full-body standee on the name side.
    A half-body crop is too wide for this narrow stage, so the legs may still pass behind the box.
@@ -646,7 +643,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .avg-box{font-size:clamp(22px, 0.4rem + 1.35cqi, 40px)}
  .avg-panel.is-speech .avg-nameplate{font-size:clamp(18px, 0.35rem + 0.95cqi, 28px);padding:10px 20px 9px}
  .avg-choices button{font-size:clamp(18px, 0.4rem + 1.05cqi, 30px);padding:12px 18px}
- .avg-panel.is-npc .avg-box,.avg-panel.is-player .avg-box{width:calc(100% - clamp(96px, 22cqi, 320px));margin-left:0;margin-right:0}
+ .avg-panel.is-npc .avg-box,.avg-panel.is-player .avg-box{width:100%;margin-left:0;margin-right:0}
  .avg-panel.is-npc #avg-text{padding:clamp(16px, 1.6cqi, 28px) clamp(18px, 2cqi, 36px) 0 clamp(22px, 2.4cqi, 40px)}
  .avg-panel.is-player #avg-text{padding:clamp(16px, 1.6cqi, 28px) clamp(22px, 2.4cqi, 40px) 0 clamp(18px, 2cqi, 36px)}
  .avg-panel.is-narration .avg-box{padding:clamp(18px, 2cqi, 32px) clamp(22px, 2.4cqi, 40px) clamp(20px, 2.2cqi, 36px)}

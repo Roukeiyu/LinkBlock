@@ -61,13 +61,22 @@ test('desktop windows letterbox or pillarbox a 16:9 shell without stretching the
     for (let i = 0; i < 16 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
     await expect(figure).toBeVisible();
     const figureBox = await box(page, '#avg-figure-slot');
-    expect(figureBox.x + figureBox.width / 2, `${viewport.width}x${viewport.height}`).toBeLessThan(stage.x + stage.width * 0.4);
-    const dock = await box(page, '.avg-dock');
-    near(figureBox.y + figureBox.height, dock.y, 12);
-    const text = await box(page, '#avg-text');
-    const controls = await box(page, '.avg-controls');
-    expect(figureBox.y + figureBox.height).toBeLessThanOrEqual(text.y + 2);
-    expect(figureBox.x + figureBox.width).toBeLessThanOrEqual(controls.x + 2);
+    expect(figureBox.x + figureBox.width / 2, `${viewport.width}x${viewport.height}`).toBeLessThan(stage.x + stage.width * 0.45);
+    near(figureBox.y, stage.y, 8);
+    expect(figureBox.y + figureBox.height, `${viewport.width}x${viewport.height}`).toBeGreaterThan(stage.y + stage.height);
+    const readable = await page.evaluate(() => {
+      const text = document.querySelector('#avg-text')!.getBoundingClientRect();
+      const controls = document.querySelector('.avg-controls button')!.getBoundingClientRect();
+      const at = (x: number, y: number) => document.elementFromPoint(x, y);
+      const textHit = at(text.left + text.width / 2, text.top + Math.min(24, text.height / 2));
+      const buttonHit = at(controls.left + controls.width / 2, controls.top + controls.height / 2);
+      return {
+        text: textHit === document.querySelector('#avg-text') || textHit === document.querySelector('#avg-advance'),
+        button: buttonHit === document.querySelector('.avg-controls button') || buttonHit?.closest('.avg-controls') != null,
+      };
+    });
+    expect(readable.text, `${viewport.width}x${viewport.height}`).toBe(true);
+    expect(readable.button, `${viewport.width}x${viewport.height}`).toBe(true);
     await page.locator('#avg-hide').click();
     await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'hidden');
     const hiddenBg = await box(page, '#avg-bg');
@@ -209,7 +218,7 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
     const npcControls = await box(page, '.avg-controls');
     const meta = await box(page, '#avg-meta');
     near(npcBox.x, meta.x, 6);
-    expect(npcControls.x + npcControls.width - (npcBox.x + npcBox.width), `${viewport.width}x${viewport.height}`).toBeGreaterThan(48);
+    near(npcBox.x + npcBox.width, npcControls.x + npcControls.width, 6);
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -219,8 +228,9 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   await expect(panel).toHaveClass(/is-player/);
   const playerBox = await box(page, '#avg-advance');
   const playerControls = await box(page, '.avg-controls');
+  const playerMeta = await box(page, '#avg-meta');
+  near(playerBox.x, playerMeta.x, 6);
   near(playerBox.x + playerBox.width, playerControls.x + playerControls.width, 6);
-  expect(playerBox.x).toBeGreaterThan(48);
   const nameBox = await page.locator('#avg-name-input').boundingBox();
   expect(nameBox!.height).toBeGreaterThanOrEqual(44);
   expect(await page.locator('#avg-name-input').evaluate(element => getComputedStyle(element).color)).toBe('rgb(36, 22, 12)');
