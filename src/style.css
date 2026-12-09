@@ -236,7 +236,7 @@ body{background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--seal) 1
 }
 @media(max-width:620px) and (orientation:portrait){
  .seal-hud{flex-wrap:wrap;padding:6px 8px 0}
- .hud-side{flex-direction:row;align-items:center;justify-content:space-between;width:100%}
+ .hud-side{flex-direction:row;align-items:center;justify-content:flex-end;gap:8px;width:auto;justify-self:end}
  .badge-row{width:100%;justify-content:center}
  .portrait{width:44px;height:44px}
  .life-seal{width:12px;height:12px}
@@ -272,7 +272,7 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 .score{color:#1a0e08}
 .purity-caption,.purity-caption .muted,.charm span,.level-list button small,.level-list button b,.gallery-item span,.gallery-item small,.seal-count{color:#1a0e08;text-shadow:none;font-weight:700}
 .purity-caption{font-size:13px;letter-spacing:.08em}
-.frame-fit{--side:clamp(28px,5.5cqmin,64px);--top:clamp(22px,5.5cqh,56px);--bot:clamp(18px,4.6cqh,46px);background-color:#5c3c22;background-image:linear-gradient(#5c3c22,#5c3c22),var(--page-frame);background-blend-mode:multiply,normal;background-size:auto,100% 100%;background-repeat:no-repeat;background-position:center}
+.frame-fit{--side:clamp(28px,5.5cqmin,64px);--top:clamp(22px,5.5cqh,56px);--bot:clamp(36px,5.2cqh,52px);background-color:#5c3c22;background-image:linear-gradient(#5c3c22,#5c3c22),var(--page-frame);background-blend-mode:multiply,normal;background-size:auto,100% 100%;background-repeat:no-repeat;background-position:center}
 .rail,.frame-side{background:none;box-shadow:none}
 .purity-bar>.bar-channel{background:#efe2c8;border-color:#6b4a2a}
 .bar-fill-window{background:linear-gradient(90deg,color-mix(in srgb,var(--seal) 35%,#6b3a24),color-mix(in srgb,var(--seal) 70%,#3a2414))}
@@ -482,7 +482,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .level-title{font-size:10px}
  .board-footer{height:22px;min-height:22px}
  .mobile-game-status{min-height:22px;padding:0 8px}
- .frame-fit{--side:clamp(8px,3cqmin,28px);--top:clamp(6px,4cqh,28px);--bot:clamp(6px,3.2cqh,22px)}
+ .frame-fit{--side:clamp(8px,3cqmin,28px);--top:clamp(6px,4cqh,28px);--bot:clamp(32px,4.6cqh,40px)}
 }
 @media(max-width:360px) and (orientation:portrait) and (max-height:780px){
  .site-header{padding:1px 4px;gap:1px}
@@ -640,12 +640,11 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 
 /* Phones keep a stacked sheet. The 16:9 stage below lifts the same pieces into side columns. */
 .side-stack,.side-rail,.stage-column{display:contents}
-.game-main{display:grid;flex:1;min-height:0;width:100%;align-items:center;gap:4px 8px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"brand brand gear" "portrait purity side" "charms charms charms" "board board board" "lesson lesson lesson" "footer footer footer" "status status status" "touch touch touch"}
+.game-main{display:grid;flex:1;min-height:0;width:100%;align-items:center;gap:4px 8px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"brand brand gear" "portrait side side" "charms charms charms" "board board board" "lesson lesson lesson" "footer footer footer" "status status status" "touch touch touch"}
 #home{grid-area:brand;justify-self:start;padding:6px 8px 0}
 .top-controls{grid-area:gear;justify-self:end;margin-left:0;padding:6px 8px 0}
 .portrait{grid-area:portrait}
-.purity{grid-area:purity;min-width:0}
-.hud-side{grid-area:side}
+.hud-side{grid-area:side;justify-self:end}
 .badge-row{grid-area:charms;justify-self:stretch}
 .badge-row,.charms{justify-content:center}
 .board-stage{grid-area:board;align-self:stretch;justify-self:stretch}
@@ -665,10 +664,9 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .side-left .brand-logo{height:20px}
  .side-left .portrait{width:32px;height:32px}
  .side-left .charm{width:28px}
- .side-left .hud-side{align-items:center;width:100%}
+ .side-left .hud-side{align-items:center;justify-self:center;width:100%}
  .side-right{align-items:stretch}
  .side-right .top-controls{width:100%;padding:0;justify-content:center}
- .side-right .purity,.side-right .purity-bar,.side-right .purity-bar.progress-track{width:100%}
  .side-right .lesson{flex-direction:column;align-items:stretch;margin:0;width:100%}
  #home,.portrait,.hud-side,.badge-row,.top-controls,.purity,#lesson,.board-stage,.board-footer,.mobile-game-status,.touch-controls{grid-area:auto}
 }
@@ -688,19 +686,30 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .board-footer{flex:none;height:28px;min-height:28px}
  .side-left .brand{padding:0}
  .side-left .brand-logo{height:28px;max-width:100%}
- .side-left .hud-side{align-items:center;width:100%}
+ .side-left .hud-side{align-items:center;justify-self:center;width:100%}
  .side-left .badge-row,.side-left .charms{flex-wrap:wrap;max-width:100%}
  .side-left .charm{width:40px}
  .side-right .top-controls{width:100%;margin:0;padding:0;justify-content:flex-end}
- .side-right .purity{flex:none;width:100%;min-width:0}
- .side-right .purity-bar,.side-right .purity-bar.progress-track{width:100%;min-width:0}
- .side-right .bar-channel{min-width:0}
- .side-right .purity-bar{gap:4px}
- .side-right .bar-sigil{width:14px;height:14px}
- .side-right .bar-readout{min-width:3.6em;font-size:13px;letter-spacing:0}
- .side-right .level-title{white-space:normal}
  .side-right .lesson{flex-direction:column;align-items:stretch;margin:0;width:100%}
  .side-right .lesson p{white-space:pre-line}
  .side-right .lesson-actions{justify-content:flex-end;flex-wrap:wrap}
  #home,.portrait,.hud-side,.badge-row,.top-controls,.purity,#lesson,.board-stage,.board-footer,.mobile-game-status,.touch-controls{grid-area:auto}
+}
+
+/* The purity meter lives in the bottom wooden rail, one row as wide as the board. */
+.frame-row.bot{align-items:center;justify-content:center;padding-inline:var(--side);overflow:hidden}
+.frame-row.bot .purity{display:flex;flex-direction:row;align-items:center;gap:8px;flex:1 1 auto;width:100%;min-width:0;max-height:100%;margin:0;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,#f6e6c4 88%,transparent);box-shadow:inset 0 0 0 1px #6b4a2a66}
+.frame-row.bot .level-title{flex:0 1 auto;max-width:38%;min-width:0;margin:0;font-size:13px}
+.frame-row.bot .purity-bar.progress-track{flex:1 1 72px;width:auto;min-width:36px;max-width:none;height:22px;gap:6px}
+.frame-row.bot .bar-channel{min-width:0}
+.frame-row.bot .bar-sigil{width:16px;height:16px}
+.frame-row.bot .bar-readout{min-width:3.2em;font-size:14px}
+.frame-row.bot .purity-caption{flex:0 0 auto;margin:0;white-space:nowrap;font-size:13px}
+@media(max-width:620px){
+ .frame-row.bot .purity{gap:4px;padding:1px 6px}
+ .frame-row.bot .level-title{max-width:34%;font-size:10px}
+ .frame-row.bot .purity-bar.progress-track{height:18px;gap:4px}
+ .frame-row.bot .bar-sigil{width:12px;height:12px}
+ .frame-row.bot .bar-readout{min-width:2.8em;font-size:12px}
+ .frame-row.bot .purity-caption{font-size:11px;letter-spacing:0}
 }

@@ -93,18 +93,6 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           </div>
           <div class="side-rail side-right">
             <div class="top-controls" role="toolbar" aria-label="游戏控制"><button id="level-settings" class="ink-tab icon-button" type="button" aria-expanded="false" aria-label="暂停">${icon('gear')}</button></div>
-            <div class="purity">
-              <span id="level-title" class="level-title"></span>
-              <div class="purity-bar progress-track" role="progressbar" aria-label="净化进度" aria-valuemin="0" aria-valuemax="75" aria-valuenow="0">
-                <span class="sigil bar-sigil" aria-hidden="true"></span>
-                <div class="bar-channel">
-                  <div id="progress-fill" class="bar-fill-window"></div>
-                  <i class="bar-goal" aria-hidden="true"></i>
-                </div>
-                <strong id="percent" class="bar-readout">0.0<span>%</span></strong>
-              </div>
-              <span class="stat-label purity-caption">净化 <span class="muted">/ 75%</span></span>
-            </div>
             <div id="lesson" class="lesson" hidden role="status" aria-live="polite"><p id="lesson-text"></p><div class="lesson-actions"><button id="lesson-skip" class="ink-tab" type="button">跳过</button><button id="lesson-next" class="ink-tab" type="button">下一步</button></div></div>
           </div>
         </div>
@@ -124,7 +112,20 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
               </div>
               <div class="frame-side right"></div>
             </div>
-            <div class="frame-row bot"><div class="rail"></div></div>
+            <div class="frame-row bot">
+              <div class="purity">
+                <span id="level-title" class="level-title"></span>
+                <div class="purity-bar progress-track" role="progressbar" aria-label="净化进度" aria-valuemin="0" aria-valuemax="75" aria-valuenow="0">
+                  <span class="sigil bar-sigil" aria-hidden="true"></span>
+                  <div class="bar-channel">
+                    <div id="progress-fill" class="bar-fill-window"></div>
+                    <i class="bar-goal" aria-hidden="true"></i>
+                  </div>
+                  <strong id="percent" class="bar-readout">0.0<span>%</span></strong>
+                </div>
+                <span class="stat-label purity-caption">净化 <span class="muted">/ 75%</span></span>
+              </div>
+            </div>
           </div>
         </div>
         <div class="board-footer"><span><i id="state-dot" class="state-dot"></i><span id="state-label">准备就绪</span></span><span id="elapsed">00:00</span><span id="notice-slot"><span id="toast" class="toast" role="status" aria-live="polite"><span class="toast-full"></span><span class="toast-compact" aria-hidden="true"></span></span></span></div>
