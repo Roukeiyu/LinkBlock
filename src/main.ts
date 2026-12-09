@@ -12,7 +12,7 @@ import { lakeAudio, MENU_MUSIC } from './audio';
 import { POWER_UP_COLORS, POWER_UP_KINDS, POWER_UP_LABELS, POWER_UP_RADIUS, POWER_UP_RESPAWN_SECONDS, WARD_RADIUS, type PowerUp } from './powerups';
 import { SLAY_INK, SLAY_INK_GLOW } from './slay-ink';
 import { CHARACTER_FORM_KEY, hasChosenCharacterForm, readCharacterForm, type CharacterForm } from './avg/form';
-import { mountStory } from './avg/view';
+import { mountStory, type AvgLevelEntry } from './avg/view';
 import { STAT_CAP, STAT_COST, STAT_IDS, STAT_LABELS, STAT_NOTES, adjustAllocation, badgePoints, emptyAllocation, modifiersFor, readAllocation, spent, writeAllocation, PROGRESS_STORAGE_KEYS, type StatAllocation, type StatId } from './stats';
 import { approachDirection, capturePlan, directionVector, movementGoal, readyForDrillStand, shoreStand, travelAlong, type CapturePlan } from './drill';
 import { advanceLesson, campaignReach, coverStatNote, mergeUnlocked, pendingLesson, powerUpSpawnFor, readTutorial, rememberLesson, statsPanelCopy, unlockedStats, visibleAllocation, writeTutorial, TUTORIAL_KEY, type Lesson, type LessonSignal, type LessonStep, type TutorialMemory } from './tutorial';
@@ -363,18 +363,22 @@ function statsWritable(opener: HTMLElement | null = statsOpener) {
 }
 let battleRushClear = 0;
 let battleRushZoom = 0;
-/** Lines, a fast push-in, then a brief black. The level is already underneath, so black lifts onto the board. */
-function playBattleRush() {
+function stopBattleRush() {
   window.clearTimeout(battleRushClear);
   window.clearTimeout(battleRushZoom);
-  const stage = $('.game-main');
-  stage.classList.remove('is-battle-rush');
+  battleRushClear = 0;
+  battleRushZoom = 0;
+  $('.game-main').classList.remove('is-battle-rush');
   const rush = $('#battle-rush');
-  if (reducedMotion.matches) {
-    rush.hidden = true;
-    rush.classList.remove('is-on');
-    return;
-  }
+  rush.hidden = true;
+  rush.classList.remove('is-on');
+}
+/** Lines, a fast push-in, then a brief black. The level is already underneath, so black lifts onto the board. */
+function playBattleRush() {
+  stopBattleRush();
+  if (reducedMotion.matches) return;
+  const stage = $('.game-main');
+  const rush = $('#battle-rush');
   rush.hidden = false;
   rush.classList.remove('is-on');
   void rush.offsetWidth;
@@ -388,9 +392,11 @@ function playBattleRush() {
     stage.classList.remove('is-battle-rush');
   }, 420);
 }
-function startRun() {
+/** Comic only when the AVG handoff passes `battleRush`. Restart and every other start go straight in. */
+function startRun(entry: Partial<AvgLevelEntry> = {}) {
   if (game.phase !== 'ready') return;
-  playBattleRush();
+  if (entry.battleRush) playBattleRush();
+  else stopBattleRush();
   runAllocation = { ...allocation };
   bindModifiers();
   game.start();
@@ -405,7 +411,7 @@ const story = mountStory({
   onMenu: () => !$('#title-screen').hidden,
   rewardsFor: levelId => rewardsFor(codex, levelId),
   onVictoryDone: () => { refreshCard = true; sync(); },
-  onEnterLevel: levelId => beginLevel(levelId, 'story'),
+  onEnterLevel: (levelId, entry) => beginLevel(levelId, 'story', entry),
   onLeave: () => showMenu(),
   shade: () => placeShade(),
   characterForm: () => monsterForm ? 'monster' : 'human',
@@ -636,7 +642,8 @@ function loadLevelMask(level: LevelDef) {
   };
   image.src = asset(monsterForm ? monsterAsset(level.id, 'mask') : level.mask);
 }
-function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
+function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start', entry: Partial<AvgLevelEntry> = {}) {
+  stopBattleRush();
   if (how !== 'story') story.closeAll();
   current = levelById(id);
   const cleared = progress.cleared.includes(id);
@@ -674,7 +681,7 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
     sync();
     return;
   }
-  startRun();
+  startRun(entry);
   refreshCard = true;
   sync(); canvas.focus({ preventScroll: true }); render();
 }
