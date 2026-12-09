@@ -121,7 +121,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           <span class="board-corner top-left" aria-hidden="true"></span><span class="board-corner bottom-right" aria-hidden="true"></span>
           <div id="powerup-status" class="powerup-status" role="status" aria-live="off" hidden></div>
           <div id="opening-hint" hidden aria-label="空格或动作键确认起点，5秒后自动选定"></div>
-          <div id="drill" class="drill" hidden aria-hidden="true"><svg class="drill-shade" aria-hidden="true"><defs><mask id="drill-mask" maskUnits="userSpaceOnUse"><rect id="drill-mask-bg" x="0" y="0" width="100%" height="100%" fill="white"/><g id="drill-holes" fill="black" stroke="black" stroke-linecap="round" stroke-linejoin="round"><polyline id="drill-hole-path" fill="none"/><circle id="drill-hole"/></g></mask></defs><rect id="drill-dim" x="0" y="0" width="100%" height="100%" fill="#120c08" fill-opacity="0.78" mask="url(#drill-mask)"/></svg><svg class="drill-ink" aria-hidden="true"><polyline id="drill-ink-path" fill="none"/><circle id="drill-ring" fill="none"/><g id="drill-pointer" visibility="hidden"><g id="drill-pointer-pulse"><path d="M-36,-20 H4 L4,-34 L46,0 L4,34 L4,20 H-36 Z" fill="#9a3e00"/><path d="M-32,-15 H6 L6,-27 L38,0 L6,27 L6,15 H-32 Z" fill="#ff9a1a" stroke="#fff3c4" stroke-width="2.5"/></g></g></svg><div id="drill-plaque" class="drill-plaque is-bottom"><p id="drill-text"></p><div id="drill-keys" class="drill-keys"></div></div></div>
+          <div id="drill" class="drill" hidden aria-hidden="true"><svg class="drill-shade" aria-hidden="true"><defs><mask id="drill-mask" maskUnits="userSpaceOnUse"><rect id="drill-mask-bg" x="0" y="0" width="100%" height="100%" fill="white"/><g id="drill-holes" fill="black" stroke="black" stroke-linecap="round" stroke-linejoin="round"><polyline id="drill-hole-path" fill="none"/><circle id="drill-hole"/></g></mask></defs><rect id="drill-dim" x="0" y="0" width="100%" height="100%" fill="#120c08" fill-opacity="0.78" mask="url(#drill-mask)"/></svg><svg class="drill-ink" aria-hidden="true"><polyline id="drill-ink-path" fill="none"/><circle id="drill-ring" fill="none"/><g id="drill-pointer" visibility="hidden" fill="none" stroke-linecap="round" stroke-linejoin="round"><g id="drill-pointer-pulse"><path d="M-34 0 H14" stroke="#b8741c" stroke-width="4"/><path d="M-34 0 H14" stroke="#ffe6ae" stroke-width="1.7"/><path d="M8 -7 L26 0 L8 7" stroke="#b8741c" stroke-width="4"/><path d="M8 -7 L26 0 L8 7" stroke="#ffe6ae" stroke-width="1.7"/></g></g></svg><div id="drill-plaque" class="drill-plaque is-bottom"><p id="drill-text"></p><div id="drill-keys" class="drill-keys"></div></div></div>
         </div>
               </div>
               <div class="frame-side right"></div>
@@ -1497,18 +1497,18 @@ function paintDrill() {
   holePath.setAttribute('points', ink);
   inkPath.setAttribute('points', ink);
   holePath.setAttribute('stroke-width', '0');
-  inkPath.setAttribute('stroke-width', String(shownRoute ? Math.max(26, spot.unit * 1.8) : 0));
+  inkPath.setAttribute('stroke-width', String(shownRoute ? Math.max(12, spot.unit * 0.9) : 0));
   const aim = allow === 'any' ? 'up' : allow;
   const vector = directionVector(aim);
   const pointer = document.querySelector('#drill-pointer')!;
   const angle = { right: 0, down: 90, left: 180, up: -90 }[aim];
-  const scale = step.drill === 'capture' ? 0.78 : Math.max(1.05, Math.min(1.4, radius / 58));
-  let along = 14 + 32 * scale;
-  const head = along + 42 * scale;
+  const scale = width < 520 ? 0.62 : 0.82;
+  let along = radius * 0.62;
+  const head = along + 28 * scale;
   const headX = spot.x + vector.x * head;
   const headY = spot.y + vector.y * head;
   if (headX < 4 || headX > width - 4 || headY < 4 || headY > height - 4) along = radius * 0.2;
-  const pulse = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 + 0.1 * Math.sin(performance.now() / 260);
+  const pulse = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 + 0.06 * Math.sin(performance.now() / 320);
   pointer.setAttribute('visibility', 'visible');
   pointer.setAttribute('transform', `translate(${spot.x + vector.x * along} ${spot.y + vector.y * along}) rotate(${angle}) scale(${scale * pulse})`);
   const plaque = $('#drill-plaque');

@@ -715,7 +715,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .drill-ink{z-index:1}
 #drill-ink-path{stroke:#ffd15c;stroke-opacity:.58;stroke-linecap:round;stroke-linejoin:round}
 #drill-ring{stroke:#ffe0a0;stroke-width:4;filter:drop-shadow(0 0 6px #e7c27a)}
-#drill-pointer{pointer-events:none}
+#drill-pointer{pointer-events:none;filter:drop-shadow(0 0 2.5px #e7c27acc)}
 .drill-plaque{display:none}
 .drill-plaque.is-top{top:4px}
 .drill-plaque.is-bottom{bottom:4px}
