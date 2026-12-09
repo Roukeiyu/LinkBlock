@@ -84,26 +84,27 @@ export function capturePlan(
     if (!outward) continue;
     const room = outward.x > 0.5 ? width - mid.x : outward.x < -0.5 ? mid.x
       : outward.y > 0.5 ? height - mid.y : outward.y < -0.5 ? mid.y : 0;
-    const outDist = Math.min(3, room - 0.5);
-    const inset = Math.min(0.45, len * 0.16);
-    const alongDist = Math.min(4, len - inset * 2);
-    if (outDist < 1.4 || alongDist < 1.2) continue;
+    const inset = Math.min(0.6, len * 0.08);
+    // Use most of the open water and the shore edge, so the demo reads as a
+    // full loop instead of a notch beside the character.
+    const outDist = Math.min(12, room - 0.8);
+    const alongDist = Math.min(14, len - inset * 2);
+    if (outDist < 3.5 || alongDist < 3.5) continue;
     const stand = { x: a.x + tx * inset, y: a.y + ty * inset };
-    const far = { x: mid.x + outward.x * outDist, y: mid.y + outward.y * outDist };
-    const clearance = Math.hypot(far.x - centre.x, far.y - centre.y);
     const p1 = { x: stand.x + outward.x * outDist, y: stand.y + outward.y * outDist };
     const p2 = { x: p1.x + tx * alongDist, y: p1.y + ty * alongDist };
     const p3 = { x: p2.x - outward.x * outDist, y: p2.y - outward.y * outDist };
+    if ([p1, p2].some(point => Math.hypot(point.x - centre.x, point.y - centre.y) < 6)) continue;
     const plan: CapturePlan = {
       stand,
       points: [stand, p1, p2, p3],
       legs: [
         { direction: namedDirection(outward), distance: outDist },
         { direction: namedDirection({ x: tx, y: ty }), distance: alongDist },
-        { direction: namedDirection({ x: -outward.x, y: -outward.y }), distance: outDist + 0.4 },
+        { direction: namedDirection({ x: -outward.x, y: -outward.y }), distance: outDist + 0.45 },
       ],
     };
-    const score = clearance * 8 + room;
+    const score = outDist * alongDist;
     if (!best || score > best.score) best = { score, plan };
   }
   return best?.plan;

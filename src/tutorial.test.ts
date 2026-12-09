@@ -143,6 +143,8 @@ describe('first-level drill route', () => {
     const plan = capturePlan(game.boundarySegments, game.territories, game.width, game.height);
     expect(plan?.legs).toHaveLength(3);
     expect(plan!.points).toHaveLength(4);
+    expect(plan!.legs[0].distance).toBeGreaterThan(3.5);
+    expect(plan!.legs[1].distance).toBeGreaterThan(3.5);
     game.player = { ...plan!.stand };
     game.anchor = { ...game.player };
     for (const leg of plan!.legs) {

@@ -1496,9 +1496,8 @@ function paintDrill() {
   const inkPath = document.querySelector('#drill-ink-path')!;
   holePath.setAttribute('points', ink);
   inkPath.setAttribute('points', ink);
-  const ribbon = shownRoute ? Math.max(20, spot.unit * 1.45) : 0;
-  holePath.setAttribute('stroke-width', String(ribbon));
-  inkPath.setAttribute('stroke-width', String(shownRoute ? Math.max(16, spot.unit * 1.2) : 0));
+  holePath.setAttribute('stroke-width', '0');
+  inkPath.setAttribute('stroke-width', String(shownRoute ? Math.max(26, spot.unit * 1.8) : 0));
   const aim = allow === 'any' ? 'up' : allow;
   const vector = directionVector(aim);
   const pointer = document.querySelector('#drill-pointer')!;
