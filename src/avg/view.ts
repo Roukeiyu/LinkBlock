@@ -94,6 +94,12 @@ export function journalSectionViews(args: {
   });
 }
 
+/** Set by the AVG scene at the moment it hands the player into a level. */
+export interface AvgLevelEntry {
+  /** Play the battle-entry comic. Restart and every other entry omit this. */
+  battleRush: boolean;
+}
+
 export interface StoryHooks {
   asset: (file: string) => string;
   useTrack: (stem: string) => void;
@@ -103,7 +109,7 @@ export interface StoryHooks {
   rewardsFor: (levelId: number) => { clear: boolean; ninety: boolean; perfect: boolean };
   onVictoryDone: () => void;
   /** Opening finished, or a first clear walked into the next chapter. */
-  onEnterLevel: (levelId: number) => void;
+  onEnterLevel: (levelId: number, entry: AvgLevelEntry) => void;
   /** Leave the story for the title menu without finishing the current scene. */
   onLeave: () => void;
   shade: () => void;
@@ -242,11 +248,11 @@ export function mountStory(hooks: StoryHooks) {
     logPanel.hidden = true;
     choices.hidden = true;
     if (ending === 'opening' && openingLevel) {
-      hooks.onEnterLevel(openingLevel);
+      hooks.onEnterLevel(openingLevel, { battleRush: true });
     } else if (ending === 'victory') {
       pending = null;
       afterPlan = null;
-      if (plan?.after === 'next-level' && plan.nextLevelId) hooks.onEnterLevel(plan.nextLevelId);
+      if (plan?.after === 'next-level' && plan.nextLevelId) hooks.onEnterLevel(plan.nextLevelId, { battleRush: true });
       else {
         hooks.onVictoryDone();
         restoreMusic();
