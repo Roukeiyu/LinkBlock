@@ -223,6 +223,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <p id="story-lead" class="story-lead">巡印者沈照微不能留下。初见在进关之前，解封在通关之后。已读的章可以重看，选择可以再选一次。</p>
       <div id="story-list" class="story-list"></div>
     </div>
+  </div>
+  <div id="battle-rush" class="battle-rush" hidden aria-hidden="true">
+    <div class="battle-rush-lines"></div>
+    <div class="battle-rush-black"></div>
   </div>`;
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -357,8 +361,36 @@ function statsWritable(opener: HTMLElement | null = statsOpener) {
   if (opener?.id === 'cover-stats') return true;
   return !runInProgress();
 }
+let battleRushClear = 0;
+let battleRushZoom = 0;
+/** Lines, a fast push-in, then a brief black. The level is already underneath, so black lifts onto the board. */
+function playBattleRush() {
+  window.clearTimeout(battleRushClear);
+  window.clearTimeout(battleRushZoom);
+  const stage = $('.game-main');
+  stage.classList.remove('is-battle-rush');
+  const rush = $('#battle-rush');
+  if (reducedMotion.matches) {
+    rush.hidden = true;
+    rush.classList.remove('is-on');
+    return;
+  }
+  rush.hidden = false;
+  rush.classList.remove('is-on');
+  void rush.offsetWidth;
+  rush.classList.add('is-on');
+  stage.classList.add('is-battle-rush');
+  // Drop the zoom while the frame is black, so the board is full size when the black lifts.
+  battleRushZoom = window.setTimeout(() => stage.classList.remove('is-battle-rush'), 310);
+  battleRushClear = window.setTimeout(() => {
+    rush.hidden = true;
+    rush.classList.remove('is-on');
+    stage.classList.remove('is-battle-rush');
+  }, 420);
+}
 function startRun() {
   if (game.phase !== 'ready') return;
+  playBattleRush();
   runAllocation = { ...allocation };
   bindModifiers();
   game.start();

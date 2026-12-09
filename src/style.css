@@ -382,6 +382,18 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 .powerup-status.is-pop{animation:powerup-pop .42s ease-out}
 @keyframes powerup-pop{0%{transform:scale(.86);filter:brightness(1.45)}45%{transform:scale(1.08)}100%{transform:scale(1);filter:none}}
 @media(prefers-reduced-motion:reduce){.powerup-status.is-pop{animation:none}}
+/* Snap into a level: radial streaks, a short push-in, then black. About 0.42s, then the board is showing. */
+.battle-rush{position:fixed;inset:0;z-index:64;pointer-events:none;overflow:hidden}
+.battle-rush[hidden]{display:none}
+.battle-rush-lines{position:absolute;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(from 0deg,#f6e6c400 0deg 5.2deg,#f4e6cc 5.5deg 6.15deg,#f6e6c400 6.5deg 11.4deg,#e7c27a 11.7deg 12.2deg);opacity:0;transform:scale(.12);-webkit-mask:radial-gradient(circle,#0000 0%,#000 16%,#000 62%,#0000 78%);mask:radial-gradient(circle,#0000 0%,#000 16%,#000 62%,#0000 78%)}
+.battle-rush.is-on .battle-rush-lines{animation:rush-lines 150ms linear forwards}
+.battle-rush-black{position:absolute;inset:0;background:#070503;opacity:0}
+.battle-rush.is-on .battle-rush-black{animation:rush-black 400ms linear forwards}
+@keyframes rush-lines{0%{opacity:.95;transform:scale(.12)}60%{opacity:.75}100%{opacity:0;transform:scale(1.5)}}
+@keyframes rush-black{0%,54%{opacity:0}74%{opacity:1}100%{opacity:0}}
+.game-main.is-battle-rush{animation:battle-push 130ms ease-out 70ms both;transform-origin:center center}
+@keyframes battle-push{from{transform:scale(1)}to{transform:scale(1.22)}}
+@media(prefers-reduced-motion:reduce){.battle-rush,.battle-rush-lines,.battle-rush-black,.game-main.is-battle-rush{animation:none!important}}
 .lesson{position:relative;z-index:2;display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:7px 10px;border:1px solid #b69c5eaa;border-radius:6px;background:#12222ef2;color:#ffe7b8;pointer-events:auto;text-align:left}
 .lesson[hidden]{display:none}
 .lesson p{flex:1;min-width:0;margin:0;font-size:13px;line-height:1.4;letter-spacing:.02em;white-space:pre-line}
