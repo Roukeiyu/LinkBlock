@@ -1,5 +1,5 @@
 import type { Direction } from './engine';
-import { inside, type Point, type Polygon } from './geometry';
+import { closestPoint, distance, inside, type Point, type Polygon } from './geometry';
 
 /** The four moves, then one capture, that the first level teaches in order. */
 export type DrillAction = Direction | 'capture';
@@ -108,4 +108,122 @@ export function capturePlan(
     if (!best || score > best.score) best = { score, plan };
   }
   return best?.plan;
+}
+
+/** Close enough to a drill stand that the step can begin. Farther than this, the player walks. */
+/**
+ * The taught step can start. A direction stand counts once the player is on that
+ * shore with room to walk it. A capture stand counts once they are on its shore,
+ * close to the mark the demo path uses.
+ */
+export function readyForDrillStand(
+  player: Point,
+  stand: Point,
+  action: Direction | 'capture',
+  segments: readonly [Point, Point][],
+): boolean {
+  const vector = action === 'capture' ? undefined : directionVector(action);
+  for (const [a, b] of segments) {
+    if (distance(stand, a, b) > 0.08 || distance(player, a, b) > 0.08) continue;
+    if (!vector) return Math.hypot(player.x - stand.x, player.y - stand.y) <= 0.6;
+    const reach = Math.max(
+      (a.x - player.x) * vector.x + (a.y - player.y) * vector.y,
+      (b.x - player.x) * vector.x + (b.y - player.y) * vector.y,
+    );
+    if (reach >= 0.45) return true;
+  }
+  return false;
+}
+
+/**
+ * Cardinal step along the real shore from `from` toward `to`.
+ * Undefined once the player is on the stand, or when no shore connects them.
+ */
+export function approachDirection(
+  from: Point,
+  to: Point,
+  segments: readonly [Point, Point][],
+): Direction | undefined {
+  const nodes: Point[] = [];
+  const ids = new Map<string, number>();
+  const id = (point: Point) => {
+    const key = `${Math.round(point.x * 1000)},${Math.round(point.y * 1000)}`;
+    let found = ids.get(key);
+    if (found === undefined) {
+      found = nodes.length;
+      nodes.push({ x: point.x, y: point.y });
+      ids.set(key, found);
+    }
+    return found;
+  };
+  const adjacent: [number, number][][] = [];
+  const join = (a: Point, b: Point) => {
+    const weight = Math.hypot(a.x - b.x, a.y - b.y);
+    if (weight < 1e-4) return;
+    const u = id(a);
+    const v = id(b);
+    (adjacent[u] ??= []).push([v, weight]);
+    (adjacent[v] ??= []).push([u, weight]);
+  };
+  const pin = (point: Point): Point => {
+    let best = point;
+    let gap = Infinity;
+    for (const [a, b] of segments) {
+      const projected = closestPoint(point, a, b);
+      const distance = Math.hypot(point.x - projected.x, point.y - projected.y);
+      if (distance < gap) { gap = distance; best = projected; }
+    }
+    return gap <= 0.35 ? best : point;
+  };
+  const start = pin(from);
+  const goal = pin(to);
+  for (const [a, b] of segments) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const span = dx * dx + dy * dy || 1;
+    const spots = [{ t: 0, point: a }, { t: 1, point: b }];
+    for (const point of [start, goal]) {
+      const t = ((point.x - a.x) * dx + (point.y - a.y) * dy) / span;
+      if (t < -1e-3 || t > 1 + 1e-3) continue;
+      const clamped = Math.min(1, Math.max(0, t));
+      const on = { x: a.x + dx * clamped, y: a.y + dy * clamped };
+      if (Math.hypot(point.x - on.x, point.y - on.y) > 0.08) continue;
+      spots.push({ t: clamped, point });
+    }
+    spots.sort((left, right) => left.t - right.t);
+    for (let index = 1; index < spots.length; index++) join(spots[index - 1].point, spots[index].point);
+  }
+  const origin = id(start);
+  const destination = id(goal);
+  if (origin === destination) return undefined;
+  const distance = new Array<number>(nodes.length).fill(Infinity);
+  const previous = new Array<number>(nodes.length).fill(-1);
+  distance[origin] = 0;
+  const queue = [origin];
+  while (queue.length) {
+    queue.sort((left, right) => distance[left] - distance[right]);
+    const current = queue.shift()!;
+    if (current === destination) break;
+    for (const [next, weight] of adjacent[current] ?? []) {
+      const total = distance[current] + weight;
+      if (total >= distance[next] - 1e-9) continue;
+      distance[next] = total;
+      previous[next] = current;
+      queue.push(next);
+    }
+  }
+  if (!Number.isFinite(distance[destination])) return undefined;
+  let cursor = destination;
+  const chain = [destination];
+  while (previous[cursor] !== -1) {
+    cursor = previous[cursor];
+    chain.push(cursor);
+  }
+  chain.reverse();
+  for (const index of chain) {
+    const point = nodes[index];
+    if (Math.hypot(point.x - from.x, point.y - from.y) <= 0.08) continue;
+    return namedDirection({ x: point.x - from.x, y: point.y - from.y });
+  }
+  return undefined;
 }

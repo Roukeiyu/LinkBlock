@@ -11,10 +11,10 @@ import { useSpriteSheet } from './render-enemies';
 import { lakeAudio, MENU_MUSIC } from './audio';
 import { POWER_UP_COLORS, POWER_UP_KINDS, POWER_UP_LABELS, POWER_UP_RADIUS, POWER_UP_RESPAWN_SECONDS, WARD_RADIUS, type PowerUp } from './powerups';
 import { SLAY_INK, SLAY_INK_GLOW } from './slay-ink';
-import { CHARACTER_FORM_KEY } from './avg/form';
+import { CHARACTER_FORM_KEY, hasChosenCharacterForm, readCharacterForm, type CharacterForm } from './avg/form';
 import { mountStory } from './avg/view';
 import { STAT_CAP, STAT_COST, STAT_IDS, STAT_LABELS, STAT_NOTES, adjustAllocation, badgePoints, emptyAllocation, modifiersFor, readAllocation, spent, writeAllocation, PROGRESS_STORAGE_KEYS, type StatAllocation, type StatId } from './stats';
-import { capturePlan, directionVector, movementGoal, shoreStand, travelAlong, type CapturePlan } from './drill';
+import { approachDirection, capturePlan, directionVector, movementGoal, readyForDrillStand, shoreStand, travelAlong, type CapturePlan } from './drill';
 import { advanceLesson, campaignReach, coverStatNote, mergeUnlocked, pendingLesson, powerUpSpawnFor, readTutorial, rememberLesson, statsPanelCopy, unlockedStats, visibleAllocation, writeTutorial, TUTORIAL_KEY, type Lesson, type LessonSignal, type LessonStep, type TutorialMemory } from './tutorial';
 
 const ui = (name: string) => `${import.meta.env.BASE_URL}ui/${name}`;
@@ -45,6 +45,10 @@ const dieIcon = `<svg class="die" viewBox="0 0 24 24" width="22" height="22" ari
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div id="title-screen" class="title-screen">
+    <div id="form-prompt" class="form-prompt" hidden role="group" aria-label="选择角色形态">
+      <p>选择角色形态。之后可在设置里修改。</p>
+      <div class="form-prompt-actions"><button id="form-human" type="button">人形</button><button id="form-monster" type="button">魔物</button></div>
+    </div>
     <div class="candle-glow" aria-hidden="true"></div>
     <div class="dust" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i style="left:${6 + (i * 7) % 88}%;animation-delay:-${i * 0.8}s;animation-duration:${9 + (i % 5)}s"></i>`).join('')}</div>
     <div class="menu-layout">
@@ -116,16 +120,18 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
             </div>
             <div class="frame-row bot">
               <div class="purity">
-                <span id="level-title" class="level-title"></span>
                 <div class="purity-bar progress-track" role="progressbar" aria-label="净化进度" aria-valuemin="0" aria-valuemax="75" aria-valuenow="0">
                   <span class="sigil bar-sigil" aria-hidden="true"></span>
                   <div class="bar-channel">
                     <div id="progress-fill" class="bar-fill-window"></div>
                     <i class="bar-goal" aria-hidden="true"></i>
                   </div>
-                  <strong id="percent" class="bar-readout">0.0<span>%</span></strong>
                 </div>
-                <span class="stat-label purity-caption">净化 <span class="muted">/ 75%</span></span>
+                <span id="level-title" class="level-title"></span>
+              </div>
+              <div class="purity-band">
+                <span class="wood-ornament" aria-hidden="true"><span class="wood-ornament-cap"></span><span class="wood-ornament-mid"></span><span class="wood-ornament-cap is-right"></span></span>
+                <span class="stat-label purity-caption">净化 <strong id="percent" class="bar-readout">0.0<span>%</span></strong> <span class="muted">/ 75%</span></span>
               </div>
             </div>
           </div>
@@ -240,6 +246,8 @@ let drillOrigin = { x: 0, y: 0 };
 let drillGoal = 1;
 let route: CapturePlan | undefined;
 let routeLeg = 0;
+let drillTarget: { x: number; y: number } | undefined;
+let drillArrived = false;
 let refreshCard = false;
 let lastPhase = '';
 let heardRetract = false;
@@ -281,8 +289,7 @@ const sameAsset = (src: string, file: string) => {
   catch { return src.split('?')[0].endsWith(file); }
 };
 const FORM_KEY = CHARACTER_FORM_KEY;
-let monsterForm = false;
-try { monsterForm = localStorage.getItem(FORM_KEY) === 'monster'; } catch { /* Storage may be unavailable. */ }
+let monsterForm = readCharacterForm() === 'monster';
 function pageGameOptions(level: LevelDef) {
   return { ...gameOptionsFor(level, monsterForm), ...powerUpSpawnFor(campaignReach(progress), level.id, tutorial) };
 }
@@ -294,7 +301,20 @@ const monsterAsset = (level: number, kind: 'restored' | 'ninety' | 'perfect' | '
   `monster/${level}/${kind}.${kind === 'mask' ? 'png' : 'webp'}`;
 const rewardArt = (card: GalleryCard, monster: boolean) => monster
   ? monsterAsset(card.level, card.id === 'clear' ? 'restored' : card.id) : card.src;
+function paintFormPrompt() {
+  $('#form-prompt').hidden = hasChosenCharacterForm();
+}
+function chooseCharacterForm(form: CharacterForm) {
+  monsterForm = form === 'monster';
+  try { localStorage.setItem(FORM_KEY, form); } catch { /* Storage may be unavailable. */ }
+  game.setOpeningFace(gameOptionsFor(current, monsterForm).openingFace);
+  loadLevelArt(current);
+  paintFormControls();
+  story.refreshForm();
+  sync();
+}
 function paintFormControls() {
+  paintFormPrompt();
   $('#menu-form').textContent = `角色形态：${monsterForm ? '魔物' : '人形'}`;
   $('#menu-form').setAttribute('aria-pressed', String(monsterForm));
   for (const button of document.querySelectorAll<HTMLButtonElement>('.form-preview')) {
@@ -1379,6 +1399,7 @@ function guidedStep(): LessonStep | undefined {
 function directionGate(): Direction | 'any' {
   const step = guidedStep();
   if (!step?.drill) return 'any';
+  if (!drillArrived) return (drillTarget && approachDirection(game.player, drillTarget, game.boundarySegments)) || 'any';
   if (step.drill !== 'capture') return step.drill;
   if (!route?.legs.length) return 'any';
   return route.legs[Math.min(routeLeg, route.legs.length - 1)].direction;
@@ -1390,7 +1411,14 @@ function directionAllowed(direction: Direction | undefined): direction is Direct
 }
 function drawAccepted() {
   const step = guidedStep();
-  return !step?.drill || step.drill === 'capture';
+  return !step?.drill || (step.drill === 'capture' && drillArrived);
+}
+function settleDrillStand() {
+  const step = guidedStep();
+  if (!drillTarget || !step?.drill || readyForDrillStand(game.player, drillTarget, step.drill, game.boundarySegments)) {
+    drillArrived = true;
+    drillOrigin = { ...game.player };
+  }
 }
 function syncThreatHold() {
   game.holdThreats = !!guidedStep();
@@ -1404,18 +1432,20 @@ function placeDrill() {
   // resumeDrawing clears a private rewind latch; beginRetraction then drops the held draw.
   game.resumeDrawing();
   game.beginRetraction();
+  drillArrived = false;
   if (step.drill === 'capture') {
     route = capturePlan(game.boundarySegments, game.territories, game.width, game.height);
     routeLeg = 0;
-    if (route) { game.player = { ...route.stand }; game.anchor = { ...game.player }; }
+    drillTarget = route ? { ...route.stand } : undefined;
   } else {
     route = undefined;
     routeLeg = 0;
     const spot = shoreStand(game.boundarySegments, step.drill);
-    if (spot) { game.player = { ...spot.point }; game.anchor = { ...game.player }; }
-    drillOrigin = { ...game.player };
+    drillTarget = spot ? { ...spot.point } : undefined;
     drillGoal = movementGoal(spot?.reach ?? 1);
   }
+  // The stand is the step's target. The player walks there; the position is not assigned.
+  settleDrillStand();
 }
 function paintLesson() {
   const card = $('#lesson');
@@ -1427,7 +1457,8 @@ function paintLesson() {
   else delete card.dataset.drill;
   if (!show || !step) return;
   const text = $('#lesson-text');
-  if (text.textContent !== step.text) text.textContent = step.text;
+  const shown = step.drill && !drillArrived && drillTarget ? `先沿岛岸走到标记处。\n${step.text}` : step.text;
+  if (text.textContent !== shown) text.textContent = shown;
   const last = !lesson || lessonStep >= lesson.steps.length - 1;
   $('#lesson-next').hidden = !!step.drill || last;
   const skip = $('#lesson-skip');
@@ -1443,14 +1474,26 @@ const DRILL_TOUCH: Record<string, string> = {
 function boardPoint(x: number, y: number) {
   const shell = $('.board-shell').getBoundingClientRect();
   const rect = canvas.getBoundingClientRect();
-  const fit = Math.min((canvas.width - 24) / game.width, (canvas.height - 24) / game.height);
-  const originX = (canvas.width - game.width * fit) / 2;
-  const originY = (canvas.height - game.height * fit) / 2;
-  const unit = rect.width / canvas.width * fit;
+  // Same world transform as render(): the bitmap fills the canvas, with no extra inset.
+  const world = Math.min(canvas.width / game.width, canvas.height / game.height);
+  const originX = (canvas.width - game.width * world) / 2;
+  const originY = (canvas.height - game.height * world) / 2;
+  let scaleX = rect.width / canvas.width;
+  let scaleY = rect.height / canvas.height;
+  let padX = 0;
+  let padY = 0;
+  const fit = getComputedStyle(canvas).objectFit;
+  if (fit === 'contain' || fit === 'scale-down') {
+    const uniform = Math.min(scaleX, scaleY);
+    padX = (rect.width - canvas.width * uniform) / 2;
+    padY = (rect.height - canvas.height * uniform) / 2;
+    scaleX = uniform;
+    scaleY = uniform;
+  }
   return {
-    x: rect.left - shell.left + (originX + x * fit) / canvas.width * rect.width,
-    y: rect.top - shell.top + (originY + y * fit) / canvas.height * rect.height,
-    unit,
+    x: rect.left - shell.left + padX + (originX + x * world) * scaleX,
+    y: rect.top - shell.top + padY + (originY + y * world) * scaleY,
+    unit: scaleX * world,
     width: shell.width,
     height: shell.height,
   };
@@ -1481,16 +1524,17 @@ function paintDrill() {
   dim.setAttribute('width', String(width));
   dim.setAttribute('height', String(height));
   const spot = boardPoint(game.player.x, game.player.y);
+  const goal = !drillArrived && drillTarget ? boardPoint(drillTarget.x, drillTarget.y) : spot;
   const radius = Math.max(width < 520 ? 46 : 74, spot.unit * 4.8);
   const hole = document.querySelector('#drill-hole')!;
   const ring = document.querySelector('#drill-ring')!;
   hole.setAttribute('cx', String(spot.x));
   hole.setAttribute('cy', String(spot.y));
   hole.setAttribute('r', String(radius));
-  ring.setAttribute('cx', String(spot.x));
-  ring.setAttribute('cy', String(spot.y));
-  ring.setAttribute('r', String(radius));
-  const shownRoute = step.drill === 'capture' ? route : undefined;
+  ring.setAttribute('cx', String(goal.x));
+  ring.setAttribute('cy', String(goal.y));
+  ring.setAttribute('r', String(!drillArrived && drillTarget ? Math.max(18, spot.unit * 1.6) : radius));
+  const shownRoute = step.drill === 'capture' && drillArrived ? route : undefined;
   const points = shownRoute ? shownRoute.points.map(point => boardPoint(point.x, point.y)) : [];
   const ink = points.map(point => `${point.x},${point.y}`).join(' ');
   const holePath = document.querySelector('#drill-hole-path')!;
@@ -1498,7 +1542,8 @@ function paintDrill() {
   holePath.setAttribute('points', ink);
   inkPath.setAttribute('points', ink);
   holePath.setAttribute('stroke-width', '0');
-  inkPath.setAttribute('stroke-width', String(shownRoute ? Math.max(12, spot.unit * 0.9) : 0));
+  // Same world transform as the player sprite, so the guide sits on the route instead of beside it.
+  inkPath.setAttribute('stroke-width', String(shownRoute ? Math.max(10, spot.unit * 0.72) : 0));
   const aim = allow === 'any' ? 'up' : allow;
   const vector = directionVector(aim);
   const pointer = document.querySelector('#drill-pointer')!;
@@ -1529,6 +1574,8 @@ function armLesson() {
   placedStep = -1;
   route = undefined;
   routeLeg = 0;
+  drillTarget = undefined;
+  drillArrived = false;
   paintLesson();
   paintDrill();
 }
@@ -1543,6 +1590,8 @@ function finishLesson() {
   placedStep = -1;
   route = undefined;
   routeLeg = 0;
+  drillTarget = undefined;
+  drillArrived = false;
   game.holdThreats = false;
   if (guided && game.phase === 'playing') game.protection = Math.max(game.protection, 1.5);
   delete $('.touch-controls').dataset.drill;
@@ -1561,6 +1610,11 @@ function noteSignal(signal: LessonSignal) {
 function followDrill() {
   const step = guidedStep();
   if (!step?.drill) return;
+  if (!drillArrived) {
+    settleDrillStand();
+    if (drillArrived) paintLesson();
+    return;
+  }
   if (step.drill === 'capture') {
     if (!game.retracting && game.trail.length <= 1) routeLeg = 0;
     const leg = route?.legs[routeLeg];
@@ -1673,11 +1727,10 @@ $('#menu-story').addEventListener('click', () => story.openJournal());
 $('#open-story').addEventListener('click', () => story.openJournal());
 $('#gallery-story').addEventListener('click', () => story.openJournal());
 $('#menu-form').addEventListener('click', () => {
-  monsterForm = !monsterForm;
-  try { localStorage.setItem(FORM_KEY, monsterForm ? 'monster' : 'human'); } catch { /* Storage may be unavailable. */ }
-  game.setOpeningFace(gameOptionsFor(current, monsterForm).openingFace);
-  loadLevelArt(current); paintFormControls(); story.refreshForm(); sync();
+  chooseCharacterForm(monsterForm ? 'human' : 'monster');
 });
+$('#form-human').addEventListener('click', () => chooseCharacterForm('human'));
+$('#form-monster').addEventListener('click', () => chooseCharacterForm('monster'));
 for (const button of document.querySelectorAll<HTMLButtonElement>('.form-preview')) {
   const setPreview = (on: boolean) => { previewOtherForm = on; paintGalleryForm(); };
   button.addEventListener('pointerdown', event => {

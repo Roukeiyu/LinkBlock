@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capturePlan, movementGoal, shoreStand, travelAlong } from './drill';
+import { approachDirection, capturePlan, movementGoal, readyForDrillStand, shoreStand, travelAlong } from './drill';
 import { Game, PLAYER_SPEED } from './engine';
 import { readLevelProgress, writeLevelProgress, type LevelProgress } from './levels';
 import { POWER_UP_KINDS } from './powerups';
@@ -119,6 +119,32 @@ describe('first-level drill route', () => {
     game.confirmOpening();
     return game;
   };
+
+  it('walks the shore to each drill stand instead of jumping there', () => {
+    const game = opened();
+    const start = { ...game.player };
+    for (const direction of ['up', 'down', 'left', 'right'] as const) {
+      const spot = shoreStand(game.boundarySegments, direction);
+      expect(spot, direction).toBeTruthy();
+      game.player = { ...start };
+      game.anchor = { ...start };
+      const target = spot!.point;
+      const startedReady = readyForDrillStand(game.player, target, direction, game.boundarySegments);
+      let farthest = 0;
+      for (let frame = 0; frame < 500 && !readyForDrillStand(game.player, target, direction, game.boundarySegments); frame++) {
+        const step = approachDirection(game.player, target, game.boundarySegments);
+        expect(step, `${direction} frame ${frame}`).toBeTruthy();
+        const before = { ...game.player };
+        game.update(1 / 60, step, false);
+        const moved = Math.hypot(game.player.x - before.x, game.player.y - before.y);
+        expect(moved, direction).toBeGreaterThan(0.02);
+        expect(moved, direction).toBeLessThan(1);
+        farthest = Math.max(farthest, Math.hypot(game.player.x - start.x, game.player.y - start.y));
+      }
+      expect(readyForDrillStand(game.player, target, direction, game.boundarySegments), direction).toBe(true);
+      if (!startedReady) expect(farthest, direction).toBeGreaterThan(0.5);
+    }
+  });
 
   it('stands the player where each direction can walk the real shore', () => {
     const game = opened();

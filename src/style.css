@@ -275,8 +275,11 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 .score{color:#1a0e08}
 .purity-caption,.purity-caption .muted,.charm span,.level-list button small,.level-list button b,.gallery-item span,.gallery-item small,.seal-count{color:#1a0e08;text-shadow:none;font-weight:700}
 .purity-caption{font-size:13px;letter-spacing:.08em}
-.frame-fit{--frame:clamp(44px,12cqmin,150px);--side:var(--frame);--top:var(--frame);--bot:var(--frame);background:none}
-.frame-fit::before{content:"";position:absolute;inset:0;background:var(--page-frame) center/100% 100% no-repeat;mix-blend-mode:multiply;clip-path:inset(1.62% 2.78% 1.62% 2.78%);pointer-events:none;z-index:1}
+/* page_frame.webp is 1152×864. Corner roundel centers are (78,64), (1074,64), (78,786), (1074,786).
+   The 3:2 opening meets those four centers, so the carving is scaled 8.7% wider than its native 4:3.
+   A uniform scale cannot hit every center and keep the opening at 3:2. */
+.frame-fit{--board-w:min(calc(100cqw * 996 / 1152),calc(100cqh * 722 / 864 * 3 / 2));--side:calc(var(--board-w) * 78 / 996);--top:calc(var(--board-w) * 2 / 3 * 64 / 722);--bot:calc(var(--board-w) * 2 / 3 * 78 / 722);background:none}
+.frame-fit::before{content:"";position:absolute;inset:0;background:var(--page-frame) center/100% 100% no-repeat;mix-blend-mode:multiply;clip-path:inset(1.620% 1.910% 2.778% 1.823%);pointer-events:none;z-index:1}
 .frame-row{z-index:2}
 .rail,.frame-side{background:none;box-shadow:none}
 .purity-bar>.bar-channel{background:#efe2c8;border-color:#6b4a2a}
@@ -332,6 +335,11 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 .menu-page{position:relative;display:flex;flex-direction:column;gap:20px;width:100%;min-width:0;max-height:calc(100dvh - 56px);overflow:auto;padding:28px 22px 24px;border:28px solid transparent;border-image:url('/ui/torn-parchment.webp') 170 fill / 28px / 0 stretch;filter:drop-shadow(0 14px 20px #180b0870);color:#352215}
 .menu-page>*{flex-shrink:0}
 .menu-invitation{margin:0;text-align:center;color:#765332;font-size:12px;letter-spacing:.45em}
+.form-prompt{position:absolute;z-index:8;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(440px,calc(100% - 24px));padding:8px 10px 10px;border:1px solid #6b4a2a;border-radius:8px;background:color-mix(in srgb,#e7d3a4 92%,#3a2414);box-shadow:0 8px 18px #0006;color:#1a0e08}
+.form-prompt[hidden]{display:none}
+.form-prompt p{margin:0;font-size:13px;letter-spacing:.08em;text-align:center}
+.form-prompt-actions{display:flex;gap:8px;width:100%}
+.form-prompt-actions button{flex:1;min-height:44px;border:1px solid #6b4a2a;border-radius:4px;background:#f6e6c4;color:#1a0e08;font:inherit;font-weight:700;letter-spacing:.22em}
 .menu-btn{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:76px;margin:0;padding:12px;border:1px solid #875b2d55;border-radius:2px;background:#b5853b0a;color:#3a2414;letter-spacing:.1em;font-size:16px;text-align:left;box-shadow:none;transition:background .16s,border-color .16s,box-shadow .16s}
 .menu-btn>svg{width:24px;height:24px;flex:none;color:#916632}
 .menu-btn>span{display:flex;flex-direction:column;gap:5px;white-space:nowrap}
@@ -487,7 +495,6 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .level-title{font-size:10px}
  .board-footer{height:22px;min-height:22px}
  .mobile-game-status{min-height:22px;padding:0 8px}
- .frame-fit{--frame:clamp(18px,8cqmin,36px)}
 }
 @media(max-width:360px) and (orientation:portrait) and (max-height:780px){
  .site-header{padding:1px 4px;gap:1px}
@@ -764,7 +771,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .drill[hidden]{display:none}
 .drill-shade,.drill-ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .drill-ink{z-index:1}
-#drill-ink-path{stroke:#ffd15c;stroke-opacity:.58;stroke-linecap:round;stroke-linejoin:round}
+#drill-ink-path{stroke:#ffd15c;stroke-opacity:.34;stroke-linecap:round;stroke-linejoin:round}
 #drill-ring{stroke:#ffe0a0;stroke-width:4;filter:drop-shadow(0 0 6px #e7c27a)}
 #drill-pointer{pointer-events:none;filter:drop-shadow(0 0 2.5px #e7c27acc)}
 .drill-plaque{display:none}
@@ -776,7 +783,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .drill-keys span{border-bottom-width:1px;background:linear-gradient(#4a3018,#2a160c);color:#f6e6c4;letter-spacing:.08em}
 @media (max-width:620px) and (orientation:portrait){
  .game-main.is-phone-drill{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto auto auto minmax(0,1fr);grid-template-areas:"brand brand gear" "lesson lesson lesson" "board board board" "footer footer footer" "status status status" "touch touch touch"}
- .game-main.is-phone-drill .badge-row,.game-main.is-phone-drill .hud-side,.game-main.is-phone-drill .portrait,.game-main.is-phone-drill .purity{display:none}
+ .game-main.is-phone-drill .badge-row,.game-main.is-phone-drill .hud-side,.game-main.is-phone-drill .portrait,.game-main.is-phone-drill .purity,.game-main.is-phone-drill .purity-band{display:none}
  .game-main.is-phone-drill #lesson{grid-area:lesson;margin:0 6px}
  .game-main.is-phone-drill .board-stage{display:block;place-items:stretch}
  .game-main.is-phone-drill .frame-fit{--side:0px;--top:0px;--bot:0px;width:100%;height:auto}
@@ -797,22 +804,28 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .lesson.is-drill{border-width:10px;border-image-width:10px;padding:6px 8px}
 }
 
-/* The purity meter lives in the bottom wooden rail, one row as wide as the board. */
-.frame-row.bot{align-items:center;justify-content:center;padding-inline:var(--side);overflow:hidden}
-.frame-row.bot .purity{display:flex;flex-direction:row;align-items:center;gap:8px;flex:1 1 auto;width:100%;min-width:0;max-height:100%;margin:0;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,#f6e6c4 88%,transparent);box-shadow:inset 0 0 0 1px #6b4a2a66}
-.frame-row.bot .level-title{flex:0 1 auto;max-width:38%;min-width:0;margin:0;font-size:13px}
-.frame-row.bot .purity-bar.progress-track{flex:1 1 72px;width:auto;min-width:36px;max-width:none;height:22px;gap:6px}
-.frame-row.bot .bar-channel{min-width:0}
-.frame-row.bot .bar-sigil{width:16px;height:16px}
-.frame-row.bot .bar-readout{min-width:3.2em;font-size:14px}
-.frame-row.bot .purity-caption{flex:0 0 auto;margin:0;white-space:nowrap;font-size:13px}
+/* The progress capsule sits on the lower lace. The plain wood under it carries the braid and only the purification value. */
+.frame-row.bot{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:2px;padding:2px 10px 3px;overflow:hidden}
+.frame-row.bot .purity{display:flex;flex-direction:row;align-items:center;gap:8px;flex:1 1 auto;width:auto;min-width:0;min-height:0;max-height:none;margin:0 0 0 calc(var(--side) - 10px);margin-right:calc(var(--side) - 10px);padding:1px 10px;border-radius:999px;background:#6b4e32;box-shadow:inset 0 0 0 1px #3a241488}
+.frame-row.bot .level-title{flex:0 1 auto;max-width:46%;min-width:0;margin:0 0 0 auto;text-align:right;font-size:13px}
+.frame-row.bot .purity-bar.progress-track{flex:1 1 48px;width:auto;min-width:28px;max-width:none;height:14px;gap:6px}
+.frame-row.bot .bar-channel{min-width:0;background:#3a2414;border-color:#2a160c}
+.frame-row.bot .bar-fill-window{background:linear-gradient(90deg,#8a6232,#c4a06a)}
+.frame-row.bot .bar-sigil{width:14px;height:14px}
+.purity-band{position:relative;flex:0 1 26px;display:flex;align-items:center;justify-content:center;width:100%;min-height:0;max-height:28px;overflow:hidden}
+.wood-ornament{position:absolute;inset:0;display:flex;align-items:stretch;pointer-events:none}
+.wood-ornament-cap{flex:none;height:100%;aspect-ratio:460 / 320;background-color:#3a2414;-webkit-mask:var(--page-frame-band-cap) center / 100% 100% no-repeat;mask:var(--page-frame-band-cap) center / 100% 100% no-repeat}
+.wood-ornament-cap.is-right{transform:scaleX(-1)}
+.wood-ornament-mid{flex:1 1 auto;min-width:0;height:100%;background-color:#3a2414;-webkit-mask:var(--page-frame-band-tile) left center / auto 100% repeat-x;mask:var(--page-frame-band-tile) left center / auto 100% repeat-x}
+.purity-band .purity-caption{position:relative;z-index:1;flex:0 0 auto;margin:0;white-space:nowrap;font-size:13px;color:#1a0e08}
+.purity-band .bar-readout{display:inline;min-width:0;color:#1a0e08;font-size:inherit;font-weight:700}
 @media(max-width:620px){
- .frame-row.bot .purity{gap:4px;padding:1px 6px}
- .frame-row.bot .level-title{max-width:34%;font-size:10px}
- .frame-row.bot .purity-bar.progress-track{height:18px;gap:4px}
- .frame-row.bot .bar-sigil{width:12px;height:12px}
- .frame-row.bot .bar-readout{min-width:2.8em;font-size:12px}
- .frame-row.bot .purity-caption{font-size:11px;letter-spacing:0}
- .frame-row.bot .purity{padding-block:0;height:100%;box-sizing:border-box}
- .frame-row.bot .purity-bar.progress-track{height:100%;max-height:18px}
+ .frame-row.bot{gap:1px;padding:1px 6px 1px}
+ .frame-row.bot .purity{gap:4px;padding:0 6px;margin-left:max(0px,calc(var(--side) - 6px));margin-right:max(0px,calc(var(--side) - 6px))}
+ .frame-row.bot .level-title{max-width:42%;font-size:10px}
+ .frame-row.bot .purity-bar.progress-track{height:12px;gap:4px}
+ .frame-row.bot .bar-sigil{width:11px;height:11px}
+ .purity-band{flex-basis:18px;max-height:20px}
+ .purity-band .purity-caption{font-size:11px;letter-spacing:0}
+ .purity-band .bar-readout{min-width:0;font-size:11px}
 }
