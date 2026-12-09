@@ -1,6 +1,6 @@
 import { artworkRevision } from '../levels';
 import type { CharacterForm } from './form';
-import type { SceneKind, AvgLine, CutoutId, ExpressionId } from './script';
+import type { SceneKind, AvgLine, CutoutId } from './script';
 
 export type PlateBg = 'clear' | 'boss';
 
@@ -21,32 +21,15 @@ const MONSTER_PLATE: Record<CutoutId, CutoutId> = {
   'monster-perfect': 'monster-perfect',
 };
 
-/** Reward scenes always use the monster plates. Other scenes follow the character-form setting. */
+/**
+ * Reward scenes always use the monster plates. Other scenes follow the character-form setting.
+ * 满血 (ninety) and 击破 (perfect) are clothing differentials, not moods. Extra scenes stay on the
+ * normal standee until a line tags `@human-ninety`.
+ */
 export function defaultCutout(kind: SceneKind, form: CharacterForm = 'human'): CutoutId {
   if (kind === 'reward') return 'monster';
-  if (form === 'monster') return kind === 'extra' ? 'monster-ninety' : 'monster';
-  if (kind === 'extra') return 'human-ninety';
-  return 'human';
+  return form === 'monster' ? 'monster' : 'human';
 }
-
-/**
- * Pose standees that already read as a softer or more open mood.
- * tense and hurt have no face plate; callers keep the scene default.
- * Dedicated expression art that would help later: 羞红, 含泪, 怒意, 绷眉, 别过脸.
- */
-const HUMAN_MOOD: Partial<Record<ExpressionId, CutoutId>> = {
-  soft: 'human-ninety',
-  shy: 'human-ninety',
-  warm: 'human-perfect',
-  smile: 'human-perfect',
-};
-
-const MONSTER_MOOD: Partial<Record<ExpressionId, CutoutId>> = {
-  soft: 'monster-ninety',
-  shy: 'monster-ninety',
-  warm: 'monster-perfect',
-  smile: 'monster-perfect',
-};
 
 function plateForForm(cutout: CutoutId, kind: SceneKind, form: CharacterForm): CutoutId {
   if (kind === 'reward' || form === 'human') return cutout;
@@ -54,15 +37,14 @@ function plateForForm(cutout: CutoutId, kind: SceneKind, form: CharacterForm): C
 }
 
 /**
- * Explicit `@none` and `@monster` tags win.
+ * Explicit `@none` and `@human-ninety` tags win.
  * A human plate on opening / main / extra follows the form, so monster form does not keep a human standee.
- * An expression with no plate returns undefined so the scene default is used.
+ * `@mood` does not change the standee: soft / shy / warm / smile used to borrow the ninety and perfect
+ * outfits, which are different clothes. There is no expression-only plate yet (羞红, 含泪, 怒意, 绷眉, 别过脸).
  */
 export function expressionCutout(kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): CutoutId | null | undefined {
   if (line.cutout !== undefined) return line.cutout === null ? null : plateForForm(line.cutout, kind, form);
-  if (!line.expression) return undefined;
-  const table = kind === 'reward' || form === 'monster' ? MONSTER_MOOD : HUMAN_MOOD;
-  return table[line.expression];
+  return undefined;
 }
 
 export function defaultBackground(kind: SceneKind): PlateBg {

@@ -13,10 +13,14 @@ describe('avg stage presentation', () => {
     const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
     expect(css).toMatch(/\.avg-stage\{[^}]*position:absolute[^}]*inset:0/);
     expect(css).toMatch(/#avg-bg\{[^}]*object-fit:cover/);
-    expect(css).toMatch(/#avg-figure\{[^}]*bottom:0/);
+    expect(css).toMatch(/\.avg-figure-slot\{[^}]*bottom:0/);
+    expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-player\) \.avg-figure-slot\{[^}]*right:0/);
+    expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-npc\) \.avg-figure-slot/);
+    expect(css).toMatch(/--avg-bust-height/);
+    expect(css).toMatch(/object-position:center top/);
     expect(css).toMatch(/\.avg-dock\{[^}]*position:absolute/);
     expect(css).toMatch(/\.avg\.is-text-hidden \.avg-dock[^{]*\{[^}]*visibility:hidden/);
-    expect(css).toMatch(/@media\(max-width:620px\) and \(orientation:portrait\)\{#avg-figure\{[^}]*left:50%[^}]*\}#avg-bg\{[^}]*object-fit:cover/);
+    expect(css).toMatch(/@media\(max-width:620px\) and \(orientation:portrait\)\{[\s\S]*?#avg-bg\{[^}]*object-fit:cover/);
     expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\)\{[\s\S]*?#app\{[^}]*aspect-ratio:16\/9/);
     expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\)\{[\s\S]*?#app\{[^}]*transform:translateZ\(0\)/);
     expect(css).toMatch(/\.name-roll[^{]*\{[^}]*width:44px[^}]*height:44px/);
@@ -48,8 +52,10 @@ describe('avg stage presentation', () => {
     expect(speechSide('沈照微', '沈照微')).toBe('player');
     expect(speechSide('阿宁', '阿宁')).toBe('player');
     expect(speechSide('卢坎', '阿宁')).toBe('npc');
+    expect(css).toMatch(/\.avg-panel\.is-npc \.avg-box\{[^}]*align-self:flex-start/);
     expect(css).toMatch(/\.avg-panel\.is-npc \.avg-box\{[^}]*#c9965a/);
     expect(css).toMatch(/\.avg-panel\.is-npc \.avg-nameplate\{[^}]*flex-start/);
+    expect(css).toMatch(/\.avg-panel\.is-player \.avg-box\{[^}]*align-self:flex-end/);
     expect(css).toMatch(/\.avg-panel\.is-player \.avg-box\{[^}]*#f8edd4/);
     expect(css).toMatch(/\.avg-panel\.is-player \.avg-box\{[^}]*#8a3a32/);
     expect(css).toMatch(/\.avg-panel\.is-player \.avg-nameplate\{[^}]*flex-end/);

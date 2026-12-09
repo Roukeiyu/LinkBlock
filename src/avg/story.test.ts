@@ -97,9 +97,9 @@ describe('twenty-chapter script', () => {
     expect([...chapterById(11).opening, ...chapterById(11).main].map(line => line.text).join('')).toContain('蜘蛛');
     const clear = scenePlate(1, 'opening', { text: '初见' });
     expect(clear).toEqual({ background: 'review/backgrounds/1-bg-clear.webp', cutout: 'review/cutouts/1-human.webp' });
-    expect(scenePlate(1, 'main', { text: '软', expression: 'soft' }).cutout).toBe('review/cutouts/1-human-ninety.webp');
-    expect(scenePlate(1, 'main', { text: '暖', expression: 'warm' }).cutout).toBe('review/cutouts/1-human-perfect.webp');
-    expect(scenePlate(1, 'reward', { text: '暖', expression: 'smile' }).cutout).toBe('review/cutouts/1-monster-perfect.webp');
+    expect(scenePlate(1, 'main', { text: '软', expression: 'soft' }).cutout).toBe('review/cutouts/1-human.webp');
+    expect(scenePlate(1, 'main', { text: '暖', expression: 'warm' }).cutout).toBe('review/cutouts/1-human.webp');
+    expect(scenePlate(1, 'reward', { text: '暖', expression: 'smile' }).cutout).toBe('review/cutouts/1-monster.webp');
     expect(scenePlate(1, 'opening', { text: '紧', expression: 'tense' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(scenePlate(1, 'opening', { text: '伤', expression: 'hurt' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(chapterById(1).main.some(line => line.cutout === undefined)).toBe(true);
@@ -114,7 +114,7 @@ describe('twenty-chapter script', () => {
     expect(artworkRevision(clear.cutout!)).toBe('?v=avg-cutout-r2');
     expect(plateUrl(clear.cutout!)).toBe(`review/cutouts/1-human.webp${artworkRevision(clear.cutout!)}`);
     expect(scenePlate(7, 'extra', { text: '余韵' })).toEqual({
-      background: 'review/backgrounds/7-bg-clear.webp', cutout: 'review/cutouts/7-human-ninety.webp',
+      background: 'review/backgrounds/7-bg-clear.webp', cutout: 'review/cutouts/7-human.webp',
     });
     expect(scenePlate(20, 'reward', { text: '相认' })).toEqual({
       background: 'review/backgrounds/20-bg-boss.webp', cutout: 'review/cutouts/20-monster.webp',

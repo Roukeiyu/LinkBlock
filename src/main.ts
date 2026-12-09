@@ -187,7 +187,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </div>
   <div id="avg" class="avg" hidden>
     <div id="avg-stage" class="avg-stage">
-      <div class="avg-plate"><img id="avg-bg" alt="" /><img id="avg-figure" alt="" /></div>
+      <div class="avg-plate"><img id="avg-bg" alt="" /><div id="avg-figure-slot" class="avg-figure-slot"><img id="avg-figure" alt="" /></div></div>
     </div>
     <div class="avg-dock">
       <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button" aria-label="上一句" title="上一句">${icon('back')}<span class="avg-label">上一句</span></button><button id="avg-log" type="button" aria-pressed="false" aria-label="记录" title="记录">${icon('log')}<span class="avg-label">记录</span></button><button id="avg-auto" type="button" aria-pressed="false" aria-label="自动" title="自动"><span class="avg-ico avg-ico-play">${icon('play')}</span><span class="avg-ico avg-ico-pause" hidden>${icon('pause')}</span><span class="avg-label">自动</span></button><button id="avg-hide" type="button" aria-pressed="false" aria-label="隐藏" title="隐藏">${icon('eyeOff')}<span class="avg-label">隐藏</span></button><button id="avg-skip" type="button" aria-label="跳过本段" title="跳过本段">${icon('skip')}<span class="avg-label">跳过本段</span></button><button id="avg-skip-all" type="button" aria-label="全部跳过" title="全部跳过">${icon('skipAll')}<span class="avg-label">全部跳过</span></button><button id="avg-leave" type="button" aria-label="返回" title="返回">${icon('leave')}<span class="avg-label">返回</span></button></div></div>

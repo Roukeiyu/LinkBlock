@@ -371,7 +371,21 @@ export function mountStory(hooks: StoryHooks) {
     if (view.waitingChoice && !state.logOpen && !asking && !choices.contains(document.activeElement)) {
       choices.querySelector('button')?.focus();
     }
+    syncFigureAnchor();
     schedule();
+  }
+
+  /** Desktop bust sits on the dialogue dock. 0.58 of the full-body plate is head through the hips. */
+  function syncFigureAnchor() {
+    const stageRect = stage.getBoundingClientRect();
+    if (stageRect.height < 1) return;
+    const dockRect = dock.getBoundingClientRect();
+    const bottom = Math.max(0, stageRect.bottom - dockRect.top);
+    const available = Math.max(120, stageRect.height - bottom - 4);
+    const height = Math.min(available, stageRect.height * 0.74, stageRect.width * 0.42 * 0.58 / 0.75);
+    root.style.setProperty('--avg-figure-bottom', `${bottom}px`);
+    root.style.setProperty('--avg-bust-height', `${height}px`);
+    root.style.setProperty('--avg-bust-width', `${height * 0.75 / 0.58}px`);
   }
 
   function setImage(image: HTMLImageElement, file: string | null, alt: string) {
@@ -531,6 +545,10 @@ export function mountStory(hooks: StoryHooks) {
     begin([{ levelId, kind }], 'journal');
   });
   $('#story-close').addEventListener('click', closeJournal);
+  const figureAnchor = new ResizeObserver(() => syncFigureAnchor());
+  figureAnchor.observe(stage);
+  figureAnchor.observe(dock);
+  window.addEventListener('resize', syncFigureAnchor);
   paintLead();
 
   return {
