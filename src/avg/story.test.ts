@@ -182,7 +182,7 @@ describe('twenty-chapter script', () => {
     expect(main[loosened].speaker).toBeUndefined();
     const choice = chapterById(1).opening.find(line => line.choice);
     expect(choice?.text).toBe('狼耳偏过来，鼻尖还停在你的袖口外。卢坎把下一句让给你。');
-    expect(choice?.choice?.[0].reply).toBe('你继续。我听着，不把这句写成留。');
+    expect(choice?.choice?.[0].reply).toBe('你继续。我听着，不把这句写成留下来。');
     expect(splitDialogueText('他说「留下。天亮。」我摇头。他不说话。')).toEqual([
       '他说「留下。天亮。」我摇头。',
       '他不说话。',

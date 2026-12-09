@@ -591,8 +591,10 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
    A tall desktop window is a 16:9 stage, so it does not use this crop. */
 @media(max-width:620px) and (orientation:portrait){
  .avg-figure-slot{height:94%;max-width:168%}
- .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{transform:translateX(-36%)}
- .avg:has(.avg-panel.is-player) .avg-figure-slot{transform:translateX(36%)}
+ /* The plate is wider than the phone. Shift only until the outer opaque edge
+    stays on screen: NPC toward the left name tab, 「我」 toward the right. */
+ .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{transform:translateX(-24%)}
+ .avg:has(.avg-panel.is-player) .avg-figure-slot{transform:translateX(18%)}
  #avg-bg{object-fit:cover;object-position:center center}
  .avg-box{min-height:22vh;max-height:34vh}
 }

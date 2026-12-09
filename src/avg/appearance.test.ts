@@ -129,12 +129,18 @@ describe('full-health standee waits for the extra climax', () => {
     for (const chapter of CHAPTERS) {
       for (const kind of ['opening', 'main'] as const) {
         for (const line of linesOf(chapter, kind)) {
+          const human = scenePlate(chapter.levelId, kind, line, 'human').cutout;
+          const monster = scenePlate(chapter.levelId, kind, line, 'monster').cutout;
+          if (line.cutout === 'human-ninety') {
+            expect(chapter.levelId, line.text.slice(0, 16)).toBe(17);
+            expect(human).toBe('review/cutouts/17-human-ninety.webp');
+            expect(monster).toBe('review/cutouts/17-monster-ninety.webp');
+            continue;
+          }
           expect(line.cutout, `${chapter.levelId} ${kind} ${line.text.slice(0, 16)}`).not.toBe('human-ninety');
           expect(line.cutout, `${chapter.levelId} ${kind}`).not.toBe('monster-ninety');
           expect(line.cutout, `${chapter.levelId} ${kind}`).not.toBe('human-perfect');
           expect(line.cutout, `${chapter.levelId} ${kind}`).not.toBe('monster-perfect');
-          const human = scenePlate(chapter.levelId, kind, line, 'human').cutout;
-          const monster = scenePlate(chapter.levelId, kind, line, 'monster').cutout;
           if (line.cutout === null) {
             expect(human).toBeNull();
             expect(monster).toBeNull();
