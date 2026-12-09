@@ -513,13 +513,13 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-stage{position:absolute;inset:0;overflow:hidden;cursor:pointer}
 .avg-plate{position:absolute;inset:0}
 #avg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
-/* The standee sits on the name-plate side: NPC and narration on the left, 「我」 on the right.
+/* The NPC standee stays on the left. While 「我」 speaks it dims, so the plate is not the speaker.
    On a wide stage it is a full figure, larger than the frame, so the legs pass behind the dialogue dock. */
-.avg-figure-slot{position:absolute;bottom:0;left:0;height:100%;width:max-content;max-width:none;pointer-events:none;z-index:1}
+.avg-figure-slot{position:absolute;bottom:0;left:0;right:auto;height:100%;width:max-content;max-width:none;pointer-events:none;z-index:1}
 .avg-figure-slot:has(#avg-figure[hidden]){display:none}
-.avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{left:0;right:auto}
-.avg:has(.avg-panel.is-player) .avg-figure-slot{left:auto;right:0}
+.avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot,.avg:has(.avg-panel.is-player) .avg-figure-slot{left:0;right:auto}
 #avg-figure{display:block;height:100%;width:auto;object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
+.avg:has(.avg-panel.is-player) #avg-figure{filter:brightness(0.68) drop-shadow(0 18px 22px #0006)}
 .avg-dock{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:0 clamp(12px,4vw,48px) calc(10px + env(safe-area-inset-bottom));background:none;pointer-events:none}
 .avg-dock>*{pointer-events:auto}
 .avg.is-text-hidden .avg-dock,.avg.is-text-hidden .avg-log{visibility:hidden}
@@ -536,6 +536,12 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-panel.is-speech .avg-nameplate[hidden]{display:none}
 .avg-panel.is-npc .avg-nameplate{align-self:flex-start;width:auto;max-width:70%;margin:0;border-right:2px solid #e7d3a4;border-radius:0 0 12px 0}
 .avg-panel.is-player .avg-nameplate{align-self:flex-end;width:auto;max-width:70%;margin:0;background:linear-gradient(180deg,#8a3a32,#5c221c);color:#f6e6c4;border-bottom:2px solid #e7c27a;border-left:2px solid #e7c27a;border-radius:0 0 0 12px}
+/* The empty side of the name row takes the top band of the board frame. The name tab covers its own part. */
+.avg-speak-row{display:none}
+.avg-panel.is-speech .avg-speak-row:has(.avg-nameplate:not([hidden])){display:flex;align-items:stretch;width:100%;position:sticky;top:0;z-index:2;flex:none;min-width:0;background-color:transparent;background-image:var(--page-frame);background-repeat:no-repeat;background-size:100% 900%;background-position:center 2%;pointer-events:none}
+.avg-panel.is-npc .avg-speak-row{justify-content:flex-start}
+.avg-panel.is-player .avg-speak-row{justify-content:flex-end}
+.avg-panel.is-speech .avg-speak-row .avg-nameplate{position:relative;top:auto;pointer-events:none}
 .avg-panel.is-speech .avg-name{align-self:stretch;max-width:none;margin:0 0 -3px;border:3px solid #e7d3a4;border-bottom:0;position:relative;z-index:2}
 .avg-panel.is-player .avg-name{align-self:flex-end;width:auto;max-width:calc(100% - 24px);margin:0 12px -3px 0}
 .avg-panel.is-speech #avg-text{display:block;min-width:0;padding:12px 16px 0}
@@ -546,7 +552,8 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .name-roll{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border:1px solid #8a6232;background:#f6e6c4;color:#6b2a22;cursor:pointer}
 .name-roll svg{display:block;width:22px;height:22px}
 .avg-toolbar{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-.avg-meta{margin:0;color:#f4e6cc;font-size:14px;letter-spacing:.06em;line-height:1.4}
+/* Chapter place stays in the DOM for the scene. It is not drawn on the stage. */
+.avg-meta{display:none}
 .avg-controls{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .avg-controls button,.avg-log-head button,.avg-reveal{min-height:44px;padding:0 12px;border:1px solid #e7d3a4;background:#3a2414e6;color:#f4e6cc;font:inherit;font-size:15px}
 .avg-controls button,.avg-reveal{display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -554,14 +561,14 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-controls button{position:relative}
 .avg-controls button>svg,.avg-reveal>svg,.avg-controls .avg-ico{display:none}
 .avg-controls button[aria-pressed="true"]{background:#5c3a1c;box-shadow:inset 0 0 0 1px #f0d48a}
-.avg-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-height:26vh;max-height:42vh;overflow:auto;text-align:left;padding:16px 18px 18px;border:22px solid transparent;color:#24160c;font-size:17px;line-height:1.75;transition:none}
-.avg-panel.is-narration .avg-box{border-image:url('/ui/torn-parchment.webp') 170 fill / 22px / 0 stretch}
+.avg-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-height:26vh;max-height:42vh;overflow:auto;text-align:left;padding:16px 18px 18px;border:22px solid transparent;appearance:none;-webkit-appearance:none;background:transparent;color:#24160c;font-size:17px;line-height:1.75;transition:none}
+.avg-panel.is-narration .avg-box{border-image:url('/ui/torn-parchment.webp') 170 fill / 22px / 0 stretch;background:transparent;background-color:transparent}
 .avg-panel.is-speech .avg-box{gap:0;padding:0 0 14px;border:3px solid #e7d3a4;border-image:none;border-radius:0;background-color:#3a2414;background-image:linear-gradient(180deg,#4e3422 0%,#3a2414 38%,#2e1c10 100%);background-clip:padding-box;color:#f4e6cc;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08}
-/* Spoken boxes share one full-width row with the toolbar: left edge with the chapter title, right edge with 返回.
+/* Spoken boxes share one full-width row with the toolbar: the dock's left padding, and the right edge with 返回.
    NPC keeps the dark wood and a left name tab. 「我」 keeps the light parchment and a right name tab. */
 .avg-panel.is-npc .avg-box{align-self:stretch;width:100%;margin-left:0;margin-right:0;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08,inset 7px 0 0 #c9965a}
 .avg-panel.is-player .avg-box{align-self:stretch;width:100%;margin-left:0;margin-right:0;border-color:#6b4428;background-color:#f0ddb4;background-image:linear-gradient(180deg,#f8edd4 0%,#f0ddb4 46%,#e4c98a 100%);color:#24160c;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #fff6,inset -7px 0 0 #8a3a32}
-.avg-box:disabled{cursor:default}
+.avg-box:disabled{cursor:default;opacity:1}
 .avg-choices{display:flex;flex-direction:column;gap:8px}
 .avg-choices[hidden]{display:none}
 .avg-choices button{min-height:44px;padding:10px 14px;text-align:left;border:1px solid #e7d3a4;background:#3a2414e6;color:#f4e6cc;font:inherit;font-size:16px;line-height:1.5}
@@ -609,15 +616,14 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/19-monster-ninety.webp"]){height:131.3%;top:-3.95%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/19-monster-perfect.webp"]){height:131.2%;top:-3.49%}
 }
-/* Phone portrait keeps the agreed cover crop and a full-body standee on the name side.
+/* Phone portrait keeps the agreed cover crop and a full-body standee on the left.
    A half-body crop is too wide for this narrow stage, so the legs may still pass behind the box.
-   A tall desktop window is a 16:9 stage, so it does not use this crop. */
+   A tall desktop window is a 16:9 stage, so it does not use this crop.
+   「我」 uses this same left placement; only the dimming changes. */
 @media(max-width:620px) and (orientation:portrait){
  .avg-figure-slot{height:94%;max-width:168%}
- /* The plate is wider than the phone. Shift only until the outer opaque edge
-    stays on screen: NPC toward the left name tab, 「我」 toward the right. */
- .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{transform:translateX(-24%)}
- .avg:has(.avg-panel.is-player) .avg-figure-slot{transform:translateX(18%)}
+ /* The plate is wider than the phone. Shift until the outer opaque edge stays on screen, toward the left. */
+ .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot,.avg:has(.avg-panel.is-player) .avg-figure-slot{transform:translateX(-24%)}
  #avg-bg{object-fit:cover;object-position:center center}
  .avg-box{min-height:22vh;max-height:34vh}
 }
