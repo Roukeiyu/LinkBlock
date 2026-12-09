@@ -1216,7 +1216,7 @@ function render() {
       const { x, y } = game.player;
       const direction = [...held].at(-1);
       if (direction) playerFacing = { left: Math.PI, right: 0, up: -Math.PI / 2, down: Math.PI / 2 }[direction];
-      renderPlayerSpirit(ctx, x, y, playerFacing, game.trail.length > 0, game.elapsed, reducedMotion.matches);
+      renderPlayerSpirit(ctx, x, y, playerFacing, game.trail.length > 0, spiritClock, reducedMotion.matches);
       if (game.shielded) {
         ctx.save(); ctx.strokeStyle = '#d7ebc8'; ctx.lineWidth = 0.12; ctx.globalAlpha = 0.85;
         ctx.beginPath(); ctx.arc(x, y, 1.7, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
@@ -1232,6 +1232,9 @@ function render() {
 let previous = performance.now();
 let uiClock = 0;
 let frameDt = 0;
+// A guided drill freezes game.elapsed along with enemies, shots and damage.
+// The spirit keeps its own clock so the four frames still cycle until pause.
+let spiritClock = 0;
 function characterAura(image: HTMLImageElement) {
   const silhouette = document.createElement('canvas');
   silhouette.width = image.naturalWidth; silhouette.height = image.naturalHeight;
@@ -1305,7 +1308,10 @@ function frame(now: number) {
   followDrill();
   paintDrill();
   followAudio();
-  if (game.phase !== 'paused') hitFlash = Math.max(0, hitFlash - dt);
+  if (game.phase !== 'paused') {
+    hitFlash = Math.max(0, hitFlash - dt);
+    spiritClock += dt;
+  }
   if (now > toastUntil) $('#toast').classList.remove('visible');
   uiClock += dt;
   if (uiClock >= 0.1 || lastPhase !== game.phase || (game.phase === 'opening' && candidateBefore !== game.opening?.candidates)) { sync(); uiClock = 0; }

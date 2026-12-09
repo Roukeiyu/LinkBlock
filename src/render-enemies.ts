@@ -111,7 +111,7 @@ let spirit: HTMLImageElement | undefined;
 export function renderPlayerSpirit(ctx: CanvasRenderingContext2D, x: number, y: number, facing: number, drawing: boolean, elapsed: number, reducedMotion = false) {
   spirit ??= Object.assign(new Image(), { src: `${import.meta.env.BASE_URL}sprites/player-spirit.webp`, decoding: 'async' as const });
   if (!spirit.complete || !spirit.naturalWidth) return;
-  // Four equal cells share the same bright-core anchor. Game time freezes on pause.
+  // Four equal cells share the same bright-core anchor. The supplied clock stops on pause.
   const frame = reducedMotion ? 0 : Math.floor(elapsed * 6) % 4;
   const cell = spirit.naturalWidth / 4;
   const size = 4.8;
