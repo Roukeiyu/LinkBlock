@@ -196,7 +196,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button" aria-label="上一句" title="上一句">${icon('back')}<span class="avg-label">上一句</span></button><button id="avg-log" type="button" aria-pressed="false" aria-label="记录" title="记录">${icon('log')}<span class="avg-label">记录</span></button><button id="avg-auto" type="button" aria-pressed="false" aria-label="自动" title="自动"><span class="avg-ico avg-ico-play">${icon('play')}</span><span class="avg-ico avg-ico-pause" hidden>${icon('pause')}</span><span class="avg-label">自动</span></button><button id="avg-hide" type="button" aria-pressed="false" aria-label="隐藏" title="隐藏">${icon('eyeOff')}<span class="avg-label">隐藏</span></button><button id="avg-skip" type="button" aria-label="跳过本段" title="跳过本段">${icon('skip')}<span class="avg-label">跳过本段</span></button><button id="avg-skip-all" type="button" aria-label="全部跳过" title="全部跳过">${icon('skipAll')}<span class="avg-label">全部跳过</span></button><button id="avg-leave" type="button" aria-label="返回" title="返回">${icon('leave')}<span class="avg-label">返回</span></button></div></div>
       <div class="avg-panel is-narration">
         <label id="avg-name" class="avg-name" hidden>你的名字<input id="avg-name-input" type="text" maxlength="12" placeholder="沈照微" aria-label="你的名字" autocomplete="nickname" enterkeyhint="done" /><button id="avg-name-roll" class="name-roll" type="button" aria-label="随机名字" title="随机名字">${dieIcon}</button></label>
-        <button id="avg-advance" class="avg-box" type="button" data-voice="narration" aria-roledescription="旁白"><span id="avg-speaker" class="avg-nameplate" hidden></span><span id="avg-text"></span></button>
+        <button id="avg-advance" class="avg-box" type="button" data-voice="narration" aria-roledescription="旁白"><span class="avg-speak-row"><span id="avg-speaker" class="avg-nameplate" hidden></span></span><span id="avg-text"></span></button>
       </div>
       <div id="avg-choices" class="avg-choices" role="group" aria-label="选择" hidden></div>
     </div>
@@ -220,7 +220,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </div>`;
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
-for (const [name, file] of [['--menu-art', 'main_menu.webp'], ['--page-frame', 'page_frame.webp'], ['--parchment', 'parchment_tile.webp'], ['--ink-divider', 'ink_divider.png'], ['--ribbon', 'ribbon_bookmark.png'], ['--wax-red', 'wax_seal_red.png']] as const) {
+for (const [name, file] of [['--menu-art', 'main_menu.webp'], ['--page-frame', 'page_frame.webp'], ['--page-frame-band', 'page_frame_top_band.webp'], ['--parchment', 'parchment_tile.webp'], ['--ink-divider', 'ink_divider.png'], ['--ribbon', 'ribbon_bookmark.png'], ['--wax-red', 'wax_seal_red.png']] as const) {
   document.documentElement.style.setProperty(name, `url('${new URL(ui(file), document.baseURI).href}')`);
 }
 const canvas = $<HTMLCanvasElement>('#board');

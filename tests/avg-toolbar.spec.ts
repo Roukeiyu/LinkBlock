@@ -90,17 +90,7 @@ test('phone story controls are one icon row and the desktop stage keeps labels',
       expect(button.name).toBe(LABELS.find(([id]) => id === `#${button.id}`)?.[1]);
       expect(button.title).toBe(button.name);
     }
-    const meta = await page.locator('#avg-meta').boundingBox();
-    expect(meta).toBeTruthy();
-    const metaRight = meta!.x + meta!.width;
-    const metaBottom = meta!.y + meta!.height;
-    for (const button of open.buttons) {
-      const overlaps = meta!.x < button.right - 1 && metaRight > button.x + 1 && meta!.y < button.y + button.height - 1 && metaBottom > button.y + 1;
-      expect(overlaps, `${viewport.width}x${viewport.height} ${button.id} covers the chapter line`).toBe(false);
-    }
-    expect(metaRight).toBeLessThanOrEqual(viewport.width + 1);
-    const metaFit = await page.locator('#avg-meta').evaluate(element => element.scrollWidth <= element.clientWidth + 1);
-    expect(metaFit).toBe(true);
+    await expect(page.locator('#avg-meta')).toBeHidden();
 
     await page.locator('#avg-skip-all').evaluate(button => { (button as HTMLButtonElement).hidden = false; });
     const all = await controlBoxes(page);
