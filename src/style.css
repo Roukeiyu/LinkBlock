@@ -508,7 +508,15 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-stage{position:absolute;inset:0;overflow:hidden;cursor:pointer}
 .avg-plate{position:absolute;inset:0}
 #avg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
-#avg-figure{position:absolute;bottom:0;left:58%;height:100%;width:auto;transform:translateX(-50%);object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
+/* The standee follows the name plate. NPC speech and narration sit on the left;
+   「我」 sits on the right. Narration has no plate — the picture is the chapter
+   character — so it stays on the NPC side instead of returning to the middle.
+   Phones keep the full sheet, bottom-aligned, and only slide that anchor.
+   The 16:9 stage below crops head-through-hips and stands it on the dialogue dock. */
+.avg-figure-slot{position:absolute;bottom:0;left:var(--figure-anchor,34%);height:100%;aspect-ratio:864/1152;transform:translateX(-50%);pointer-events:none;overflow:visible}
+.avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{--figure-anchor:34%}
+.avg:has(.avg-panel.is-player) .avg-figure-slot{--figure-anchor:66%}
+#avg-figure{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
 .avg-dock{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:0 clamp(12px,4vw,48px) calc(10px + env(safe-area-inset-bottom));background:none;pointer-events:none}
 .avg-dock>*{pointer-events:auto}
 .avg.is-text-hidden .avg-dock,.avg.is-text-hidden .avg-log{visibility:hidden}
@@ -570,7 +578,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 @media(max-width:620px){.avg-chapter h2{font-size:26px;letter-spacing:.08em}.avg-chapter-kicker,.avg-chapter-kind{letter-spacing:.28em;text-indent:.28em}}
 .avg.is-chapter-gate .avg-stage,.avg.is-chapter-gate .avg-dock,.avg.is-chapter-gate .avg-log,.avg.is-chapter-gate .avg-reveal{pointer-events:none}
 /* Phone portrait keeps the agreed cover crop. A tall desktop window is a 16:9 stage, so it does not use this crop. */
-@media(max-width:620px) and (orientation:portrait){#avg-figure{left:50%;height:96%}#avg-bg{object-fit:cover;object-position:center center}.avg-box{min-height:22vh;max-height:34vh}}
+@media(max-width:620px) and (orientation:portrait){.avg-figure-slot{height:96%}.avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{--figure-anchor:32%}.avg:has(.avg-panel.is-player) .avg-figure-slot{--figure-anchor:66%}#avg-bg{object-fit:cover;object-position:center center}.avg-box{min-height:22vh;max-height:34vh}}
 @media(max-width:620px){.avg-box{font-size:17px}.avg-panel.is-speech .avg-nameplate{font-size:15px}.avg-choices button{font-size:16px}}
 /* Phones, including short landscape: icon-only squares so the controls stay one row.
    Icons stay hidden on the 16:9 stage, which keeps the text labels. */
@@ -613,6 +621,12 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .viewer img{max-width:calc(100cqw - 32px);max-height:calc(100cqh - 145px)}
  .avg-box{min-height:min(26vh,30cqh);max-height:min(42vh,42cqh)}
  .avg-log-card{max-height:min(72dvh,calc(100cqh - 48px),640px)}
+ /* Top 668/1152 of the 864×1152 sheet is head through hips. The slot sits on the dock
+    so the waist clears the toolbar, the name, and the line. */
+ .avg-figure-slot{bottom:var(--avg-dock-block,32cqh);left:1.5%;right:auto;height:calc(100cqh - var(--avg-dock-block,32cqh) - 1.5cqh);width:calc((100cqh - var(--avg-dock-block,32cqh) - 1.5cqh) * 864 / 668);aspect-ratio:auto;transform:none;overflow:hidden}
+ .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{left:1.5%;right:auto}
+ .avg:has(.avg-panel.is-player) .avg-figure-slot{left:auto;right:1.5%}
+ #avg-figure{inset:auto;top:0;left:50%;width:auto;height:calc(100% * 1152 / 668);transform:translateX(-50%);object-position:top center}
 }
 /* Dialogue type steps up with the 16:9 stage. Phones stay on the fixed sizes above. */
 @container play (min-width:600px){

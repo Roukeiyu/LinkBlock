@@ -137,6 +137,12 @@ export function mountStory(hooks: StoryHooks) {
   const hideButton = document.querySelector<HTMLButtonElement>('#avg-hide')!;
   const revealButton = document.querySelector<HTMLButtonElement>('#avg-reveal')!;
   const dock = document.querySelector<HTMLElement>('.avg-dock')!;
+  /** Half-body on the 16:9 stage ends where the dialogue dock begins. */
+  const syncFigureClearance = () => {
+    const height = Math.ceil(dock.getBoundingClientRect().height);
+    if (height > 0) root.style.setProperty('--avg-dock-block', `${height}px`);
+  };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => syncFigureClearance()).observe(dock);
   const chapterEl = document.querySelector<HTMLElement>('#avg-chapter')!;
   const chapterKicker = document.querySelector<HTMLElement>('#avg-chapter-kicker')!;
   const chapterTitle = document.querySelector<HTMLElement>('#avg-chapter-title')!;
@@ -368,6 +374,7 @@ export function mountStory(hooks: StoryHooks) {
       current?.scrollIntoView({ block: 'nearest' });
     }
     hooks.useTrack(sceneMusicStem(view.ref.levelId, view.ref.kind, level.music));
+    syncFigureClearance();
     if (view.waitingChoice && !state.logOpen && !asking && !choices.contains(document.activeElement)) {
       choices.querySelector('button')?.focus();
     }

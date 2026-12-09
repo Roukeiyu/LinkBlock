@@ -60,8 +60,12 @@ test('desktop windows letterbox or pillarbox a 16:9 shell without stretching the
     const figure = page.locator('#avg-figure');
     for (let i = 0; i < 16 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
     await expect(figure).toBeVisible();
-    const figureBox = await box(page, '#avg-figure');
-    near(figureBox.x + figureBox.width / 2, stage.x + stage.width * 0.58, 8);
+    await expect(page.locator('.avg-panel')).toHaveClass(/is-narration/);
+    const slot = await box(page, '.avg-figure-slot');
+    const dock = await box(page, '.avg-dock');
+    expect(slot.x + slot.width / 2, `${viewport.width}x${viewport.height} narration`).toBeLessThan(stage.x + stage.width * 0.42);
+    near(slot.y + slot.height, dock.y, 3);
+    expect(slot.y + slot.height).toBeLessThanOrEqual(dock.y + 2);
     await page.locator('#avg-hide').click();
     await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'hidden');
     const hiddenBg = await box(page, '#avg-bg');
@@ -108,8 +112,11 @@ test('portrait phones cover-crop the AVG and still show the background when dial
   const figure = page.locator('#avg-figure');
   for (let i = 0; i < 16 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
   await expect(figure).toBeVisible();
-  const figureBox = await box(page, '#avg-figure');
-  near(figureBox.x + figureBox.width / 2, stage.x + stage.width / 2, 8);
+  await expect(page.locator('.avg-panel')).toHaveClass(/is-narration/);
+  const slot = await box(page, '.avg-figure-slot');
+  const mid = slot.x + slot.width / 2;
+  expect(mid).toBeGreaterThan(stage.x + stage.width * 0.2);
+  expect(mid).toBeLessThan(stage.x + stage.width * 0.45);
   await page.locator('#avg-hide').click();
   await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'hidden');
   const hiddenBg = await box(page, '#avg-bg');
@@ -259,6 +266,51 @@ test('the 16:9 playfield keeps chrome in side columns so the board can use the h
   const skip = await box(page, '#lesson-skip');
   expect(skip.x).toBeGreaterThanOrEqual(board.x + board.width - 2);
   expect(skip.x + skip.width).toBeLessThanOrEqual(shell.x + shell.width + 1);
+});
+
+test('the standee follows the name plate and stays off the line and the toolbar', async ({ page }) => {
+  function overlaps(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) {
+    return a.width > 0 && b.width > 0 && a.x < b.x + b.width - 1 && a.x + a.width > b.x + 1 && a.y < b.y + b.height - 1 && a.y + a.height > b.y + 1;
+  }
+
+  async function place(page: Page) {
+    const stage = await box(page, '#avg-stage');
+    const slot = await box(page, '.avg-figure-slot');
+    const text = await box(page, '#avg-text');
+    const buttons = await page.locator('.avg-controls button').evaluateAll(elements => elements.map(element => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    }));
+    return {
+      mid: slot.x + slot.width / 2,
+      left: stage.x,
+      width: stage.width,
+      coversText: overlaps(slot, text),
+      coversButton: buttons.some(button => overlaps(slot, button)),
+    };
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openAvg(page);
+  const advance = page.locator('#avg-advance');
+  for (let i = 0; i < 8 && await page.locator('#avg-speaker').isHidden(); i++) await advance.click();
+  await expect(page.locator('#avg-speaker')).toHaveText('卢坎');
+  await expect(page.locator('.avg-panel')).toHaveClass(/is-npc/);
+  const npc = await place(page);
+  expect(npc.mid).toBeLessThan(npc.left + npc.width * 0.42);
+  expect(npc.coversText).toBe(false);
+  expect(npc.coversButton).toBe(false);
+
+  for (let i = 0; i < 24 && !(await page.locator('.avg-panel').evaluate(element => element.classList.contains('is-player'))); i++) await advance.click();
+  await expect(page.locator('#avg-speaker')).toHaveText('我');
+  const player = await place(page);
+  expect(player.mid).toBeGreaterThan(player.left + player.width * 0.58);
+  expect(player.coversText).toBe(false);
+  expect(player.coversButton).toBe(false);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const phone = await place(page);
+  expect(phone.mid).toBeGreaterThan(phone.left + phone.width * 0.5);
 });
 
 test('a landscape phone keeps the full-bleed stage instead of the desktop 16:9 bars', async ({ page }) => {
