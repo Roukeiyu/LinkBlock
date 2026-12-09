@@ -91,6 +91,8 @@ export class Game {
   /** Lesson drops still waiting to appear, in order. Later spawns use the weighted draw. */
   private powerUpPlan: PowerUpKind[] = [];
   protection = 0;
+  /** Guided lesson: the player can still move, but enemies, shots, the clock and damage do not. */
+  holdThreats = false;
   events: GameEvent[] = [];
 
   constructor(readonly width = 72, readonly height = 48, private readonly options: GameOptions = {}) {
@@ -656,7 +658,7 @@ export class Game {
     body.x = next.x; body.y = next.y;
   }
   private checkHit(from: Point, to: Point, bodyHit = false) {
-    if (this.protection > 0) return false;
+    if (this.holdThreats || this.protection > 0) return false;
     const hits = this.hazards.filter(hazard => hazard.hitsPlayer(from, to, PLAYER_RADIUS) || hazard.hitsTrail(this.trail, 0.12));
     if (!bodyHit && !hits.length) return false;
     for (const hazard of hits) hazard.onHit();
@@ -689,21 +691,25 @@ export class Game {
       const itemAtStart = this.powerUp;
       // Integrate partial expiry within the substep so durations and speeds
       // stay consistent across frame rates and overlapping effects.
-      const stopped = Math.min(dt, this.powerUpEffects.stop);
-      const active = dt - stopped;
-      const slowed = Math.max(0, Math.min(dt, this.powerUpEffects.slow) - stopped);
+      // A guided lesson freezes threats and the clock, and still lets the player walk.
+      const frozen = this.holdThreats;
+      const stopped = frozen ? 0 : Math.min(dt, this.powerUpEffects.stop);
+      const active = frozen ? 0 : dt - stopped;
+      const slowed = frozen ? 0 : Math.max(0, Math.min(dt, this.powerUpEffects.slow) - stopped);
       const enemyTime = active - slowed * 0.3;
-      const playerTime = (dt + Math.min(dt, this.powerUpEffects.speed) * 0.5) * this.modifiers.speed;
-      if (this.powerUpEffects.shuffle > EPS) this.beginShuffle();
-      const bombArmed = this.powerUpEffects.bomb > EPS;
-      for (const kind of POWER_UP_KINDS) {
+      const playerTime = (dt + (frozen ? 0 : Math.min(dt, this.powerUpEffects.speed) * 0.5)) * this.modifiers.speed;
+      if (!frozen && this.powerUpEffects.shuffle > EPS) this.beginShuffle();
+      const bombArmed = !frozen && this.powerUpEffects.bomb > EPS;
+      if (!frozen) for (const kind of POWER_UP_KINDS) {
         if (kind === 'shield') continue;
         const remaining = this.powerUpEffects[kind] - dt;
         this.powerUpEffects[kind] = remaining > EPS ? remaining : 0;
       }
       if (bombArmed && this.powerUpEffects.bomb === 0) this.detonateBomb();
-      if (this.shuffleCommitted && this.powerUpEffects.shuffle === 0) this.shuffleCommitted = false;
-      this.elapsed += dt; this.protection = Math.max(0, this.protection - dt); this.bossFlash = Math.max(0, this.bossFlash - dt);
+      if (!frozen && this.shuffleCommitted && this.powerUpEffects.shuffle === 0) this.shuffleCommitted = false;
+      if (!frozen) this.elapsed += dt;
+      this.protection = Math.max(0, this.protection - (frozen ? 0 : dt));
+      this.bossFlash = Math.max(0, this.bossFlash - (frozen ? 0 : dt));
       if (enemyTime > 0) this.updateBossJump(enemyTime);
       if (active > 0 && this.updateReinforcements(active)) bodies = this.boss ? [...this.enemies, this.boss] : this.enemies;
       for (const body of bodies) {
@@ -763,7 +769,7 @@ export class Game {
           bodies = this.boss ? [...this.enemies, this.boss] : this.enemies;
         }
       }
-      if (this.powerUpsEnabled() && !itemAtStart && !this.powerUp) {
+      if (!frozen && this.powerUpsEnabled() && !itemAtStart && !this.powerUp) {
         this.powerUpWait -= dt;
         if (this.powerUpWait <= EPS) this.spawnPowerUp();
       }

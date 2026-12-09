@@ -44,7 +44,7 @@ for (const sample of [
     await page.clock.runFor(32);
     const hair = () => page.locator('#board').evaluate((canvas, points) => {
       const board = canvas as HTMLCanvasElement, context = board.getContext('2d')!;
-      const scale = Math.min((board.width - 24) / 72, (board.height - 24) / 48);
+      const scale = Math.min(board.width / 72, board.height / 48);
       const ox = (board.width - 72 * scale) / 2, oy = (board.height - 48 * scale) / 2;
       return points.map(([x, y]) => Array.from(context.getImageData(
         Math.round(ox + x / 1536 * 72 * scale), Math.round(oy + y / 1024 * 48 * scale), 1, 1).data).slice(0, 3));
@@ -108,7 +108,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
         const board = document.querySelector<HTMLCanvasElement>('#board')!;
         const reference = document.createElement('canvas');
         reference.width = board.width; reference.height = board.height;
-        const scale = Math.min((board.width - 24) / 72, (board.height - 24) / 48);
+        const scale = Math.min(board.width / 72, board.height / 48);
         const ox = (board.width - 72 * scale) / 2, oy = (board.height - 48 * scale) / 2;
         const context = reference.getContext('2d')!;
         context.translate(ox, oy); context.scale(scale, scale); context.drawImage(image, 0, 0, 72, 48);

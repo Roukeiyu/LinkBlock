@@ -169,8 +169,8 @@ body{background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--seal) 1
 .frame-corner.tr{top:0;right:0;transform:scale(-1)}
 .frame-corner.bl{bottom:0;left:0}
 .frame-corner.br{bottom:0;right:0;transform:scaleX(-1)}
-.board-hole{flex:1 1 auto;min-width:0;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center;background:#070a10}
-.board-stage .board-shell{width:min(100cqw,calc(100cqh * 3 / 2));height:auto;max-height:100cqh;aspect-ratio:3/2;margin:0;border:0;box-shadow:none;background:#070a10}
+.board-hole{flex:1 1 auto;min-width:0;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center;background:transparent}
+.board-stage .board-shell{width:min(100cqw,calc(100cqh * 3 / 2));height:auto;max-height:100cqh;aspect-ratio:3/2;margin:0;border:0;box-shadow:none;background:transparent}
 .vine{position:absolute;z-index:5;width:16%;height:auto;pointer-events:none}
 .vine-left{top:0;left:0}
 .vine-right{top:1%;right:0;transform:scaleX(-1)}
@@ -236,7 +236,7 @@ body{background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--seal) 1
 }
 @media(max-width:620px) and (orientation:portrait){
  .seal-hud{flex-wrap:wrap;padding:6px 8px 0}
- .hud-side{flex-direction:row;align-items:center;justify-content:space-between;width:100%}
+ .hud-side{flex-direction:row;align-items:center;justify-content:flex-end;gap:8px;width:auto;justify-self:end}
  .badge-row{width:100%;justify-content:center}
  .portrait{width:44px;height:44px}
  .life-seal{width:12px;height:12px}
@@ -260,6 +260,9 @@ body{background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--seal) 1
 body,button,input{font-family:"Noto Serif SC","Songti SC","STSong","SimSun","Palatino Linotype",Palatino,"Times New Roman",serif}
 body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(ellipse at 50% 20%,#3a2618 0%,#100a07 68%)}
 .site-header,.game-main,.side-panel,.controls-panel,.board-footer,.seal-hud,.gallery-card,.overlay-card,.gallery-item,.level-list button{background-color:#7c5a34;background-image:radial-gradient(ellipse at 50% 40%,transparent 52%,#2a1608cc 100%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/></svg>"),var(--parchment),var(--parchment);background-blend-mode:multiply,overlay,multiply,multiply;background-size:auto,cover,cover,128% 128%;background-position:center,center,center,22% 38%;background-repeat:no-repeat;color:var(--ink);border-color:#5c3b22}
+/* One wood plate for the whole desk. The vignette and the frame's own fill were painting a second tone, so the columns met the carving on a straight seam. */
+.game-main{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/></svg>"),var(--parchment);background-blend-mode:multiply,multiply;background-size:auto,cover;background-position:center;background-repeat:repeat,no-repeat}
+.game-main .board-footer{background:none;box-shadow:none}
 .site-header{border-bottom:1px solid #6b4a2a;box-shadow:inset 0 -1px 0 #e7d3a4}
 .brand{background:none;border:0;padding:0;color:inherit}
 .brand-logo{height:34px;width:auto;display:block}
@@ -272,7 +275,9 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 .score{color:#1a0e08}
 .purity-caption,.purity-caption .muted,.charm span,.level-list button small,.level-list button b,.gallery-item span,.gallery-item small,.seal-count{color:#1a0e08;text-shadow:none;font-weight:700}
 .purity-caption{font-size:13px;letter-spacing:.08em}
-.frame-fit{--side:clamp(28px,5.5cqmin,64px);--top:clamp(22px,5.5cqh,56px);--bot:clamp(18px,4.6cqh,46px);background-color:#5c3c22;background-image:linear-gradient(#5c3c22,#5c3c22),var(--page-frame);background-blend-mode:multiply,normal;background-size:auto,100% 100%;background-repeat:no-repeat;background-position:center}
+.frame-fit{--frame:clamp(44px,12cqmin,150px);--side:var(--frame);--top:var(--frame);--bot:var(--frame);background:none}
+.frame-fit::before{content:"";position:absolute;inset:0;background:var(--page-frame) center/100% 100% no-repeat;mix-blend-mode:multiply;clip-path:inset(1.62% 2.78% 1.62% 2.78%);pointer-events:none;z-index:1}
+.frame-row{z-index:2}
 .rail,.frame-side{background:none;box-shadow:none}
 .purity-bar>.bar-channel{background:#efe2c8;border-color:#6b4a2a}
 .bar-fill-window{background:linear-gradient(90deg,color-mix(in srgb,var(--seal) 35%,#6b3a24),color-mix(in srgb,var(--seal) 70%,#3a2414))}
@@ -482,7 +487,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .level-title{font-size:10px}
  .board-footer{height:22px;min-height:22px}
  .mobile-game-status{min-height:22px;padding:0 8px}
- .frame-fit{--side:clamp(8px,3cqmin,28px);--top:clamp(6px,4cqh,28px);--bot:clamp(6px,3.2cqh,22px)}
+ .frame-fit{--frame:clamp(18px,8cqmin,36px)}
 }
 @media(max-width:360px) and (orientation:portrait) and (max-height:780px){
  .site-header{padding:1px 4px;gap:1px}
@@ -508,7 +513,13 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-stage{position:absolute;inset:0;overflow:hidden;cursor:pointer}
 .avg-plate{position:absolute;inset:0}
 #avg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
-#avg-figure{position:absolute;bottom:0;left:58%;height:100%;width:auto;transform:translateX(-50%);object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
+/* The standee sits on the name-plate side: NPC and narration on the left, 「我」 on the right.
+   On a wide stage it is a full figure, larger than the frame, so the legs pass behind the dialogue dock. */
+.avg-figure-slot{position:absolute;bottom:0;left:0;height:100%;width:max-content;max-width:none;pointer-events:none;z-index:1}
+.avg-figure-slot:has(#avg-figure[hidden]){display:none}
+.avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{left:0;right:auto}
+.avg:has(.avg-panel.is-player) .avg-figure-slot{left:auto;right:0}
+#avg-figure{display:block;height:100%;width:auto;object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
 .avg-dock{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:0 clamp(12px,4vw,48px) calc(10px + env(safe-area-inset-bottom));background:none;pointer-events:none}
 .avg-dock>*{pointer-events:auto}
 .avg.is-text-hidden .avg-dock,.avg.is-text-hidden .avg-log{visibility:hidden}
@@ -536,7 +547,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .name-roll svg{display:block;width:22px;height:22px}
 .avg-toolbar{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .avg-meta{margin:0;color:#f4e6cc;font-size:14px;letter-spacing:.06em;line-height:1.4}
-.avg-controls{display:flex;flex-wrap:wrap;gap:6px}
+.avg-controls{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .avg-controls button,.avg-log-head button,.avg-reveal{min-height:44px;padding:0 12px;border:1px solid #e7d3a4;background:#3a2414e6;color:#f4e6cc;font:inherit;font-size:15px}
 .avg-controls button,.avg-reveal{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .avg-controls button[hidden],.avg-reveal[hidden],.avg-controls .avg-ico[hidden]{display:none !important}
@@ -546,8 +557,10 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-height:26vh;max-height:42vh;overflow:auto;text-align:left;padding:16px 18px 18px;border:22px solid transparent;color:#24160c;font-size:17px;line-height:1.75;transition:none}
 .avg-panel.is-narration .avg-box{border-image:url('/ui/torn-parchment.webp') 170 fill / 22px / 0 stretch}
 .avg-panel.is-speech .avg-box{gap:0;padding:0 0 14px;border:3px solid #e7d3a4;border-image:none;border-radius:0;background-color:#3a2414;background-image:linear-gradient(180deg,#4e3422 0%,#3a2414 38%,#2e1c10 100%);background-clip:padding-box;color:#f4e6cc;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08}
-.avg-panel.is-npc .avg-box{width:auto;margin-right:14px;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08,inset 7px 0 0 #c9965a}
-.avg-panel.is-player .avg-box{width:auto;margin-left:14px;border-color:#6b4428;background-color:#f0ddb4;background-image:linear-gradient(180deg,#f8edd4 0%,#f0ddb4 46%,#e4c98a 100%);color:#24160c;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #fff6,inset -7px 0 0 #8a3a32}
+/* Spoken boxes share one full-width row with the toolbar: left edge with the chapter title, right edge with 返回.
+   NPC keeps the dark wood and a left name tab. 「我」 keeps the light parchment and a right name tab. */
+.avg-panel.is-npc .avg-box{align-self:stretch;width:100%;margin-left:0;margin-right:0;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08,inset 7px 0 0 #c9965a}
+.avg-panel.is-player .avg-box{align-self:stretch;width:100%;margin-left:0;margin-right:0;border-color:#6b4428;background-color:#f0ddb4;background-image:linear-gradient(180deg,#f8edd4 0%,#f0ddb4 46%,#e4c98a 100%);color:#24160c;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #fff6,inset -7px 0 0 #8a3a32}
 .avg-box:disabled{cursor:default}
 .avg-choices{display:flex;flex-direction:column;gap:8px}
 .avg-choices[hidden]{display:none}
@@ -569,8 +582,45 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-chapter-kind{margin:0;color:#c4a06a;font-size:16px;letter-spacing:.34em;text-indent:.34em}
 @media(max-width:620px){.avg-chapter h2{font-size:26px;letter-spacing:.08em}.avg-chapter-kicker,.avg-chapter-kind{letter-spacing:.28em;text-indent:.28em}}
 .avg.is-chapter-gate .avg-stage,.avg.is-chapter-gate .avg-dock,.avg.is-chapter-gate .avg-log,.avg.is-chapter-gate .avg-reveal{pointer-events:none}
-/* Phone portrait keeps the agreed cover crop. A tall desktop window is a 16:9 stage, so it does not use this crop. */
-@media(max-width:620px) and (orientation:portrait){#avg-figure{left:50%;height:96%}#avg-bg{object-fit:cover;object-position:center center}.avg-box{min-height:22vh;max-height:34vh}}
+/* Wide stage: full standee scaled from the top so the belt sits just above the dialogue box.
+   Legs continue behind the box. The stage does not cut the body in the open background, and the ears stay on screen. */
+@media(min-width:621px) and (min-height:561px),(orientation:landscape) and (max-height:560px){
+ .avg-figure-slot{top:0;bottom:auto;height:128%;width:max-content;max-width:none;overflow:visible}
+ #avg-figure{width:auto;height:100%;object-fit:contain;object-position:top center}
+ /* Cutouts with extra empty canvas sit lower than level 1 at the shared 128%.
+    Scale and shift only those plates so the head and the dialogue crossing match. */
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-human.webp"]){height:153.5%;top:-20.75%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-human-ninety.webp"]){height:152.1%;top:-20.65%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-human-perfect.webp"]){height:152.4%;top:-20.17%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-monster.webp"]){height:135.6%;top:-3.72%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-monster-ninety.webp"]){height:133.6%;top:-3.5%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/13-human.webp"]){height:136%;top:-4.68%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/13-human-ninety.webp"]){height:135.1%;top:-4.4%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/13-human-perfect.webp"]){height:133.4%;top:-3.02%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/5-human-perfect.webp"]){height:134.5%;top:-3.78%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/5-monster-perfect.webp"]){height:134.4%;top:-3.54%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/16-human-ninety.webp"]){height:134%;top:-3.98%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/17-human-ninety.webp"]){height:131.7%;top:-2.49%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/18-human-ninety.webp"]){height:141.1%;top:-9.26%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/18-human-perfect.webp"]){height:134%;top:-6.19%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/18-monster-ninety.webp"]){height:134.5%;top:-4.36%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/19-human-ninety.webp"]){height:131.2%;top:-3.83%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/19-human-perfect.webp"]){height:137.2%;top:-5.23%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/19-monster-ninety.webp"]){height:131.3%;top:-3.95%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/19-monster-perfect.webp"]){height:131.2%;top:-3.49%}
+}
+/* Phone portrait keeps the agreed cover crop and a full-body standee on the name side.
+   A half-body crop is too wide for this narrow stage, so the legs may still pass behind the box.
+   A tall desktop window is a 16:9 stage, so it does not use this crop. */
+@media(max-width:620px) and (orientation:portrait){
+ .avg-figure-slot{height:94%;max-width:168%}
+ /* The plate is wider than the phone. Shift only until the outer opaque edge
+    stays on screen: NPC toward the left name tab, 「我」 toward the right. */
+ .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{transform:translateX(-24%)}
+ .avg:has(.avg-panel.is-player) .avg-figure-slot{transform:translateX(18%)}
+ #avg-bg{object-fit:cover;object-position:center center}
+ .avg-box{min-height:22vh;max-height:34vh}
+}
 @media(max-width:620px){.avg-box{font-size:17px}.avg-panel.is-speech .avg-nameplate{font-size:15px}.avg-choices button{font-size:16px}}
 /* Phones, including short landscape: icon-only squares so the controls stay one row.
    Icons stay hidden on the 16:9 stage, which keeps the text labels. */
@@ -619,8 +669,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .avg-box{font-size:clamp(22px, 0.4rem + 1.35cqi, 40px)}
  .avg-panel.is-speech .avg-nameplate{font-size:clamp(18px, 0.35rem + 0.95cqi, 28px);padding:10px 20px 9px}
  .avg-choices button{font-size:clamp(18px, 0.4rem + 1.05cqi, 30px);padding:12px 18px}
- .avg-panel.is-npc .avg-box{margin-right:clamp(24px, 5cqi, 84px)}
- .avg-panel.is-player .avg-box{margin-left:clamp(24px, 5cqi, 84px)}
+ .avg-panel.is-npc .avg-box,.avg-panel.is-player .avg-box{width:100%;margin-left:0;margin-right:0}
  .avg-panel.is-npc #avg-text{padding:clamp(16px, 1.6cqi, 28px) clamp(18px, 2cqi, 36px) 0 clamp(22px, 2.4cqi, 40px)}
  .avg-panel.is-player #avg-text{padding:clamp(16px, 1.6cqi, 28px) clamp(22px, 2.4cqi, 40px) 0 clamp(18px, 2cqi, 36px)}
  .avg-panel.is-narration .avg-box{padding:clamp(18px, 2cqi, 32px) clamp(22px, 2.4cqi, 40px) clamp(20px, 2.2cqi, 36px)}
@@ -640,12 +689,11 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 
 /* Phones keep a stacked sheet. The 16:9 stage below lifts the same pieces into side columns. */
 .side-stack,.side-rail,.stage-column{display:contents}
-.game-main{display:grid;flex:1;min-height:0;width:100%;align-items:center;gap:4px 8px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"brand brand gear" "portrait purity side" "charms charms charms" "board board board" "lesson lesson lesson" "footer footer footer" "status status status" "touch touch touch"}
+.game-main{display:grid;flex:1;min-height:0;width:100%;align-items:center;gap:4px 8px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"brand brand gear" "portrait side side" "charms charms charms" "board board board" "lesson lesson lesson" "footer footer footer" "status status status" "touch touch touch"}
 #home{grid-area:brand;justify-self:start;padding:6px 8px 0}
 .top-controls{grid-area:gear;justify-self:end;margin-left:0;padding:6px 8px 0}
 .portrait{grid-area:portrait}
-.purity{grid-area:purity;min-width:0}
-.hud-side{grid-area:side}
+.hud-side{grid-area:side;justify-self:end}
 .badge-row{grid-area:charms;justify-self:stretch}
 .badge-row,.charms{justify-content:center}
 .board-stage{grid-area:board;align-self:stretch;justify-self:stretch}
@@ -665,10 +713,9 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .side-left .brand-logo{height:20px}
  .side-left .portrait{width:32px;height:32px}
  .side-left .charm{width:28px}
- .side-left .hud-side{align-items:center;width:100%}
+ .side-left .hud-side{align-items:center;justify-self:center;width:100%}
  .side-right{align-items:stretch}
  .side-right .top-controls{width:100%;padding:0;justify-content:center}
- .side-right .purity,.side-right .purity-bar,.side-right .purity-bar.progress-track{width:100%}
  .side-right .lesson{flex-direction:column;align-items:stretch;margin:0;width:100%}
  #home,.portrait,.hud-side,.badge-row,.top-controls,.purity,#lesson,.board-stage,.board-footer,.mobile-game-status,.touch-controls{grid-area:auto}
 }
@@ -688,19 +735,73 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .board-footer{flex:none;height:28px;min-height:28px}
  .side-left .brand{padding:0}
  .side-left .brand-logo{height:28px;max-width:100%}
- .side-left .hud-side{align-items:center;width:100%}
+ .side-left .hud-side{align-items:center;justify-self:center;width:100%}
  .side-left .badge-row,.side-left .charms{flex-wrap:wrap;max-width:100%}
  .side-left .charm{width:40px}
  .side-right .top-controls{width:100%;margin:0;padding:0;justify-content:flex-end}
- .side-right .purity{flex:none;width:100%;min-width:0}
- .side-right .purity-bar,.side-right .purity-bar.progress-track{width:100%;min-width:0}
- .side-right .bar-channel{min-width:0}
- .side-right .purity-bar{gap:4px}
- .side-right .bar-sigil{width:14px;height:14px}
- .side-right .bar-readout{min-width:3.6em;font-size:13px;letter-spacing:0}
- .side-right .level-title{white-space:normal}
  .side-right .lesson{flex-direction:column;align-items:stretch;margin:0;width:100%}
  .side-right .lesson p{white-space:pre-line}
  .side-right .lesson-actions{justify-content:flex-end;flex-wrap:wrap}
  #home,.portrait,.hud-side,.badge-row,.top-controls,.purity,#lesson,.board-stage,.board-footer,.mobile-game-status,.touch-controls{grid-area:auto}
+}
+
+/* First-level drill: dim the board, leave a hole on the action, and speak from parchment. */
+.board-shell{position:relative}
+.lesson.is-drill{margin:0;padding:8px 10px 10px;border:12px solid transparent;border-image:url('/ui/torn-parchment.webp') 170 fill / 12px / 0 stretch;border-radius:0;background:none;color:#24160c;filter:drop-shadow(0 4px 8px #0006)}
+.lesson.is-drill p{color:#24160c;font-weight:700}
+.drill{position:absolute;inset:0;z-index:4;pointer-events:none}
+.drill[hidden]{display:none}
+.drill-shade,.drill-ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.drill-ink{z-index:1}
+#drill-ink-path{stroke:#ffd15c;stroke-opacity:.58;stroke-linecap:round;stroke-linejoin:round}
+#drill-ring{stroke:#ffe0a0;stroke-width:4;filter:drop-shadow(0 0 6px #e7c27a)}
+#drill-pointer{pointer-events:none;filter:drop-shadow(0 0 2.5px #e7c27acc)}
+.drill-plaque{display:none}
+.drill-plaque.is-top{top:4px}
+.drill-plaque.is-bottom{bottom:4px}
+.drill-plaque p{margin:0;font-size:clamp(12px,2.2vw,16px);line-height:1.4;font-weight:700;letter-spacing:.03em;white-space:pre-line}
+.drill-keys{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:4px}
+.drill-keys kbd,.drill-keys span{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 7px;border:1px solid #3a2414;border-bottom-width:3px;border-radius:4px;background:linear-gradient(#fff6d4,#e7c27a);color:#1a0e08;font-family:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:inset 0 1px 0 #fff}
+.drill-keys span{border-bottom-width:1px;background:linear-gradient(#4a3018,#2a160c);color:#f6e6c4;letter-spacing:.08em}
+@media (max-width:620px) and (orientation:portrait){
+ .game-main.is-phone-drill{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto auto auto minmax(0,1fr);grid-template-areas:"brand brand gear" "lesson lesson lesson" "board board board" "footer footer footer" "status status status" "touch touch touch"}
+ .game-main.is-phone-drill .badge-row,.game-main.is-phone-drill .hud-side,.game-main.is-phone-drill .portrait,.game-main.is-phone-drill .purity{display:none}
+ .game-main.is-phone-drill #lesson{grid-area:lesson;margin:0 6px}
+ .game-main.is-phone-drill .board-stage{display:block;place-items:stretch}
+ .game-main.is-phone-drill .frame-fit{--side:0px;--top:0px;--bot:0px;width:100%;height:auto}
+ .game-main.is-phone-drill .frame-row.top,.game-main.is-phone-drill .frame-row.bot,.game-main.is-phone-drill .frame-side{display:none}
+ .game-main.is-phone-drill .frame-row.mid,.game-main.is-phone-drill .board-hole{display:block;width:100%;min-height:0}
+ .game-main.is-phone-drill .board-stage .board-shell{width:100%;max-height:none;height:auto;aspect-ratio:3/2}
+ .game-main.is-phone-drill .board-footer{height:22px;min-height:22px;margin:0}
+ .game-main.is-phone-drill .mobile-game-status{min-height:20px;padding:0 8px}
+ .game-main.is-phone-drill .lesson.is-drill{flex-direction:row;align-items:center;border-width:8px;border-image-width:8px;padding:4px 8px;margin:0 6px}
+ .game-main.is-phone-drill .lesson.is-drill p{font-size:12px;line-height:1.3}
+}
+.touch-controls[data-allow] [data-dir]{opacity:.32;filter:grayscale(1)}
+.touch-controls[data-allow="up"] [data-dir="up"],.touch-controls[data-allow="down"] [data-dir="down"],.touch-controls[data-allow="left"] [data-dir="left"],.touch-controls[data-allow="right"] [data-dir="right"]{opacity:1;filter:none;color:#fff6d4;border-color:#ffe0a0;box-shadow:0 0 0 3px #e7c27a,0 3px 0 #09151d}
+.touch-controls[data-drill]:not([data-drill="capture"]) #touch-draw{opacity:.32;filter:grayscale(1)}
+.touch-controls[data-drill="capture"] #touch-draw,.touch-controls[data-allow].single #joystick{opacity:1;filter:none;box-shadow:0 0 0 3px #e7c27a,0 6px 0 #08191e}
+.touch-controls[data-allow].single #joystick{outline:3px solid #e7c27a;outline-offset:3px}
+@media (max-width:620px){
+ .lesson.is-drill{border-width:10px;border-image-width:10px;padding:6px 8px}
+}
+
+/* The purity meter lives in the bottom wooden rail, one row as wide as the board. */
+.frame-row.bot{align-items:center;justify-content:center;padding-inline:var(--side);overflow:hidden}
+.frame-row.bot .purity{display:flex;flex-direction:row;align-items:center;gap:8px;flex:1 1 auto;width:100%;min-width:0;max-height:100%;margin:0;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,#f6e6c4 88%,transparent);box-shadow:inset 0 0 0 1px #6b4a2a66}
+.frame-row.bot .level-title{flex:0 1 auto;max-width:38%;min-width:0;margin:0;font-size:13px}
+.frame-row.bot .purity-bar.progress-track{flex:1 1 72px;width:auto;min-width:36px;max-width:none;height:22px;gap:6px}
+.frame-row.bot .bar-channel{min-width:0}
+.frame-row.bot .bar-sigil{width:16px;height:16px}
+.frame-row.bot .bar-readout{min-width:3.2em;font-size:14px}
+.frame-row.bot .purity-caption{flex:0 0 auto;margin:0;white-space:nowrap;font-size:13px}
+@media(max-width:620px){
+ .frame-row.bot .purity{gap:4px;padding:1px 6px}
+ .frame-row.bot .level-title{max-width:34%;font-size:10px}
+ .frame-row.bot .purity-bar.progress-track{height:18px;gap:4px}
+ .frame-row.bot .bar-sigil{width:12px;height:12px}
+ .frame-row.bot .bar-readout{min-width:2.8em;font-size:12px}
+ .frame-row.bot .purity-caption{font-size:11px;letter-spacing:0}
+ .frame-row.bot .purity{padding-block:0;height:100%;box-sizing:border-box}
+ .frame-row.bot .purity-bar.progress-track{height:100%;max-height:18px}
 }

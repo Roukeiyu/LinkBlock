@@ -11,6 +11,7 @@ declare global {
 
 for (const reduced of [false, true]) {
   test(`held drawing carries through a bullet hit with visible health feedback, reduced motion=${reduced}`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.tutorial', JSON.stringify({ seen: [1] })));
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
     if (reduced) await page.setViewportSize({ width: 390, height: 844 });
     await page.route('**/src/main.ts*', async route => {
