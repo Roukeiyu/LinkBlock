@@ -241,7 +241,8 @@ test('the 16:9 playfield keeps chrome in side columns so the board can use the h
   const purity = await box(page, '.purity');
   const footer = await box(page, '.board-footer');
   expect(board.height).toBeGreaterThan(shell.height * 0.58);
-  expect(board.y - shell.y).toBeLessThan(shell.height * 0.14);
+  // The carved frame has the same margin on every side, so the picture starts a little lower than the shell.
+  expect(board.y - shell.y).toBeLessThan(shell.height * 0.17);
   expect(home.x + home.width).toBeLessThanOrEqual(board.x + 2);
   expect(lives.x + lives.width).toBeLessThanOrEqual(board.x + 2);
   expect(gear.x).toBeGreaterThanOrEqual(board.x + board.width - 2);

@@ -260,6 +260,9 @@ body{background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--seal) 1
 body,button,input{font-family:"Noto Serif SC","Songti SC","STSong","SimSun","Palatino Linotype",Palatino,"Times New Roman",serif}
 body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(ellipse at 50% 20%,#3a2618 0%,#100a07 68%)}
 .site-header,.game-main,.side-panel,.controls-panel,.board-footer,.seal-hud,.gallery-card,.overlay-card,.gallery-item,.level-list button{background-color:#7c5a34;background-image:radial-gradient(ellipse at 50% 40%,transparent 52%,#2a1608cc 100%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/></svg>"),var(--parchment),var(--parchment);background-blend-mode:multiply,overlay,multiply,multiply;background-size:auto,cover,cover,128% 128%;background-position:center,center,center,22% 38%;background-repeat:no-repeat;color:var(--ink);border-color:#5c3b22}
+/* One wood plate for the whole desk. The vignette and the frame's own fill were painting a second tone, so the columns met the carving on a straight seam. */
+.game-main{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/></svg>"),var(--parchment);background-blend-mode:multiply,multiply;background-size:auto,cover;background-position:center;background-repeat:repeat,no-repeat}
+.game-main .board-footer{background:none;box-shadow:none}
 .site-header{border-bottom:1px solid #6b4a2a;box-shadow:inset 0 -1px 0 #e7d3a4}
 .brand{background:none;border:0;padding:0;color:inherit}
 .brand-logo{height:34px;width:auto;display:block}
@@ -272,7 +275,9 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 .score{color:#1a0e08}
 .purity-caption,.purity-caption .muted,.charm span,.level-list button small,.level-list button b,.gallery-item span,.gallery-item small,.seal-count{color:#1a0e08;text-shadow:none;font-weight:700}
 .purity-caption{font-size:13px;letter-spacing:.08em}
-.frame-fit{--side:clamp(28px,5.5cqmin,64px);--top:clamp(22px,5.5cqh,56px);--bot:clamp(18px,4.6cqh,46px);background-color:#5c3c22;background-image:linear-gradient(#5c3c22,#5c3c22),var(--page-frame);background-blend-mode:multiply,normal;background-size:auto,100% 100%;background-repeat:no-repeat;background-position:center}
+.frame-fit{--frame:clamp(44px,12cqmin,150px);--side:var(--frame);--top:var(--frame);--bot:var(--frame);background:none}
+.frame-fit::before{content:"";position:absolute;inset:0;background:var(--page-frame) center/100% 100% no-repeat;mix-blend-mode:multiply;clip-path:inset(1.62% 2.78% 1.62% 2.78%);pointer-events:none;z-index:1}
+.frame-row{z-index:2}
 .rail,.frame-side{background:none;box-shadow:none}
 .purity-bar>.bar-channel{background:#efe2c8;border-color:#6b4a2a}
 .bar-fill-window{background:linear-gradient(90deg,color-mix(in srgb,var(--seal) 35%,#6b3a24),color-mix(in srgb,var(--seal) 70%,#3a2414))}
@@ -482,7 +487,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .level-title{font-size:10px}
  .board-footer{height:22px;min-height:22px}
  .mobile-game-status{min-height:22px;padding:0 8px}
- .frame-fit{--side:clamp(8px,3cqmin,28px);--top:clamp(6px,4cqh,28px);--bot:clamp(6px,3.2cqh,22px)}
+ .frame-fit{--frame:clamp(18px,8cqmin,36px)}
 }
 @media(max-width:360px) and (orientation:portrait) and (max-height:780px){
  .site-header{padding:1px 4px;gap:1px}
