@@ -169,8 +169,8 @@ body{background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--seal) 1
 .frame-corner.tr{top:0;right:0;transform:scale(-1)}
 .frame-corner.bl{bottom:0;left:0}
 .frame-corner.br{bottom:0;right:0;transform:scaleX(-1)}
-.board-hole{flex:1 1 auto;min-width:0;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center;background:#070a10}
-.board-stage .board-shell{width:min(100cqw,calc(100cqh * 3 / 2));height:auto;max-height:100cqh;aspect-ratio:3/2;margin:0;border:0;box-shadow:none;background:#070a10}
+.board-hole{flex:1 1 auto;min-width:0;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center;background:transparent}
+.board-stage .board-shell{width:min(100cqw,calc(100cqh * 3 / 2));height:auto;max-height:100cqh;aspect-ratio:3/2;margin:0;border:0;box-shadow:none;background:transparent}
 .vine{position:absolute;z-index:5;width:16%;height:auto;pointer-events:none}
 .vine-left{top:0;left:0}
 .vine-right{top:1%;right:0;transform:scaleX(-1)}

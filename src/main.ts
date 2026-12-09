@@ -1135,9 +1135,8 @@ function strokeWorldLines(lines: { x: number; y: number }[][], color: string, wi
 }
 function render() {
   const width = canvas.width, height = canvas.height;
-  const scale = Math.min((width - 24) / game.width, (height - 24) / game.height);
+  const scale = Math.min(width / game.width, height / game.height);
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = '#0e202b'; ctx.fillRect(0, 0, width, height);
   ctx.save();
   ctx.translate((width - game.width * scale) / 2, (height - game.height * scale) / 2);
   ctx.scale(scale, scale);
@@ -1160,11 +1159,6 @@ function render() {
     ctx.save(); ctx.globalAlpha = rescue.cover ?? 0;
     drawLandscape(ctx, ruined, game.width, game.height); ctx.restore();
   }
-  // A faint guide sits on the actual arena limit. The bright, walkable shore
-  // is drawn over it, so reaching the edge never leaves a second offset line.
-  ctx.save(); ctx.strokeStyle = theme.arenaBorder; ctx.lineWidth = 1 / scale;
-  ctx.globalAlpha = 0.25; ctx.shadowBlur = 0;
-  ctx.strokeRect(0, 0, game.width, game.height); ctx.restore();
   for (const effect of effects) effect.render(ctx);
   if (game.phase === 'opening' && game.opening) {
     ctx.save(); polygonPath(ctx, game.opening.region); ctx.clip();

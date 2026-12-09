@@ -6,8 +6,10 @@ type Probe = { joystickPoint: { x: number; y: number }; player: { x: number; y: 
 const probe = (page: Page) => page.evaluate(() => (window as unknown as { probe: Probe }).probe);
 async function worldPixel(page: Page, x: number, y: number) {
   return page.locator('#board').evaluate((canvas: HTMLCanvasElement, p) => {
-    const scale = Math.min((canvas.width - 24) / 72, (canvas.height - 24) / 48);
-    return [...canvas.getContext('2d')!.getImageData(Math.round((canvas.width - 72 * scale) / 2 + p.x * scale), Math.round((canvas.height - 48 * scale) / 2 + p.y * scale), 1, 1).data].slice(0, 3);
+    const scale = Math.min(canvas.width / 72, canvas.height / 48);
+    const px = Math.min(canvas.width - 1, Math.max(0, Math.round((canvas.width - 72 * scale) / 2 + p.x * scale)));
+    const py = Math.min(canvas.height - 1, Math.max(0, Math.round((canvas.height - 48 * scale) / 2 + p.y * scale)));
+    return [...canvas.getContext('2d')!.getImageData(px, py, 1, 1).data].slice(0, 3);
   }, { x, y });
 }
 function expectRuined(pixel: number[]) {
@@ -988,8 +990,9 @@ test('closure flashes only the captured region white, dissolves and keeps player
     const image = new Image(); image.src = data; await image.decode();
     const canvas = document.createElement('canvas'); canvas.width = 864; canvas.height = 576;
     const ctx = canvas.getContext('2d')!; ctx.drawImage(image, 0, 0);
-    const at = (x: number) => [...ctx.getImageData(x, 150, 1, 1).data].slice(0, 3);
-    return { captured: at(394), danger: at(470) };
+    const scale = Math.min(canvas.width / 72, canvas.height / 48);
+    const at = (x: number, y: number) => [...ctx.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data].slice(0, 3);
+    return { captured: at((394 - 18) / 11.5, (150 - 12) / 11.5), danger: at((470 - 18) / 11.5, (150 - 12) / 11.5) };
   }, flash);
   expect(Math.min(...flashPixels.captured)).toBeGreaterThan(230);
   expectRuined(flashPixels.danger);
@@ -1013,8 +1016,9 @@ test('closure flashes only the captured region white, dissolves and keeps player
   // lie in the restored forest and the ruined plate respectively.
   const pixels = await page.locator('#board').evaluate((canvas: HTMLCanvasElement) => {
     const ctx = canvas.getContext('2d')!;
-    const at = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3);
-    return { line: at(432, 480), danger: at(470, 480), revealed: at(394, 480) };
+    const scale = Math.min(canvas.width / 72, canvas.height / 48);
+    const at = (x: number, y: number) => [...ctx.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data].slice(0, 3);
+    return { line: at(36, (480 - 12) / 11.5), danger: at((470 - 18) / 11.5, (480 - 12) / 11.5), revealed: at((394 - 18) / 11.5, (480 - 12) / 11.5) };
   });
   expect(pixels.line[1]).toBeGreaterThan(pixels.danger[1] + 80);
   expectRuined(pixels.danger);
@@ -1023,8 +1027,12 @@ test('closure flashes only the captured region white, dissolves and keeps player
   await page.waitForTimeout(120); const later = await probe(page);
   expect(later.particles).toBe(settled.particles); expect(later.white).toBe(settled.white);
   const edges = await page.locator('#board').evaluate((canvas: HTMLCanvasElement) => {
-    const ctx = canvas.getContext('2d')!, s = Math.min((canvas.width - 24) / 72, (canvas.height - 24) / 48);
-    const at = (x: number, y: number) => [...ctx.getImageData(Math.round((canvas.width - 72 * s) / 2 + x * s), Math.round((canvas.height - 48 * s) / 2 + y * s), 1, 1).data].slice(0, 3);
+    const ctx = canvas.getContext('2d')!, s = Math.min(canvas.width / 72, canvas.height / 48);
+    const at = (x: number, y: number) => {
+      const px = Math.min(canvas.width - 1, Math.max(0, Math.round((canvas.width - 72 * s) / 2 + x * s)));
+      const py = Math.min(canvas.height - 1, Math.max(0, Math.round((canvas.height - 48 * s) / 2 + y * s)));
+      return [...ctx.getImageData(px, py, 1, 1).data].slice(0, 3);
+    };
     return { removed: [at(10, 0), at(0, 24), at(10, 48)], retained: [at(60, 0), at(72, 24), at(60, 48), at(36, 12)] };
   });
   for (const pixel of edges.removed) expect(pixel[1]).toBeLessThan(150);
@@ -1120,7 +1128,7 @@ for (const phone of [false, true]) test(`island coast is the only shore, frame c
   await page.screenshot({ path: `test-results/island-growth-${phone ? 'phone' : 'desktop'}.png`, fullPage: true });
 });
 
-for (const phone of [false, true]) test(`island coast stays visible and walkable at the frame, with a faint aligned arena guide on ${phone ? 'phone' : 'desktop'}`, async ({ page }) => {
+for (const phone of [false, true]) test(`island coast stays visible and walkable at the frame, without a navy margin on ${phone ? 'phone' : 'desktop'}`, async ({ page }) => {
   const claimed = () => page.evaluate(() => (window as unknown as { frameClaimed: () => number }).frameClaimed());
   await page.keyboard.press('Space'); await page.clock.runFor(32);
   await page.keyboard.down('Space'); await moveClock(page, 'ArrowUp', p => Math.abs(p.y) < 1e-6);
@@ -1131,18 +1139,14 @@ for (const phone of [false, true]) test(`island coast stays visible and walkable
   const claimedBefore = await claimed();
   expect((await probe(page)).boundary.some((p, i, points) => i % 2 === 0 && Math.abs(p.y) < 1e-6 && Math.abs(points[i + 1].y) < 1e-6 && Math.min(p.x, points[i + 1].x) <= 26 && Math.max(p.x, points[i + 1].x) >= 26)).toBe(true);
   expect((await worldPixel(page, 26, 0))[1]).toBeGreaterThan(180);
-  const gap = 4 / 11.5;
-  // The former offset frame is gone on all four sides.
-  for (const [x, y] of [[48, -gap], [-gap, 24], [72 + gap, 24], [48, 48 + gap]]) {
-    expect(await worldPixel(page, x, y)).toEqual([14, 32, 43]);
-  }
-  // Sample the outer half of the one-pixel guide at the real world limit:
-  // visible against the canvas surround, but much dimmer than the mint shore.
-  for (const [x, y] of [[48, -0.75 / 11.5], [-0.75 / 11.5, 24], [72 + 0.25 / 11.5, 24], [48, 48 + 0.25 / 11.5]]) {
-    const pixel = await worldPixel(page, x, y);
-    expect(pixel[1]).toBeGreaterThan(32);
-    expect(pixel[1]).toBeLessThan(60);
-  }
+  // The level art fills the canvas. The navy margin and the blue arena stroke are gone.
+  const rim = await page.locator('#board').evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d')!;
+    const at = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3);
+    const w = canvas.width - 1, h = canvas.height - 1, mid = Math.floor(h / 2);
+    return [at(0, 0), at(w, 0), at(0, h), at(w, h), at(0, mid), at(w, mid)];
+  });
+  for (const pixel of rim) expect(pixel).not.toEqual([14, 32, 43]);
   if (phone) {
     const session = await page.context().newCDPSession(page);
     const touch = async (type: string, direction: string) => {
