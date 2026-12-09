@@ -15,6 +15,7 @@ const probe = (page: Page) => page.evaluate(() => {
 });
 
 test.beforeEach(async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.tutorial', JSON.stringify({ seen: [1] })));
   if (info.title.includes('phone')) await page.setViewportSize({ width: 390, height: 844 });
   // Reproduce the topology through real captures. Only the initial scene and
   // hazards are controlled; input, movement, closure, scoring and rendering run

@@ -14,7 +14,8 @@ import { SLAY_INK, SLAY_INK_GLOW } from './slay-ink';
 import { CHARACTER_FORM_KEY } from './avg/form';
 import { mountStory } from './avg/view';
 import { STAT_CAP, STAT_COST, STAT_IDS, STAT_LABELS, STAT_NOTES, adjustAllocation, badgePoints, emptyAllocation, modifiersFor, readAllocation, spent, writeAllocation, PROGRESS_STORAGE_KEYS, type StatAllocation, type StatId } from './stats';
-import { advanceLesson, campaignReach, coverStatNote, mergeUnlocked, pendingLesson, powerUpSpawnFor, readTutorial, rememberLesson, statsPanelCopy, unlockedStats, visibleAllocation, writeTutorial, TUTORIAL_KEY, type Lesson, type LessonSignal, type TutorialMemory } from './tutorial';
+import { capturePlan, directionVector, movementGoal, shoreStand, travelAlong, type CapturePlan } from './drill';
+import { advanceLesson, campaignReach, coverStatNote, mergeUnlocked, pendingLesson, powerUpSpawnFor, readTutorial, rememberLesson, statsPanelCopy, unlockedStats, visibleAllocation, writeTutorial, TUTORIAL_KEY, type Lesson, type LessonSignal, type LessonStep, type TutorialMemory } from './tutorial';
 
 const ui = (name: string) => `${import.meta.env.BASE_URL}ui/${name}`;
 const icon = (name: string) => {
@@ -120,6 +121,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
           <span class="board-corner top-left" aria-hidden="true"></span><span class="board-corner bottom-right" aria-hidden="true"></span>
           <div id="powerup-status" class="powerup-status" role="status" aria-live="off" hidden></div>
           <div id="opening-hint" hidden aria-label="空格或动作键确认起点，5秒后自动选定"></div>
+          <div id="drill" class="drill" hidden aria-hidden="true"><svg class="drill-shade" aria-hidden="true"><defs><mask id="drill-mask" maskUnits="userSpaceOnUse"><rect id="drill-mask-bg" x="0" y="0" width="100%" height="100%" fill="white"/><g id="drill-holes" fill="black" stroke="black" stroke-linecap="round" stroke-linejoin="round"><polyline id="drill-hole-path" fill="none"/><circle id="drill-hole"/></g></mask></defs><rect id="drill-dim" x="0" y="0" width="100%" height="100%" fill="#120c08" fill-opacity="0.78" mask="url(#drill-mask)"/></svg><svg class="drill-ink" aria-hidden="true"><polyline id="drill-ink-path" fill="none"/><circle id="drill-ring" fill="none"/></svg><div id="drill-arrow" class="drill-arrow" data-aim="up"><span class="drill-arrow-rot"><svg class="drill-arrow-nudge" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="#3a2414" stroke="#e7c27a" stroke-width="3"/><path d="M24 22h16l16 14-16 14H24l12-14z" fill="#ffe7b8"/></svg></span></div><div id="drill-plaque" class="drill-plaque is-bottom"><p id="drill-text"></p><div id="drill-keys" class="drill-keys"></div></div></div>
         </div>
               </div>
               <div class="frame-side right"></div>
@@ -232,6 +234,11 @@ let tutorial: TutorialMemory = readTutorial();
 let lesson: Lesson | undefined;
 let lessonStep = 0;
 let coachAnchor: { x: number; y: number } | undefined;
+let placedStep = -1;
+let drillOrigin = { x: 0, y: 0 };
+let drillGoal = 1;
+let route: CapturePlan | undefined;
+let routeLeg = 0;
 let refreshCard = false;
 let lastPhase = '';
 let heardRetract = false;
@@ -643,7 +650,11 @@ function togglePause() {
 }
 function confirmOpening() {
   if (!game.confirmOpening()) return false;
-  clearInput(); sync(); canvas.focus({ preventScroll: true }); render(); return true;
+  clearInput();
+  placedStep = -1;
+  syncThreatHold();
+  placeDrill();
+  sync(); paintDrill(); canvas.focus({ preventScroll: true }); render(); return true;
 }
 
 $('#primary').addEventListener('click', () => {
@@ -726,9 +737,9 @@ window.addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'KeyP' || e.code === 'Escape') { closeSystemSettings(); togglePause(); return; }
   if (e.code === 'KeyR') { restart(); return; }
-  if (e.code === 'Space') { drawHeld = true; game.resumeDrawing(); }
+  if (e.code === 'Space' && drawAccepted()) { drawHeld = true; game.resumeDrawing(); }
   const direction = keyDirections[e.code];
-  if (direction && game.phase === 'playing') {
+  if (direction && game.phase === 'playing' && directionAllowed(direction)) {
     keyboardHeld.add(direction); held.delete(direction); held.add(direction);
   }
 });
@@ -769,6 +780,7 @@ function updatePointerDirection(e: PointerEvent) {
   setPointerDirection(e.pointerId, direction);
 }
 function setPointerDirection(pointerId: number, direction: Direction | undefined) {
+  if (direction && !directionAllowed(direction)) direction = undefined;
   const previous = pointerDirections.get(pointerId);
   if (direction === previous) return;
   pointerDirections.delete(pointerId);
@@ -799,7 +811,7 @@ const drawButton = $<HTMLButtonElement>('#touch-draw');
 drawButton.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (game.phase === 'opening') { confirmOpening(); return; }
-  if (game.phase !== 'playing' || controlModes[controlModeIndex] === 'one-hand') return;
+  if (game.phase !== 'playing' || controlModes[controlModeIndex] === 'one-hand' || !drawAccepted()) return;
   drawButton.setPointerCapture(e.pointerId); drawPointers.add(e.pointerId); syncTouchDrawing();
 });
 drawButton.addEventListener('click', () => { if (game.phase === 'opening') confirmOpening(); });
@@ -855,7 +867,8 @@ joystick.addEventListener('pointerdown', e => {
   if (game.phase === 'opening') { confirmOpening(); return; }
   if (game.phase !== 'playing' || controlModes[controlModeIndex] !== 'one-hand' || joystickPointer !== undefined) return;
   joystickPointer = e.pointerId; joystickOrigin = { x: e.clientX, y: e.clientY }; joystickInput.start(e.clientX, e.clientY);
-  drawPointers.add(e.pointerId); joystick.setPointerCapture(e.pointerId);
+  if (drawAccepted()) drawPointers.add(e.pointerId);
+  joystick.setPointerCapture(e.pointerId);
   syncTouchDrawing(); updateJoystick(e);
 });
 joystick.addEventListener('click', () => { if (game.phase === 'opening') confirmOpening(); });
@@ -1280,13 +1293,22 @@ function frame(now: number) {
   const wasOpening = game.phase === 'opening';
   const candidateBefore = game.opening?.candidates;
   sampleJoystick();
+  syncThreatHold();
+  placeDrill();
+  if (!drawAccepted() && (drawHeld || touchDraw)) { drawHeld = false; touchDraw = false; drawPointers.clear(); }
+  const requested = [...held].at(-1);
+  const direction = directionAllowed(requested) ? requested : undefined;
   const hitsBefore = game.hitsTaken;
-  if (game.update(dt, [...held].at(-1), drawHeld || touchDraw) && (game.hitsTaken === hitsBefore || game.phase !== 'playing')) held.clear();
-  if (wasOpening && game.phase === 'playing') clearInput();
+  if (game.update(dt, direction, drawAccepted() && (drawHeld || touchDraw)) && (game.hitsTaken === hitsBefore || game.phase !== 'playing')) held.clear();
+  if (wasOpening && game.phase === 'playing') { clearInput(); placedStep = -1; }
+  syncThreatHold();
+  placeDrill();
   for (const effect of effects) effect.update(game.phase === 'paused' ? 0 : dt);
   for (let i = effects.length - 1; i >= 0; i--) if (effects[i].finished) effects.splice(i, 1);
   for (const event of game.events.splice(0)) handleEvent(event);
   followCoach(coachBefore);
+  followDrill();
+  paintDrill();
   followAudio();
   if (game.phase !== 'paused') hitFlash = Math.max(0, hitFlash - dt);
   if (now > toastUntil) $('#toast').classList.remove('visible');
@@ -1348,34 +1370,180 @@ function paintStats() {
     return `<div class="stat-row"><span>${STAT_LABELS[id]}</span><button class="ink-tab" type="button" data-stat="${id}" data-delta="-1" aria-label="减少${STAT_LABELS[id]}${cost > 1 ? `，退回 ${cost} 点` : ''}" ${locked || value <= 0 ? 'disabled' : ''}>${minus}</button><b>${value}</b><button class="ink-tab" type="button" data-stat="${id}" data-delta="1" aria-label="增加${STAT_LABELS[id]}${cost > 1 ? `，消耗 ${cost} 点` : ''}" ${locked || value >= STAT_CAP || left < cost ? 'disabled' : ''}>${plus}</button><small>${STAT_NOTES[id]}</small></div>`;
   }).join('');
 }
+function guidedStep(): LessonStep | undefined {
+  if (!lesson || lessonStep >= lesson.steps.length || game.phase !== 'playing' || !$('#title-screen').hidden || story.avgOpen()) return undefined;
+  const step = lesson.steps[lessonStep];
+  return step.drill ? step : undefined;
+}
+function directionGate(): Direction | 'any' {
+  const step = guidedStep();
+  if (!step?.drill) return 'any';
+  if (step.drill !== 'capture') return step.drill;
+  if (!route?.legs.length) return 'any';
+  return route.legs[Math.min(routeLeg, route.legs.length - 1)].direction;
+}
+function directionAllowed(direction: Direction | undefined): direction is Direction {
+  if (!direction) return false;
+  const gate = directionGate();
+  return gate === 'any' || gate === direction;
+}
+function drawAccepted() {
+  const step = guidedStep();
+  return !step?.drill || step.drill === 'capture';
+}
+function syncThreatHold() {
+  game.holdThreats = !!guidedStep();
+}
+function placeDrill() {
+  const step = guidedStep();
+  if (!step?.drill || placedStep === lessonStep) return;
+  placedStep = lessonStep;
+  clearInput();
+  game.trail = [];
+  // resumeDrawing clears a private rewind latch; beginRetraction then drops the held draw.
+  game.resumeDrawing();
+  game.beginRetraction();
+  if (step.drill === 'capture') {
+    route = capturePlan(game.boundarySegments, game.territories, game.width, game.height);
+    routeLeg = 0;
+    if (route) { game.player = { ...route.stand }; game.anchor = { ...game.player }; }
+  } else {
+    route = undefined;
+    routeLeg = 0;
+    const spot = shoreStand(game.boundarySegments, step.drill);
+    if (spot) { game.player = { ...spot.point }; game.anchor = { ...game.player }; }
+    drillOrigin = { ...game.player };
+    drillGoal = movementGoal(spot?.reach ?? 1);
+  }
+}
 function paintLesson() {
   const card = $('#lesson');
   const step = lesson && lessonStep < lesson.steps.length ? lesson.steps[lessonStep] : undefined;
   const show = !!step && game.phase === 'playing' && $('#title-screen').hidden && !story.avgOpen();
   card.hidden = !show;
+  card.classList.toggle('is-drill', !!step?.drill && show);
+  if (show && step?.drill) card.dataset.drill = step.drill;
+  else delete card.dataset.drill;
   if (!show || !step) return;
   const text = $('#lesson-text');
   if (text.textContent !== step.text) text.textContent = step.text;
   const last = !lesson || lessonStep >= lesson.steps.length - 1;
-  $('#lesson-next').hidden = last;
+  $('#lesson-next').hidden = !!step.drill || last;
   const skip = $('#lesson-skip');
-  const label = last ? '知道了' : '跳过';
+  const label = step.drill ? '跳过' : (last ? '知道了' : '跳过');
   if (skip.textContent !== label) skip.textContent = label;
+}
+const DRILL_KEYS: Record<string, string[]> = {
+  up: ['↑', 'W'], down: ['↓', 'S'], left: ['←', 'A'], right: ['→', 'D'], capture: ['空格'],
+};
+const DRILL_TOUCH: Record<string, string> = {
+  up: '向上滑', down: '向下滑', left: '向左滑', right: '向右滑', capture: '按住滑动',
+};
+function boardPoint(x: number, y: number) {
+  const shell = $('.board-shell').getBoundingClientRect();
+  const rect = canvas.getBoundingClientRect();
+  const fit = Math.min((canvas.width - 24) / game.width, (canvas.height - 24) / game.height);
+  const originX = (canvas.width - game.width * fit) / 2;
+  const originY = (canvas.height - game.height * fit) / 2;
+  const unit = rect.width / canvas.width * fit;
+  return {
+    x: rect.left - shell.left + (originX + x * fit) / canvas.width * rect.width,
+    y: rect.top - shell.top + (originY + y * fit) / canvas.height * rect.height,
+    unit,
+    width: shell.width,
+    height: shell.height,
+  };
+}
+function paintDrill() {
+  const overlay = $('#drill');
+  const step = guidedStep();
+  const controls = $('.touch-controls');
+  overlay.hidden = !step;
+  if (!step?.drill) {
+    delete controls.dataset.drill;
+    delete controls.dataset.allow;
+    return;
+  }
+  const allow = directionGate();
+  controls.dataset.drill = step.drill;
+  if (allow === 'any') delete controls.dataset.allow;
+  else controls.dataset.allow = allow;
+  const shell = $('.board-shell');
+  const width = shell.clientWidth, height = shell.clientHeight;
+  for (const node of overlay.querySelectorAll('svg')) node.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  const maskBg = document.querySelector('#drill-mask-bg')!;
+  const dim = document.querySelector('#drill-dim')!;
+  maskBg.setAttribute('width', String(width));
+  maskBg.setAttribute('height', String(height));
+  dim.setAttribute('width', String(width));
+  dim.setAttribute('height', String(height));
+  const spot = boardPoint(game.player.x, game.player.y);
+  const radius = Math.max(width < 520 ? 34 : 58, spot.unit * 4.2);
+  const hole = document.querySelector('#drill-hole')!;
+  const ring = document.querySelector('#drill-ring')!;
+  hole.setAttribute('cx', String(spot.x));
+  hole.setAttribute('cy', String(spot.y));
+  hole.setAttribute('r', String(radius));
+  ring.setAttribute('cx', String(spot.x));
+  ring.setAttribute('cy', String(spot.y));
+  ring.setAttribute('r', String(radius));
+  const shownRoute = step.drill === 'capture' ? route : undefined;
+  const points = shownRoute ? shownRoute.points.map(point => boardPoint(point.x, point.y)) : [];
+  const ink = points.map(point => `${point.x},${point.y}`).join(' ');
+  const holePath = document.querySelector('#drill-hole-path')!;
+  const inkPath = document.querySelector('#drill-ink-path')!;
+  holePath.setAttribute('points', ink);
+  inkPath.setAttribute('points', ink);
+  const ribbon = shownRoute ? Math.max(36, spot.unit * 3.2) : 0;
+  holePath.setAttribute('stroke-width', String(ribbon));
+  inkPath.setAttribute('stroke-width', String(shownRoute ? Math.max(3, spot.unit * 0.28) : 0));
+  const aim = allow === 'any' ? 'up' : allow;
+  const vector = directionVector(aim);
+  const arrow = $('#drill-arrow');
+  arrow.dataset.aim = aim;
+  const box = width < 520 ? 52 : 78;
+  const gap = width < 520 ? 2 : 14;
+  const left = Math.max(2, Math.min(width - box - 2, spot.x + vector.x * (radius + gap) - box / 2));
+  const top = Math.max(2, Math.min(height - box - 2, spot.y + vector.y * (radius + gap) - box / 2));
+  arrow.style.left = `${left}px`;
+  arrow.style.top = `${top}px`;
+  const plaque = $('#drill-plaque');
+  plaque.classList.toggle('is-top', spot.y > height * 0.5);
+  plaque.classList.toggle('is-bottom', spot.y <= height * 0.5);
+  const copy = $('#drill-text');
+  if (copy.textContent !== step.text) copy.textContent = step.text;
+  const keys = $('#drill-keys');
+  const labels = step.drill === 'capture' ? [...(DRILL_KEYS[aim] ?? []), '空格'] : (DRILL_KEYS[step.drill] ?? []);
+  const keyMarkup = labels.map(chip => `<kbd>${chip}</kbd>`).join('') + `<span>${DRILL_TOUCH[step.drill] ?? ''}</span>`;
+  if (keys.innerHTML !== keyMarkup) keys.innerHTML = keyMarkup;
 }
 function armLesson() {
   lesson = pendingLesson(current.id, campaignReach(progress), tutorial);
   lessonStep = 0;
   coachAnchor = undefined;
+  placedStep = -1;
+  route = undefined;
+  routeLeg = 0;
   paintLesson();
+  paintDrill();
 }
 function finishLesson() {
+  const guided = !!lesson?.steps.some(step => step.drill);
   if (lesson && !tutorial.seen.includes(lesson.level)) {
     tutorial = rememberLesson(tutorial, lesson.level);
     writeTutorial(tutorial);
   }
   lesson = undefined;
   lessonStep = 0;
+  placedStep = -1;
+  route = undefined;
+  routeLeg = 0;
+  game.holdThreats = false;
+  if (guided && game.phase === 'playing') game.protection = Math.max(game.protection, 1.5);
+  delete $('.touch-controls').dataset.drill;
+  delete $('.touch-controls').dataset.allow;
   paintLesson();
+  paintDrill();
 }
 function noteSignal(signal: LessonSignal) {
   if (!lesson) return;
@@ -1383,7 +1551,24 @@ function noteSignal(signal: LessonSignal) {
   if (next === lessonStep) return;
   lessonStep = next;
   if (lessonStep >= lesson.steps.length) finishLesson();
-  else paintLesson();
+  else { placedStep = -1; placeDrill(); paintLesson(); }
+}
+function followDrill() {
+  const step = guidedStep();
+  if (!step?.drill) return;
+  if (step.drill === 'capture') {
+    if (!game.retracting && game.trail.length <= 1) routeLeg = 0;
+    const leg = route?.legs[routeLeg];
+    const from = route?.points[routeLeg];
+    if (leg && from && route && routeLeg < route.legs.length - 1 && game.trail.length > 1) {
+      const need = Math.min(leg.distance - 0.05, Math.max(0.8, leg.distance - 1.5));
+      if (travelAlong(from, game.player, leg.direction) >= need) routeLeg += 1;
+    }
+    return;
+  }
+  const moved = travelAlong(drillOrigin, game.player, step.drill);
+  const room = shoreStand(game.boundarySegments, step.drill)?.reach ?? drillGoal;
+  if (moved >= drillGoal - 0.08 || (moved >= 0.35 && moved >= room - 0.15)) noteSignal(step.drill);
 }
 function followCoach(origin?: { x: number; y: number }) {
   if (!lesson || game.phase !== 'playing' || story.avgOpen()) coachAnchor = undefined;
@@ -1425,7 +1610,7 @@ $('#stats-close').addEventListener('click', closeStats);
 $('#lesson-skip').addEventListener('click', event => { event.stopPropagation(); finishLesson(); });
 $('#lesson-next').addEventListener('click', event => {
   event.stopPropagation();
-  if (!lesson) return;
+  if (!lesson || lesson.steps[lessonStep]?.drill) return;
   lessonStep = advanceLesson(lesson, lessonStep);
   if (!lesson || lessonStep >= lesson.steps.length) finishLesson();
   else paintLesson();

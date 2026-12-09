@@ -45,6 +45,8 @@ async function encloseRoster(page: Page) {
   await page.keyboard.up('ArrowDown'); await page.keyboard.up('Space'); await page.clock.runFor(250);
 }
 test.beforeEach(async ({ page }, info) => {
+  // These fixtures play a normal run. A finished first-level drill keeps that behavior.
+  await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.tutorial', JSON.stringify({ seen: [1] })));
   // Lifecycle coverage uses the actual current app, not legacy fixed-board probes.
   if (info.title === 'pause, sound, restart and background pause') {
     await page.goto('/');

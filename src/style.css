@@ -704,3 +704,44 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .side-right .lesson-actions{justify-content:flex-end;flex-wrap:wrap}
  #home,.portrait,.hud-side,.badge-row,.top-controls,.purity,#lesson,.board-stage,.board-footer,.mobile-game-status,.touch-controls{grid-area:auto}
 }
+
+/* First-level drill: dim the board, leave a hole on the action, and speak from parchment. */
+.board-shell{position:relative}
+.lesson.is-drill{margin:0;padding:8px 10px 10px;border:12px solid transparent;border-image:url('/ui/torn-parchment.webp') 170 fill / 12px / 0 stretch;border-radius:0;background:none;color:#24160c;filter:drop-shadow(0 4px 8px #0006)}
+.lesson.is-drill p{color:#24160c;font-weight:700}
+.drill{position:absolute;inset:0;z-index:4;pointer-events:none}
+.drill[hidden]{display:none}
+.drill-shade,.drill-ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.drill-ink{z-index:1}
+#drill-ink-path{stroke:#ffe0a0;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #e7c27a)}
+#drill-ring{stroke:#ffe0a0;stroke-width:3;filter:drop-shadow(0 0 6px #e7c27a)}
+.drill-arrow{position:absolute;z-index:2;width:78px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 4px #000a)}
+.drill-arrow-rot{display:flex;width:64px;height:64px}
+.drill-arrow-nudge{width:64px;height:64px}
+.drill-plaque{position:absolute;z-index:3;left:50%;width:min(92%,440px);padding:6px 12px 8px;border:14px solid transparent;border-image:url('/ui/torn-parchment.webp') 170 fill / 14px / 0 stretch;color:#24160c;text-align:center;filter:drop-shadow(0 8px 12px #000a);transform:translateX(-50%)}
+.drill-plaque.is-top{top:4px}
+.drill-plaque.is-bottom{bottom:4px}
+.drill-plaque p{margin:0;font-size:clamp(12px,2.2vw,16px);line-height:1.4;font-weight:700;letter-spacing:.03em;white-space:pre-line}
+.drill-keys{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:4px}
+.drill-keys kbd,.drill-keys span{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 7px;border:1px solid #3a2414;border-bottom-width:3px;border-radius:4px;background:linear-gradient(#fff6d4,#e7c27a);color:#1a0e08;font-family:inherit;font-size:13px;font-weight:800;line-height:1;box-shadow:inset 0 1px 0 #fff}
+.drill-keys span{border-bottom-width:1px;background:linear-gradient(#4a3018,#2a160c);color:#f6e6c4;letter-spacing:.08em}
+.drill-arrow[data-aim="up"] .drill-arrow-rot{transform:rotate(-90deg)}
+.drill-arrow[data-aim="down"] .drill-arrow-rot{transform:rotate(90deg)}
+.drill-arrow[data-aim="left"] .drill-arrow-rot{transform:rotate(180deg)}
+@media (prefers-reduced-motion:no-preference){
+ .drill-arrow-nudge{animation:drill-nudge .9s ease-in-out infinite}
+}
+@keyframes drill-nudge{50%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.drill-arrow-nudge{animation:none}}
+.touch-controls[data-allow] [data-dir]{opacity:.32;filter:grayscale(1)}
+.touch-controls[data-allow="up"] [data-dir="up"],.touch-controls[data-allow="down"] [data-dir="down"],.touch-controls[data-allow="left"] [data-dir="left"],.touch-controls[data-allow="right"] [data-dir="right"]{opacity:1;filter:none;color:#fff6d4;border-color:#ffe0a0;box-shadow:0 0 0 3px #e7c27a,0 3px 0 #09151d}
+.touch-controls[data-drill]:not([data-drill="capture"]) #touch-draw{opacity:.32;filter:grayscale(1)}
+.touch-controls[data-drill="capture"] #touch-draw,.touch-controls[data-allow].single #joystick{opacity:1;filter:none;box-shadow:0 0 0 3px #e7c27a,0 6px 0 #08191e}
+.touch-controls[data-allow].single #joystick{outline:3px solid #e7c27a;outline-offset:3px}
+@media (max-width:620px){
+ .drill-plaque{border-width:8px;border-image-width:8px;padding:2px 8px 4px}
+ .drill-plaque p{display:none}
+ .drill-keys{margin-top:0}
+ .drill-arrow,.drill-arrow-rot,.drill-arrow-nudge{width:44px;height:44px}
+ .lesson.is-drill{border-width:10px;border-image-width:10px;padding:6px 8px}
+}

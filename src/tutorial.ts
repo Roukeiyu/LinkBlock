@@ -1,3 +1,4 @@
+import type { DrillAction } from './drill';
 import { POWER_UP_KINDS, type PowerUpKind } from './powerups';
 import { emptyAllocation, normalizeAllocation, STAT_IDS, type StatAllocation, type StatId } from './stats';
 
@@ -20,12 +21,14 @@ export const STAT_LESSONS: readonly { level: number; ids: readonly StatId[] }[] 
 
 export const FIRST_STAT_LEVEL = STAT_LESSONS[0].level;
 
-export type LessonSignal = 'move' | 'draw' | 'capture' | 'defeat' | 'bossHit' | 'pickup';
+export type LessonSignal = 'move' | 'draw' | 'capture' | 'defeat' | 'bossHit' | 'pickup' | 'up' | 'down' | 'left' | 'right';
 
 export interface LessonStep {
   text: string;
   /** Advance on its own when the player does this. A step without one stays until they tap. */
   until?: LessonSignal;
+  /** First-level steps that lock every input except this action. */
+  drill?: DrillAction;
 }
 
 export interface Lesson {
@@ -39,10 +42,11 @@ export const LESSONS: readonly Lesson[] = [
   {
     level: 1,
     steps: [
-      { text: '沿岛岸走。方向键或 WASD；手机在下方滑动。', until: 'move' },
-      { text: '按住空格离岸画线。手机按住下方区域。', until: 'draw' },
-      { text: '回到岛岸，圈出的地就归你。', until: 'capture' },
-      { text: '把小怪圈进领地，就能击败。' },
+      { text: '按 ↑ 或 W，沿岛岸向上走。\n手机向上滑。', until: 'up', drill: 'up' },
+      { text: '按 ↓ 或 S，沿岛岸向下走。\n手机向下滑。', until: 'down', drill: 'down' },
+      { text: '按 ← 或 A，沿岛岸向左走。\n手机向左滑。', until: 'left', drill: 'left' },
+      { text: '按 → 或 D，沿岛岸向右走。\n手机向右滑。', until: 'right', drill: 'right' },
+      { text: '按住空格，沿金线离开岛岸，再走回来闭合。\n手机按住下方区域滑动。', until: 'capture', drill: 'capture' },
     ],
   },
   {
@@ -94,6 +98,10 @@ const IMPLIED: Record<LessonSignal, readonly LessonSignal[]> = {
   defeat: ['move', 'draw', 'capture'],
   bossHit: [],
   pickup: [],
+  up: [],
+  down: [],
+  left: [],
+  right: [],
 };
 
 export interface CampaignProgress { unlocked: number; cleared: readonly number[] }
