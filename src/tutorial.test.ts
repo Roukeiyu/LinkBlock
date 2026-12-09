@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Game } from './engine';
+import { capturePlan, movementGoal, shoreStand, travelAlong } from './drill';
+import { Game, PLAYER_SPEED } from './engine';
 import { readLevelProgress, writeLevelProgress, type LevelProgress } from './levels';
 import { POWER_UP_KINDS } from './powerups';
 import { adjustAllocation, emptyAllocation, modifiersFor, STAT_IDS, writeAllocation } from './stats';
@@ -87,22 +88,92 @@ describe('unlock schedule', () => {
 
   it('teaches shore movement, touch, both wins, and each new system in short prompts', () => {
     const first = pendingLesson(1, 1, blank)!;
-    expect(first.steps.map(step => step.until)).toEqual(['move', 'draw', 'capture', undefined]);
+    expect(first.steps.map(step => step.until)).toEqual(['up', 'down', 'left', 'right', 'capture']);
+    expect(first.steps.map(step => step.drill)).toEqual(['up', 'down', 'left', 'right', 'capture']);
     expect(first.steps[0].text).toContain('手机');
     expect(first.steps[0].text).toContain('岛岸');
-    expect(first.steps[2].text).toContain('岛岸');
+    expect(first.steps[4].text).toContain('岛岸');
+    expect(first.steps[4].text).toContain('手机');
     const rules = pendingLesson(3, 3, blank)!;
     expect(rules.steps[0].text).toContain('75%');
     expect(rules.steps[0].text).toContain('3 条命');
     expect(rules.steps[0].text).not.toContain('攻略');
+    expect(rules.steps[0].drill).toBeUndefined();
     expect(pendingLesson(6, 6, blank)?.steps[0].text).toContain('护盾');
     expect(pendingLesson(8, 8, blank)?.steps[0].text).toContain('移速');
     expect(pendingLesson(8, 8, blank)?.steps[0].text).toContain('拾取范围');
     expect(pendingLesson(15, 15, blank)?.steps.map(step => step.text).join('')).toContain('镇杀');
-    expect(advanceLesson(first, 0, 'draw')).toBe(2);
-    expect(advanceLesson(first, 2, 'capture')).toBe(3);
+    expect(advanceLesson(first, 0, 'up')).toBe(1);
+    expect(advanceLesson(first, 0, 'down')).toBe(0);
+    expect(advanceLesson(first, 0, 'draw')).toBe(0);
+    expect(advanceLesson(first, 4, 'capture')).toBe(5);
     expect(advanceLesson(first, 3, 'defeat')).toBe(3);
     expect(advanceLesson(first, 0)).toBe(1);
+  });
+});
+
+describe('first-level drill route', () => {
+  const opened = () => {
+    const game = new Game(72, 48, { opening: true, enemies: [], boss: null, random: () => 0.42 });
+    game.start();
+    game.confirmOpening();
+    return game;
+  };
+
+  it('stands the player where each direction can walk the real shore', () => {
+    const game = opened();
+    for (const direction of ['up', 'down', 'left', 'right'] as const) {
+      const spot = shoreStand(game.boundarySegments, direction);
+      expect(spot?.reach, direction).toBeGreaterThan(0.4);
+      game.player = { ...spot!.point };
+      game.anchor = { ...game.player };
+      game.trail = [];
+      const before = { ...game.player };
+      game.update(0.16, direction, false);
+      expect(game.trail, direction).toHaveLength(0);
+      expect(travelAlong(before, game.player, direction), direction).toBeGreaterThan(0.4);
+    }
+    expect(movementGoal(2)).toBeCloseTo(1.1);
+    expect(movementGoal(20)).toBe(6);
+  });
+
+  it('closes a short outward loop on the opening shore', () => {
+    const game = opened();
+    const before = game.claimed;
+    const plan = capturePlan(game.boundarySegments, game.territories, game.width, game.height);
+    expect(plan?.legs).toHaveLength(3);
+    expect(plan!.points).toHaveLength(4);
+    expect(plan!.legs[0].distance).toBeGreaterThan(3.5);
+    expect(plan!.legs[1].distance).toBeGreaterThan(3.5);
+    game.player = { ...plan!.stand };
+    game.anchor = { ...game.player };
+    for (const leg of plan!.legs) {
+      const frames = Math.ceil(leg.distance / (PLAYER_SPEED * 0.05)) + 4;
+      for (let i = 0; i < frames; i++) {
+        const hadTrail = game.trail.length > 1;
+        game.update(0.05, leg.direction, true);
+        if (hadTrail && game.trail.length === 0) break;
+      }
+    }
+    expect(game.trail).toHaveLength(0);
+    expect(game.claimed).toBeGreaterThan(before);
+    expect(game.lives).toBe(3);
+    expect(game.phase).toBe('playing');
+  });
+
+  it('freezes enemies, the clock and damage while the player can still walk', () => {
+    const game = new Game(72, 48, { random: () => 0.2 });
+    game.start();
+    game.holdThreats = true;
+    const bodies = game.enemies.map(enemy => ({ x: enemy.x, y: enemy.y }));
+    const boss = game.boss ? { x: game.boss.x, y: game.boss.y } : undefined;
+    game.update(2, 'right', false);
+    expect(game.elapsed).toBe(0);
+    expect(game.lives).toBe(3);
+    expect(game.hazards).toHaveLength(0);
+    expect(game.enemies.map(enemy => ({ x: enemy.x, y: enemy.y }))).toEqual(bodies);
+    expect(game.boss && { x: game.boss.x, y: game.boss.y }).toEqual(boss);
+    expect(game.player.x).toBeGreaterThan(36);
   });
 });
 

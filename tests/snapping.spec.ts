@@ -3,6 +3,7 @@ import { dismissAvgIfOpen } from './story-flow';
 
 for (const phone of [false, true]) for (const scenario of ['corner', 'frame']) {
   test(`${phone ? 'phone joystick' : 'keyboard'} magnetism at ${scenario}`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.tutorial', JSON.stringify({ seen: [1] })));
     await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1280, height: 900 });
     const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
     await page.route('**/src/main.ts*', async route => {

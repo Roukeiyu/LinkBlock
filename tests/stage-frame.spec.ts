@@ -60,8 +60,23 @@ test('desktop windows letterbox or pillarbox a 16:9 shell without stretching the
     const figure = page.locator('#avg-figure');
     for (let i = 0; i < 16 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
     await expect(figure).toBeVisible();
-    const figureBox = await box(page, '#avg-figure');
-    near(figureBox.x + figureBox.width / 2, stage.x + stage.width * 0.58, 8);
+    const figureBox = await box(page, '#avg-figure-slot');
+    expect(figureBox.x + figureBox.width / 2, `${viewport.width}x${viewport.height}`).toBeLessThan(stage.x + stage.width * 0.45);
+    near(figureBox.y, stage.y, 8);
+    expect(figureBox.y + figureBox.height, `${viewport.width}x${viewport.height}`).toBeGreaterThan(stage.y + stage.height);
+    const readable = await page.evaluate(() => {
+      const text = document.querySelector('#avg-text')!.getBoundingClientRect();
+      const controls = document.querySelector('.avg-controls button')!.getBoundingClientRect();
+      const at = (x: number, y: number) => document.elementFromPoint(x, y);
+      const textHit = at(text.left + text.width / 2, text.top + Math.min(24, text.height / 2));
+      const buttonHit = at(controls.left + controls.width / 2, controls.top + controls.height / 2);
+      return {
+        text: textHit === document.querySelector('#avg-text') || textHit === document.querySelector('#avg-advance'),
+        button: buttonHit === document.querySelector('.avg-controls button') || buttonHit?.closest('.avg-controls') != null,
+      };
+    });
+    expect(readable.text, `${viewport.width}x${viewport.height}`).toBe(true);
+    expect(readable.button, `${viewport.width}x${viewport.height}`).toBe(true);
     await page.locator('#avg-hide').click();
     await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'hidden');
     const hiddenBg = await box(page, '#avg-bg');
@@ -108,8 +123,8 @@ test('portrait phones cover-crop the AVG and still show the background when dial
   const figure = page.locator('#avg-figure');
   for (let i = 0; i < 16 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
   await expect(figure).toBeVisible();
-  const figureBox = await box(page, '#avg-figure');
-  near(figureBox.x + figureBox.width / 2, stage.x + stage.width / 2, 8);
+  const figureBox = await box(page, '#avg-figure-slot');
+  expect(figureBox.x + figureBox.width / 2).toBeLessThan(stage.x + stage.width * 0.48);
   await page.locator('#avg-hide').click();
   await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'hidden');
   const hiddenBg = await box(page, '#avg-bg');
@@ -190,7 +205,7 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'visible');
   expect(await plate(page, '#avg-bg')).toEqual(before);
 
-  for (const viewport of [{ width: 1280, height: 800 }, { width: 900, height: 1100 }, { width: 844, height: 390 }]) {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 900, height: 1100 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     const fitted = await voiceStyle();
     expect(fitted.borderImage, `${viewport.width}x${viewport.height}`).toBe('none');
@@ -199,6 +214,11 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
     expect(fitted.speakerInside, `${viewport.width}x${viewport.height}`).toBe(true);
     expect(fitted.speakerAtLeft, `${viewport.width}x${viewport.height}`).toBe(true);
     expect(fitted.speakerIsTab, `${viewport.width}x${viewport.height}`).toBe(true);
+    const npcBox = await box(page, '#avg-advance');
+    const npcControls = await box(page, '.avg-controls');
+    const meta = await box(page, '#avg-meta');
+    near(npcBox.x, meta.x, 6);
+    near(npcBox.x + npcBox.width, npcControls.x + npcControls.width, 6);
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -206,6 +226,11 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   await expect(page.locator('#avg-name-input')).toBeVisible();
   await expect(panel).toHaveClass(/is-speech/);
   await expect(panel).toHaveClass(/is-player/);
+  const playerBox = await box(page, '#avg-advance');
+  const playerControls = await box(page, '.avg-controls');
+  const playerMeta = await box(page, '#avg-meta');
+  near(playerBox.x, playerMeta.x, 6);
+  near(playerBox.x + playerBox.width, playerControls.x + playerControls.width, 6);
   const nameBox = await page.locator('#avg-name-input').boundingBox();
   expect(nameBox!.height).toBeGreaterThanOrEqual(44);
   expect(await page.locator('#avg-name-input').evaluate(element => getComputedStyle(element).color)).toBe('rgb(36, 22, 12)');
@@ -240,12 +265,22 @@ test('the 16:9 playfield keeps chrome in side columns so the board can use the h
   const lives = await box(page, '#lives');
   const purity = await box(page, '.purity');
   const footer = await box(page, '.board-footer');
+  const state = await box(page, '#state-label');
+  const elapsed = await box(page, '#elapsed');
   expect(board.height).toBeGreaterThan(shell.height * 0.58);
-  expect(board.y - shell.y).toBeLessThan(shell.height * 0.14);
+  // The carved frame has the same margin on every side, so the picture starts a little lower than the shell.
+  expect(board.y - shell.y).toBeLessThan(shell.height * 0.17);
   expect(home.x + home.width).toBeLessThanOrEqual(board.x + 2);
   expect(lives.x + lives.width).toBeLessThanOrEqual(board.x + 2);
   expect(gear.x).toBeGreaterThanOrEqual(board.x + board.width - 2);
-  expect(purity.x).toBeGreaterThanOrEqual(board.x + board.width - 2);
+  expect(purity.y).toBeGreaterThanOrEqual(board.y + board.height - 2);
+  expect(purity.y + purity.height).toBeLessThanOrEqual(footer.y + 2);
+  expect(Math.abs((purity.x + purity.width / 2) - (board.x + board.width / 2))).toBeLessThanOrEqual(8);
+  expect(purity.width).toBeGreaterThan(board.width * 0.9);
+  expect(purity.width).toBeLessThanOrEqual(board.width + 8);
+  expect(purity.y + purity.height).toBeLessThanOrEqual(state.y + 2);
+  expect(purity.y + purity.height).toBeLessThanOrEqual(elapsed.y + 2);
+  expect(await page.locator('.side-right .purity').count()).toBe(0);
   expect(home.y).toBeGreaterThanOrEqual(shell.y - 1);
   expect(home.y).toBeLessThan(board.y + board.height);
   expect(gear.y).toBeLessThan(board.y + board.height);
@@ -259,6 +294,32 @@ test('the 16:9 playfield keeps chrome in side columns so the board can use the h
   const skip = await box(page, '#lesson-skip');
   expect(skip.x).toBeGreaterThanOrEqual(board.x + board.width - 2);
   expect(skip.x + skip.width).toBeLessThanOrEqual(shell.x + shell.width + 1);
+});
+
+test('the purity meter sits in the bottom rail on desktop and phones', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.avg', JSON.stringify({ seen: ['1:opening'] })));
+  for (const viewport of [{ width: 1920, height: 1080 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await page.locator('#menu-start').click();
+    await expect(page.locator('#title-screen')).toBeHidden();
+    await expect(page.locator('#overlay')).toBeHidden();
+    const board = await box(page, '.board-shell');
+    const purity = await box(page, '.purity');
+    const footer = await box(page, '.board-footer');
+    const state = await box(page, '#state-label');
+    const elapsed = await box(page, '#elapsed');
+    const label = `${viewport.width}x${viewport.height}`;
+    expect(purity.y, label).toBeGreaterThanOrEqual(board.y + board.height - 2);
+    expect(purity.y + purity.height, label).toBeLessThanOrEqual(footer.y + 2);
+    expect(Math.abs((purity.x + purity.width / 2) - (board.x + board.width / 2)), label).toBeLessThanOrEqual(8);
+    expect(purity.width, label).toBeGreaterThan(board.width * 0.9);
+    expect(purity.width, label).toBeLessThanOrEqual(board.width + 8);
+    expect(purity.y + purity.height, label).toBeLessThanOrEqual(state.y + 2);
+    expect(purity.y + purity.height, label).toBeLessThanOrEqual(elapsed.y + 2);
+    expect(await page.locator('.side-right .purity').count(), label).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), label).toBe(true);
+  }
 });
 
 test('a landscape phone keeps the full-bleed stage instead of the desktop 16:9 bars', async ({ page }) => {
