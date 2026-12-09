@@ -363,20 +363,23 @@ function statsWritable(opener: HTMLElement | null = statsOpener) {
 }
 let battleRushClear = 0;
 let battleRushZoom = 0;
-/** Lines, a fast push-in, then a brief black. The level is already underneath, so black lifts onto the board. */
-function playBattleRush() {
+/** Comic rush is opt-in. Only the AVG → level handoff sets `battleRush`; it is not inferred from `how`. */
+type RunEntry = { battleRush?: boolean };
+function clearBattleRush() {
   window.clearTimeout(battleRushClear);
   window.clearTimeout(battleRushZoom);
-  const stage = $('.game-main');
-  stage.classList.remove('is-battle-rush');
+  $('.game-main').classList.remove('is-battle-rush');
   const rush = $('#battle-rush');
-  if (reducedMotion.matches) {
-    rush.hidden = true;
-    rush.classList.remove('is-on');
-    return;
-  }
-  rush.hidden = false;
+  rush.hidden = true;
   rush.classList.remove('is-on');
+}
+/** Lines, a fast push-in, then a brief black. The level is already underneath, so black lifts onto the board. */
+function playBattleRush() {
+  clearBattleRush();
+  if (reducedMotion.matches) return;
+  const stage = $('.game-main');
+  const rush = $('#battle-rush');
+  rush.hidden = false;
   void rush.offsetWidth;
   rush.classList.add('is-on');
   stage.classList.add('is-battle-rush');
@@ -388,9 +391,10 @@ function playBattleRush() {
     stage.classList.remove('is-battle-rush');
   }, 420);
 }
-function startRun() {
+function startRun(entry: RunEntry = {}) {
   if (game.phase !== 'ready') return;
-  playBattleRush();
+  if (entry.battleRush) playBattleRush();
+  else clearBattleRush();
   runAllocation = { ...allocation };
   bindModifiers();
   game.start();
@@ -405,7 +409,7 @@ const story = mountStory({
   onMenu: () => !$('#title-screen').hidden,
   rewardsFor: levelId => rewardsFor(codex, levelId),
   onVictoryDone: () => { refreshCard = true; sync(); },
-  onEnterLevel: levelId => beginLevel(levelId, 'story'),
+  onEnterLevel: levelId => beginLevel(levelId, 'story', { battleRush: true }),
   onLeave: () => showMenu(),
   shade: () => placeShade(),
   characterForm: () => monsterForm ? 'monster' : 'human',
@@ -636,7 +640,7 @@ function loadLevelMask(level: LevelDef) {
   };
   image.src = asset(monsterForm ? monsterAsset(level.id, 'mask') : level.mask);
 }
-function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
+function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start', entry: RunEntry = {}) {
   if (how !== 'story') story.closeAll();
   current = levelById(id);
   const cleared = progress.cleared.includes(id);
@@ -674,7 +678,7 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start') {
     sync();
     return;
   }
-  startRun();
+  startRun(entry);
   refreshCard = true;
   sync(); canvas.focus({ preventScroll: true }); render();
 }
