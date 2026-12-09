@@ -39,8 +39,12 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/\.avg-panel\.is-narration \.avg-box\{[^}]*background:transparent/);
     expect(css).toMatch(/\.avg-box\{[^}]*appearance:none/);
     expect(css).toMatch(/\.avg-box:disabled\{[^}]*opacity:1/);
-    expect(css).toMatch(/\.avg-speak-row:has\(\.avg-nameplate:not\(\[hidden\]\)\)\{[^}]*var\(--page-frame-band\)/);
-    expect(readFileSync(new URL('../main.ts', import.meta.url), 'utf8')).toContain("['--page-frame-band', 'page_frame_top_band.webp']");
+    expect(css).toMatch(/\.avg-ornament-cap\{[^}]*aspect-ratio:460 \/ 320/);
+    expect(css).toMatch(/\.avg-ornament-mid\{[^}]*auto 100%/);
+    expect(css).not.toMatch(/page_frame_top_band/);
+    const html = readFileSync(new URL('../main.ts', import.meta.url), 'utf8');
+    expect(html).toContain("['--page-frame-band-cap', 'page_frame_band_cap.png']");
+    expect(html).toContain("['--page-frame-band-tile', 'page_frame_band_tile.png']");
     expect(css).toMatch(/\.avg-meta\{[^}]*display:none/);
     expect(css).toMatch(/\.avg-panel\.is-speech \.avg-box\{[^}]*border-image:none/);
     expect(css).toMatch(/\.avg-panel\.is-speech \.avg-box\{[^}]*#3a2414/);
