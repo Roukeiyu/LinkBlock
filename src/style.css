@@ -536,13 +536,17 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-panel.is-speech .avg-nameplate[hidden]{display:none}
 .avg-panel.is-npc .avg-nameplate{align-self:flex-start;width:auto;max-width:70%;margin:0;border-right:2px solid #e7d3a4;border-radius:0 0 12px 0}
 .avg-panel.is-player .avg-nameplate{align-self:flex-end;width:auto;max-width:70%;margin:0;background:linear-gradient(180deg,#8a3a32,#5c221c);color:#f6e6c4;border-bottom:2px solid #e7c27a;border-left:2px solid #e7c27a;border-radius:0 0 0 12px}
-/* The empty side of the name row is the board frame's top carving, with the paper removed.
-   The dialogue box shows through. The name tab covers its own part. */
+/* Vine band beside the name. End medallions keep the source aspect; the middle tile repeats
+   at that same height, so neither piece is stretched and both ends of the row are reached. */
 .avg-speak-row{display:none}
-.avg-panel.is-speech .avg-speak-row:has(.avg-nameplate:not([hidden])){display:flex;align-items:stretch;width:100%;position:sticky;top:0;z-index:2;flex:none;min-width:0;background-color:transparent;background-image:var(--page-frame-band);background-repeat:no-repeat;background-size:100% 100%;background-position:center;pointer-events:none}
+.avg-panel.is-speech .avg-speak-row:has(.avg-nameplate:not([hidden])){display:flex;align-items:stretch;width:100%;position:sticky;top:0;z-index:2;flex:none;min-width:0;background:none}
+.avg-ornament{position:absolute;inset:0;display:flex;align-items:stretch;pointer-events:none;z-index:0}
+.avg-ornament-cap{position:relative;z-index:1;flex:none;height:100%;aspect-ratio:460 / 320;background:var(--page-frame-band-cap) center / 100% 100% no-repeat}
+.avg-ornament-cap.is-right{transform:scaleX(-1)}
+.avg-ornament-mid{flex:1 1 auto;min-width:0;height:100%;background:var(--page-frame-band-tile) left center / auto 100% repeat-x}
 .avg-panel.is-npc .avg-speak-row{justify-content:flex-start}
 .avg-panel.is-player .avg-speak-row{justify-content:flex-end}
-.avg-panel.is-speech .avg-speak-row .avg-nameplate{position:relative;top:auto;pointer-events:none}
+.avg-panel.is-speech .avg-speak-row .avg-nameplate{position:relative;top:auto;z-index:2;pointer-events:none}
 .avg-panel.is-speech .avg-name{align-self:stretch;max-width:none;margin:0 0 -3px;border:3px solid #e7d3a4;border-bottom:0;position:relative;z-index:2}
 .avg-panel.is-player .avg-name{align-self:flex-end;width:auto;max-width:calc(100% - 24px);margin:0 12px -3px 0}
 .avg-panel.is-speech #avg-text{display:block;min-width:0;padding:12px 16px 0}

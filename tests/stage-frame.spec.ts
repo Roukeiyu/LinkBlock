@@ -138,11 +138,22 @@ async function speakBand(page: Page) {
     const row = element.getBoundingClientRect();
     const name = document.querySelector('#avg-speaker')!.getBoundingClientRect();
     const text = document.querySelector('#avg-text')!.getBoundingClientRect();
+    const caps = [...element.querySelectorAll<HTMLElement>('.avg-ornament-cap')];
+    const mid = element.querySelector<HTMLElement>('.avg-ornament-mid')!;
+    const capBox = caps[0].getBoundingClientRect();
+    const rightBox = caps[1].getBoundingClientRect();
+    const capStyle = getComputedStyle(caps[0]);
+    const midStyle = getComputedStyle(mid);
     return {
-      image: getComputedStyle(element).backgroundImage,
+      image: capStyle.backgroundImage,
+      midImage: midStyle.backgroundImage,
+      midSize: midStyle.backgroundSize,
+      capRatio: capBox.width / capBox.height,
       row: { left: row.left, right: row.right, bottom: row.bottom },
       name: { left: name.left, right: name.right },
       textTop: text.top,
+      capLeft: capBox.left,
+      capRight: rightBox.right,
     };
   });
 }
@@ -223,7 +234,12 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   expect(speech.speakerIsTab).toBe(true);
   expect(speech.background).not.toBe(narration.background);
   const npcBand = await speakBand(page);
-  expect(npcBand.image).toContain('page_frame_top_band');
+  expect(npcBand.image).toContain('page_frame_band_cap');
+  expect(npcBand.midImage).toContain('page_frame_band_tile');
+  expect(npcBand.midSize).toMatch(/auto/);
+  expect(Math.abs(npcBand.capRatio - 460 / 320)).toBeLessThan(0.04);
+  expect(Math.abs(npcBand.capLeft - npcBand.row.left)).toBeLessThan(2);
+  expect(Math.abs(npcBand.capRight - npcBand.row.right)).toBeLessThan(2);
   expect(npcBand.name.right).toBeLessThan(npcBand.row.right - 24);
   expect(npcBand.textTop).toBeGreaterThanOrEqual(npcBand.row.bottom - 1);
   expect(await page.locator('#avg-figure').evaluate(element => getComputedStyle(element).filter)).not.toContain('brightness');
@@ -287,7 +303,11 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(viewport);
     const playerBand = await speakBand(page);
-    expect(playerBand.image, `${viewport.width}x${viewport.height}`).toContain('page_frame_top_band');
+    expect(playerBand.image, `${viewport.width}x${viewport.height}`).toContain('page_frame_band_cap');
+    expect(playerBand.midSize, `${viewport.width}x${viewport.height}`).toMatch(/auto/);
+    expect(Math.abs(playerBand.capRatio - 460 / 320), `${viewport.width}x${viewport.height}`).toBeLessThan(0.04);
+    expect(Math.abs(playerBand.capLeft - playerBand.row.left), `${viewport.width}x${viewport.height}`).toBeLessThan(2);
+    expect(Math.abs(playerBand.capRight - playerBand.row.right), `${viewport.width}x${viewport.height}`).toBeLessThan(2);
     expect(playerBand.name.left, `${viewport.width}x${viewport.height}`).toBeGreaterThan(playerBand.row.left + 24);
     expect(playerBand.textTop, `${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(playerBand.row.bottom - 1);
     const figure = await page.locator('#avg-figure-slot').evaluate(element => {
