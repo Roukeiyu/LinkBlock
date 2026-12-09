@@ -14,7 +14,7 @@ const FIRST_SET_TACHIE: Record<string, string> = {
   '1-human.webp': '8f26c472e0e7b305756a1517f59037a363f2313b9d9776008729cbb5e8b30e00',
   '1-monster.webp': 'e7e753f1ac416bcfa18b037fd55d26cb9893ae12a06e36ef83b438b8180e353c',
   '2-human.webp': '77629f4e79c79cd9557bf9455142cff9fdec628f8ac30942de1916d0760952ec',
-  '2-monster.webp': '2c1e2815f554f11ba1f33882ca986fc522ab3037afa33a4a8aa732e737ae89b6',
+  '2-monster.webp': '4ba64739fbad0611e66c2397e0c54cb743585e47a6fd50585cf8ba0f9e14e95b',
   '3-human.webp': '6c6df0c5dc27ba53bcb8cd8f14dcce4efe0fa8b7a7e8ec36b4381f22d39f3159',
   '3-monster.webp': 'f90b0c54c7aab2b0b2ed13cc17c012bf737e8d57f9a05d3141036059fede0f76',
   '4-human.webp': '866ac6dae76144c6f6d7b4728ca730402f741121d9a988b88f74fb31ab14981e',
