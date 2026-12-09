@@ -16,7 +16,7 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/\.avg-figure-slot\{[^}]*bottom:0/);
     expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-player\) \.avg-figure-slot\{[^}]*right:0/);
     expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-npc\) \.avg-figure-slot/);
-    expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\),\(orientation:landscape\) and \(max-height:560px\)\{[\s\S]*?\.avg-figure-slot\{[^}]*height:156%/);
+    expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\),\(orientation:landscape\) and \(max-height:560px\)\{[\s\S]*?\.avg-figure-slot\{[^}]*height:128%/);
     expect(css).toMatch(/#avg-figure\{[^}]*object-position:top center/);
     expect(css).toMatch(/\.avg-dock\{[^}]*position:absolute/);
     expect(css).toMatch(/\.avg\.is-text-hidden \.avg-dock[^{]*\{[^}]*visibility:hidden/);
