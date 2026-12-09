@@ -593,6 +593,8 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-panel.is-npc .avg-box{align-self:stretch;width:100%;margin-left:0;margin-right:0;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #1a0e08,inset 7px 0 0 #c9965a}
 .avg-panel.is-player .avg-box{align-self:stretch;width:100%;margin-left:0;margin-right:0;border-color:#6b4428;background-color:#f0ddb4;background-image:linear-gradient(180deg,#f8edd4 0%,#f0ddb4 46%,#e4c98a 100%);color:#24160c;box-shadow:0 14px 28px #0008,inset 0 0 0 1px #fff6,inset -7px 0 0 #8a3a32}
 .avg-box:disabled{cursor:default;opacity:1}
+/* The dialogue stays focused so Space/Enter can advance. Suppress the browser ring and the mint focus outline; leave the plaque shadow and border alone. */
+.avg-box:focus,.avg-box:focus-visible,.avg:focus,.avg:focus-visible,.avg-stage:focus,.avg-stage:focus-visible,.avg-panel:focus,.avg-panel:focus-visible,.avg-dock:focus,.avg-dock:focus-visible,.avg-chapter:focus,.avg-chapter:focus-visible{outline:none}
 .avg-choices{display:flex;flex-direction:column;gap:8px}
 .avg-choices[hidden]{display:none}
 .avg-choices button{min-height:44px;padding:10px 14px;text-align:left;border:1px solid #e7d3a4;background:#3a2414e6;color:#f4e6cc;font:inherit;font-size:16px;line-height:1.5}

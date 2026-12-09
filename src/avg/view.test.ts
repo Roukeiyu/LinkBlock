@@ -39,6 +39,8 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/\.avg-panel\.is-narration \.avg-box\{[^}]*background:transparent/);
     expect(css).toMatch(/\.avg-box\{[^}]*appearance:none/);
     expect(css).toMatch(/\.avg-box:disabled\{[^}]*opacity:1/);
+    expect(css).toMatch(/\.avg-box:focus,\.avg-box:focus-visible[^{]*\{outline:none\}/);
+    expect(css).toMatch(/\.avg:focus,\.avg:focus-visible,\.avg-stage:focus,\.avg-stage:focus-visible,\.avg-panel:focus,\.avg-panel:focus-visible,\.avg-dock:focus,\.avg-dock:focus-visible,\.avg-chapter:focus,\.avg-chapter:focus-visible\{outline:none\}/);
     expect(css).toMatch(/\.avg-ornament-cap\{[^}]*aspect-ratio:460 \/ 320/);
     expect(css).toMatch(/\.avg-ornament-mid\{[^}]*auto 100%/);
     expect(css).not.toMatch(/page_frame_top_band/);
