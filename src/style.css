@@ -536,9 +536,10 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-panel.is-speech .avg-nameplate[hidden]{display:none}
 .avg-panel.is-npc .avg-nameplate{align-self:flex-start;width:auto;max-width:70%;margin:0;border-right:2px solid #e7d3a4;border-radius:0 0 12px 0}
 .avg-panel.is-player .avg-nameplate{align-self:flex-end;width:auto;max-width:70%;margin:0;background:linear-gradient(180deg,#8a3a32,#5c221c);color:#f6e6c4;border-bottom:2px solid #e7c27a;border-left:2px solid #e7c27a;border-radius:0 0 0 12px}
-/* The empty side of the name row takes the top band of the board frame. The name tab covers its own part. */
+/* The empty side of the name row is the board frame's top carving, with the paper removed.
+   The dialogue box shows through. The name tab covers its own part. */
 .avg-speak-row{display:none}
-.avg-panel.is-speech .avg-speak-row:has(.avg-nameplate:not([hidden])){display:flex;align-items:stretch;width:100%;position:sticky;top:0;z-index:2;flex:none;min-width:0;background-color:transparent;background-image:var(--page-frame);background-repeat:no-repeat;background-size:100% 900%;background-position:center 2%;pointer-events:none}
+.avg-panel.is-speech .avg-speak-row:has(.avg-nameplate:not([hidden])){display:flex;align-items:stretch;width:100%;position:sticky;top:0;z-index:2;flex:none;min-width:0;background-color:transparent;background-image:var(--page-frame-band);background-repeat:no-repeat;background-size:100% 100%;background-position:center;pointer-events:none}
 .avg-panel.is-npc .avg-speak-row{justify-content:flex-start}
 .avg-panel.is-player .avg-speak-row{justify-content:flex-end}
 .avg-panel.is-speech .avg-speak-row .avg-nameplate{position:relative;top:auto;pointer-events:none}

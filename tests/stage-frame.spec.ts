@@ -223,7 +223,7 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   expect(speech.speakerIsTab).toBe(true);
   expect(speech.background).not.toBe(narration.background);
   const npcBand = await speakBand(page);
-  expect(npcBand.image).toContain('page_frame');
+  expect(npcBand.image).toContain('page_frame_top_band');
   expect(npcBand.name.right).toBeLessThan(npcBand.row.right - 24);
   expect(npcBand.textTop).toBeGreaterThanOrEqual(npcBand.row.bottom - 1);
   expect(await page.locator('#avg-figure').evaluate(element => getComputedStyle(element).filter)).not.toContain('brightness');
@@ -287,7 +287,7 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     await page.setViewportSize(viewport);
     const playerBand = await speakBand(page);
-    expect(playerBand.image, `${viewport.width}x${viewport.height}`).toContain('page_frame');
+    expect(playerBand.image, `${viewport.width}x${viewport.height}`).toContain('page_frame_top_band');
     expect(playerBand.name.left, `${viewport.width}x${viewport.height}`).toBeGreaterThan(playerBand.row.left + 24);
     expect(playerBand.textTop, `${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(playerBand.row.bottom - 1);
     const figure = await page.locator('#avg-figure-slot').evaluate(element => {
