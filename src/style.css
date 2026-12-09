@@ -577,10 +577,10 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-chapter-kind{margin:0;color:#c4a06a;font-size:16px;letter-spacing:.34em;text-indent:.34em}
 @media(max-width:620px){.avg-chapter h2{font-size:26px;letter-spacing:.08em}.avg-chapter-kicker,.avg-chapter-kind{letter-spacing:.28em;text-indent:.28em}}
 .avg.is-chapter-gate .avg-stage,.avg.is-chapter-gate .avg-dock,.avg.is-chapter-gate .avg-log,.avg.is-chapter-gate .avg-reveal{pointer-events:none}
-/* Wide stage: full standee, head near the top, legs continuing behind the dialogue dock.
-   The stage clips only what falls past the frame. There is no horizontal crop in the open background. */
+/* Wide stage: full standee scaled from the top so the belt sits just above the dialogue box.
+   Legs continue behind the box. The stage does not cut the body in the open background, and the ears stay on screen. */
 @media(min-width:621px) and (min-height:561px),(orientation:landscape) and (max-height:560px){
- .avg-figure-slot{top:0;bottom:auto;height:122%;width:max-content;max-width:none;overflow:visible}
+ .avg-figure-slot{top:0;bottom:auto;height:156%;width:max-content;max-width:none;overflow:visible}
  #avg-figure{width:auto;height:100%;object-fit:contain;object-position:top center}
 }
 /* Phone portrait keeps the agreed cover crop and a full-body standee on the name side.
