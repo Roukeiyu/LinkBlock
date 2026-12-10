@@ -46,7 +46,7 @@ export function expressionCutout(kind: SceneKind, line: AvgLine, form: Character
   return undefined;
 }
 
-/** Face portraits exist only for the normal cutout. smile and hurt stay on that cutout. */
+/** Face portraits for the normal cutout. smile and hurt stay on that cutout. */
 function portraitMood(mood: ExpressionId | undefined): mood is 'soft' | 'shy' | 'warm' | 'tense' {
   return mood === 'soft' || mood === 'shy' || mood === 'warm' || mood === 'tense';
 }
@@ -59,14 +59,25 @@ export function expressionPortrait(levelId: number, form: 'human' | 'monster', m
   return `review/expressions/${levelId}-${form}-mood-${mood}.webp`;
 }
 
+/**
+ * Level 17's white shirt has soft and tense faces. Other moods and other costumes
+ * stay on the plain plate, so a mood never changes ninety into the default outfit or into perfect.
+ */
+function ninetyMoodPortrait(levelId: number, figure: CutoutId, mood: ExpressionId | undefined): string | null {
+  if (levelId !== 17 || (mood !== 'soft' && mood !== 'tense')) return null;
+  if (figure !== 'human-ninety' && figure !== 'monster-ninety') return null;
+  const form = figure === 'monster-ninety' ? 'monster' : 'human';
+  return `review/expressions/${levelId}-${form}-ninety-mood-${mood}.webp`;
+}
+
 export function defaultBackground(kind: SceneKind): PlateBg {
   return kind === 'reward' ? 'boss' : 'clear';
 }
 
 /**
  * Cutout layered on the completed plate. A checkerboard is never used in play.
- * soft / shy / warm / tense swap the face on the normal cutout only.
- * A ninety or perfect costume stays on that costume: there is no expression plate for those clothes.
+ * soft / shy / warm / tense swap the face on the normal cutout.
+ * Level 17's ninety costume also has soft and tense faces. Every other ninety or perfect line keeps that costume plate.
  * smile, hurt, and an untagged line keep the costume plate, which for the normal cutout is the default portrait.
  */
 export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): { background: string; cutout: string | null } {
@@ -75,6 +86,8 @@ export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form
   const resolved = expressionCutout(kind, line, form);
   const figure = resolved === undefined ? defaultCutout(kind, form) : resolved;
   if (!figure) return { background, cutout: null };
+  const ninetyFace = ninetyMoodPortrait(levelId, figure, line.expression);
+  if (ninetyFace) return { background, cutout: ninetyFace };
   const formOfPortrait = portraitForm(figure);
   if (formOfPortrait && portraitMood(line.expression)) {
     return { background, cutout: expressionPortrait(levelId, formOfPortrait, line.expression) };

@@ -205,7 +205,10 @@ test('expression portraits stay on the normal cutout canvas', async () => {
       for (const mood of ['soft', 'shy', 'warm', 'tense']) names.push(`${id}-${form}-mood-${mood}.webp`);
     }
   }
-  expect(names).toHaveLength(160);
+  for (const form of ['human', 'monster']) {
+    for (const mood of ['soft', 'tense']) names.push(`17-${form}-ninety-mood-${mood}.webp`);
+  }
+  expect(names).toHaveLength(164);
   expect(readdirSync(resolve('art/review/expressions')).sort()).toEqual([...names].sort());
   expect(readdirSync(resolve('public/review/expressions')).sort()).toEqual([...names].sort());
   for (const name of names) {

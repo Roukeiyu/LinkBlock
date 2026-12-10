@@ -636,7 +636,8 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/5-human-perfect.webp"]){height:134.5%;top:-3.78%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/5-monster-perfect.webp"]){height:134.4%;top:-3.54%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/16-human-ninety.webp"]){height:134%;top:-3.98%}
- .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/17-human-ninety.webp"]){height:131.7%;top:-2.49%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/17-human-ninety.webp"]),
+ .avg-figure-slot:has(#avg-figure[data-file^="review/expressions/17-human-ninety-mood-"]){height:131.7%;top:-2.49%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/18-human-ninety.webp"]){height:141.1%;top:-9.26%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/18-human-perfect.webp"]){height:134%;top:-6.19%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/18-monster-ninety.webp"]){height:134.5%;top:-4.36%}

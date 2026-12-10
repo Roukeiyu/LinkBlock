@@ -123,10 +123,10 @@ test('level 17 unsealing narration keeps the white shirt under tense and soft', 
   const text = page.locator('#avg-text');
   await expect(text).toContainText('空椅子还空着');
   await expect(figure).toHaveAttribute('data-expression', 'soft');
-  await expect(figure).toHaveAttribute('src', /\/17-human-ninety\.webp/);
+  await expect(figure).toHaveAttribute('src', /\/17-human-ninety-mood-soft\.webp/);
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
   await page.locator('#menu-form').evaluate(button => (button as HTMLButtonElement).click());
-  await expect(figure).toHaveAttribute('src', /\/17-monster-ninety\.webp/);
+  await expect(figure).toHaveAttribute('src', /\/17-monster-ninety-mood-soft\.webp/);
   await expect(figure).toHaveAttribute('data-expression', 'soft');
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
   await page.locator('#avg-leave').click();
@@ -144,7 +144,7 @@ test('level 17 unsealing narration keeps the white shirt under tense and soft', 
   for (let i = 0; i < 40 && !(await text.textContent())?.includes('乐谱的空行'); i++) await nextLine();
   await expect(text).toContainText('乐谱的空行');
   await expect(figure).toHaveAttribute('data-expression', 'tense');
-  await expect(figure).toHaveAttribute('src', /\/17-monster-ninety\.webp/);
+  await expect(figure).toHaveAttribute('src', /\/17-monster-ninety-mood-tense\.webp/);
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
 });
 
@@ -170,7 +170,7 @@ test('level 17 sheet-music exchange and the soft reply keep the white shirt', as
   await choices.nth(1).click();
   await expect(text).toHaveText('想，我收下。走，我也不拦。');
   await expect(figure).toHaveAttribute('data-expression', 'soft');
-  await expect(figure).toHaveAttribute('src', /\/17-human-ninety\.webp/);
+  await expect(figure).toHaveAttribute('src', /\/17-human-ninety-mood-soft\.webp/);
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
 });
 

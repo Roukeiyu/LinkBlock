@@ -89,6 +89,18 @@ for (const id of tachieLevels) {
     }
   }
 }
+// Level 17's white shirt has soft and tense faces. They stay on the ninety costume.
+for (const form of ['human', 'monster']) {
+  for (const mood of ['soft', 'tense']) {
+    const stem = `17-${form}-ninety-mood-${mood}`;
+    const source = resolve(root, 'art/review/expressions', `${stem}.webp`);
+    const meta = await sharp(source).metadata();
+    if (meta.width !== 864 || meta.height !== 1152 || !meta.hasAlpha) {
+      throw new Error(`${source} is ${meta.width}×${meta.height} alpha=${meta.hasAlpha}; expected 864×1152 with alpha`);
+    }
+    copyFileSync(source, resolve(expressionPublic, `${stem}.webp`));
+  }
+}
 const offlineAt = process.argv.indexOf('--offline');
 if (offlineAt >= 0 && !process.argv[offlineAt + 1]) throw new Error('--offline requires an output folder');
 const destinations = [{ folder: resolve(root, 'public/review'), offline: false }];

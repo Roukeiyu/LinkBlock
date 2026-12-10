@@ -79,6 +79,12 @@ function standeeFile(levelId: number, form: 'human' | 'monster', outfit: '' | '-
   return `review/cutouts/${levelId}-${form}${outfit}.webp`;
 }
 
+/** Level 17 white shirt. soft and tense have their own face; every other mood stays on the plain plate. */
+function whiteShirt(form: 'human' | 'monster', expression?: string): string {
+  if (expression === 'soft' || expression === 'tense') return `review/expressions/17-${form}-ninety-mood-${expression}.webp`;
+  return `review/cutouts/17-${form}-ninety.webp`;
+}
+
 describe('character form plates', () => {
   it('uses monster plates for opening, main, and extra when the setting is 魔物', () => {
     expect(scenePlate(1, 'opening', { text: '初见' }, 'monster').cutout).toBe('review/cutouts/1-monster.webp');
@@ -88,7 +94,9 @@ describe('character form plates', () => {
     expect(scenePlate(1, 'opening', { text: '紧', expression: 'tense' }, 'monster').cutout).toBe('review/expressions/1-monster-mood-tense.webp');
     expect(scenePlate(7, 'extra', { text: '余韵', expression: 'smile' }, 'monster').cutout).toBe('review/cutouts/7-monster.webp');
     expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety' }, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
-    expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety', expression: 'soft' }, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
+    expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety', expression: 'soft' }, 'monster').cutout).toBe('review/expressions/17-monster-ninety-mood-soft.webp');
+    expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety', expression: 'shy' }, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
+    expect(scenePlate(4, 'extra', { text: '满', cutout: 'human-ninety', expression: 'tense' }, 'monster').cutout).toBe('review/cutouts/4-monster-ninety.webp');
   });
 
   it('keeps human plates for opening, main, and extra when the setting is 人形', () => {
@@ -97,7 +105,9 @@ describe('character form plates', () => {
     expect(scenePlate(1, 'main', { text: '羞', expression: 'shy' }, 'human').cutout).toBe('review/expressions/1-human-mood-shy.webp');
     expect(scenePlate(7, 'extra', { text: '余韵' }, 'human').cutout).toBe('review/cutouts/7-human.webp');
     expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety' }, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
-    expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety', expression: 'tense' }, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
+    expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety', expression: 'tense' }, 'human').cutout).toBe('review/expressions/17-human-ninety-mood-tense.webp');
+    expect(scenePlate(17, 'main', { text: '侧边', cutout: 'human-ninety', expression: 'smile' }, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
+    expect(scenePlate(17, 'extra', { text: '击', cutout: 'human-perfect', expression: 'soft' }, 'human').cutout).toBe('review/cutouts/17-human-perfect.webp');
   });
 
   it('honors explicit @monster and @none, and does not force a human plate on main', () => {
@@ -114,6 +124,7 @@ describe('character form plates', () => {
     expect(scenePlate(20, 'reward', { text: '相认' }, 'monster').cutout).toBe('review/cutouts/20-monster.webp');
     expect(artworkRevision('review/expressions/1-human-mood-soft.webp')).toBe('?v=avg-expression-1');
     expect(plateUrl('review/expressions/1-human-mood-soft.webp')).toBe('review/expressions/1-human-mood-soft.webp?v=avg-expression-1');
+    expect(plateUrl('review/expressions/17-human-ninety-mood-soft.webp')).toBe('review/expressions/17-human-ninety-mood-soft.webp?v=avg-expression-1');
   });
 });
 
@@ -152,8 +163,8 @@ describe('level 17 white shirt survives the unsealing moods', () => {
     expect(tense.at(-1)?.enter).toBe(true);
     for (const line of tense) {
       expect(line.cutout).toBe('human-ninety');
-      expect(scenePlate(17, 'opening', line, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
-      expect(scenePlate(17, 'opening', line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
+      expect(scenePlate(17, 'opening', line, 'human').cutout).toBe(whiteShirt('human', line.expression));
+      expect(scenePlate(17, 'opening', line, 'monster').cutout).toBe(whiteShirt('monster', line.expression));
     }
     const soft: typeof chapter.main = [];
     for (const line of chapter.main) {
@@ -163,8 +174,8 @@ describe('level 17 white shirt survives the unsealing moods', () => {
     expect(soft[0]?.text.startsWith('空椅子还空着')).toBe(true);
     for (const line of soft) {
       expect(line.cutout).toBe('human-ninety');
-      expect(scenePlate(17, 'main', line, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
-      expect(scenePlate(17, 'main', line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
+      expect(scenePlate(17, 'main', line, 'human').cutout).toBe(whiteShirt('human', line.expression));
+      expect(scenePlate(17, 'main', line, 'monster').cutout).toBe(whiteShirt('monster', line.expression));
     }
     expect(chapter.opening.some(line => line.text.startsWith('他摘下面具') && line.cutout === 'human-ninety')).toBe(true);
   });
@@ -179,8 +190,8 @@ describe('level 17 white shirt survives the unsealing moods', () => {
     expect(chapter.main.at(-1)?.text).toContain('雷纹天城');
     for (const line of worn) {
       expect(line.cutout, line.text.slice(0, 24)).toBe('human-ninety');
-      expect(scenePlate(17, 'main', line, 'human').cutout, line.text.slice(0, 24)).toBe('review/cutouts/17-human-ninety.webp');
-      expect(scenePlate(17, 'main', line, 'monster').cutout, line.text.slice(0, 24)).toBe('review/cutouts/17-monster-ninety.webp');
+      expect(scenePlate(17, 'main', line, 'human').cutout, line.text.slice(0, 24)).toBe(whiteShirt('human', line.expression));
+      expect(scenePlate(17, 'main', line, 'monster').cutout, line.text.slice(0, 24)).toBe(whiteShirt('monster', line.expression));
     }
     const book = bookFromChapters(CHAPTERS);
     let state = startPlayback([{ levelId: 17, kind: 'main' }]);
@@ -199,8 +210,8 @@ describe('level 17 white shirt survives the unsealing moods', () => {
     expect(scenePlate(17, 'main', stayed!.line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
     const reply = viewOf(choose(state, book, 1), book);
     expect(reply?.line).toMatchObject({ text: '想，我收下。走，我也不拦。', expression: 'soft', cutout: 'human-ninety' });
-    expect(scenePlate(17, 'main', reply!.line, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
-    expect(scenePlate(17, 'main', reply!.line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
+    expect(scenePlate(17, 'main', reply!.line, 'human').cutout).toBe('review/expressions/17-human-ninety-mood-soft.webp');
+    expect(scenePlate(17, 'main', reply!.line, 'monster').cutout).toBe('review/expressions/17-monster-ninety-mood-soft.webp');
     const otherChapters = CHAPTERS.filter(item => item.levelId !== 17);
     for (const other of otherChapters) {
       for (const line of [...other.opening, ...other.main]) {
@@ -219,8 +230,8 @@ describe('full-health standee waits for the extra climax', () => {
           const monster = scenePlate(chapter.levelId, kind, line, 'monster').cutout;
           if (line.cutout === 'human-ninety') {
             expect(chapter.levelId, line.text.slice(0, 16)).toBe(17);
-            expect(human).toBe('review/cutouts/17-human-ninety.webp');
-            expect(monster).toBe('review/cutouts/17-monster-ninety.webp');
+            expect(human, line.text.slice(0, 16)).toBe(whiteShirt('human', line.expression));
+            expect(monster, line.text.slice(0, 16)).toBe(whiteShirt('monster', line.expression));
             continue;
           }
           expect(line.cutout, `${chapter.levelId} ${kind} ${line.text.slice(0, 16)}`).not.toBe('human-ninety');
