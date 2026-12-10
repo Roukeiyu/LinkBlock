@@ -196,6 +196,38 @@ test('avg cutouts stay 864×1152 and widened backgrounds stay 2048×1152', async
   }
 });
 
+test('expression portraits stay on the normal cutout canvas', async () => {
+  const sharp = (await import('sharp')).default;
+  const digest = (folder: string, name: string) => createHash('sha256').update(readFileSync(resolve(folder, name))).digest('hex');
+  const names: string[] = [];
+  for (let id = 1; id <= 20; id++) {
+    for (const form of ['human', 'monster']) {
+      for (const mood of ['soft', 'shy', 'warm', 'tense']) names.push(`${id}-${form}-mood-${mood}.webp`);
+    }
+  }
+  for (const form of ['human', 'monster']) {
+    for (const mood of ['soft', 'tense']) names.push(`17-${form}-ninety-mood-${mood}.webp`);
+  }
+  expect(names).toHaveLength(164);
+  expect(readdirSync(resolve('art/review/expressions')).sort()).toEqual([...names].sort());
+  expect(readdirSync(resolve('public/review/expressions')).sort()).toEqual([...names].sort());
+  for (const name of names) {
+    const master = resolve('art/review/expressions', name);
+    const meta = await sharp(master).metadata();
+    expect({ name, width: meta.width, height: meta.height, alpha: meta.hasAlpha }).toEqual({ name, width: 864, height: 1152, alpha: true });
+    expect(digest('public/review/expressions', name)).toBe(digest('art/review/expressions', name));
+    const base = name.replace(/-mood-(?:soft|shy|warm|tense)\.webp$/, '.webp');
+    const [portrait, cutout] = await Promise.all([
+      sharp(master).ensureAlpha().raw().toBuffer(),
+      sharp(resolve('art/review/cutouts', base)).ensureAlpha().raw().toBuffer(),
+    ]);
+    let alphaDiff = 0;
+    for (let i = 3; i < portrait.length; i += 4) if (portrait[i] !== cutout[i]) alphaDiff++;
+    if (name.startsWith('17-monster-')) expect(alphaDiff, name).toBeGreaterThan(0);
+    else expect(alphaDiff, name).toBe(0);
+  }
+});
+
 test('red-box retouches use fresh alpha masters and thumbnails', async () => {
   const { default: sharp } = await import('sharp');
   const samples = [['17-monster',430,43,70,245],['17-monster-ninety',542,50,40,160],['17-monster-perfect',522,70,20,160],['19-monster',114,635,245,255],['19-monster',128,641,0,4],['19-monster-perfect',197,558,245,255],['19-monster-perfect',214,545,0,4]] as const;

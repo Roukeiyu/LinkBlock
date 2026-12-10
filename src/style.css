@@ -622,18 +622,22 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  #avg-figure{width:auto;height:100%;object-fit:contain;object-position:top center}
  /* Cutouts with extra empty canvas sit lower than level 1 at the shared 128%.
     Scale and shift only those plates so the head and the dialogue crossing match. */
- .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-human.webp"]){height:153.5%;top:-20.75%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-human.webp"]),
+ .avg-figure-slot:has(#avg-figure[data-file^="review/expressions/12-human-mood-"]){height:153.5%;top:-20.75%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-human-ninety.webp"]){height:152.1%;top:-20.65%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-human-perfect.webp"]){height:152.4%;top:-20.17%}
- .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-monster.webp"]){height:135.6%;top:-3.72%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-monster.webp"]),
+ .avg-figure-slot:has(#avg-figure[data-file^="review/expressions/12-monster-mood-"]){height:135.6%;top:-3.72%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-monster-ninety.webp"]){height:133.6%;top:-3.5%}
- .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/13-human.webp"]){height:136%;top:-4.68%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/13-human.webp"]),
+ .avg-figure-slot:has(#avg-figure[data-file^="review/expressions/13-human-mood-"]){height:136%;top:-4.68%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/13-human-ninety.webp"]){height:135.1%;top:-4.4%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/13-human-perfect.webp"]){height:133.4%;top:-3.02%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/5-human-perfect.webp"]){height:134.5%;top:-3.78%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/5-monster-perfect.webp"]){height:134.4%;top:-3.54%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/16-human-ninety.webp"]){height:134%;top:-3.98%}
- .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/17-human-ninety.webp"]){height:131.7%;top:-2.49%}
+ .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/17-human-ninety.webp"]),
+ .avg-figure-slot:has(#avg-figure[data-file^="review/expressions/17-human-ninety-mood-"]){height:131.7%;top:-2.49%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/18-human-ninety.webp"]){height:141.1%;top:-9.26%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/18-human-perfect.webp"]){height:134%;top:-6.19%}
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/18-monster-ninety.webp"]){height:134.5%;top:-4.36%}

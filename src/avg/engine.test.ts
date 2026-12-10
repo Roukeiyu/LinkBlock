@@ -149,6 +149,7 @@ describe('playback, skip, and replay', () => {
   it('pauses on a choice, merges back, and lets skip take the neutral option', () => {
     const choiceLine: AvgLine = {
       text: '他等你。',
+      cutout: 'human-ninety',
       choice: [
         { label: '先听着', reply: '你继续。' },
         { label: '靠近一点', reply: '那我走近半步。', speaker: '卢坎', expression: 'soft' },
@@ -162,7 +163,7 @@ describe('playback, skip, and replay', () => {
     expect(blocked.needsChoice).toBe(true);
     expect(blocked.state).toBe(state);
     const warm = choose(state, scriptBook, 1);
-    expect(viewOf(warm, scriptBook)?.line).toMatchObject({ speaker: '卢坎', text: '那我走近半步。', expression: 'soft' });
+    expect(viewOf(warm, scriptBook)?.line).toMatchObject({ speaker: '卢坎', text: '那我走近半步。', expression: 'soft', cutout: 'human-ninety' });
     expect(waitingForChoice(warm, scriptBook)).toBe(false);
     const merged = advance(warm, scriptBook);
     expect(viewOf(merged.state, scriptBook)?.line.text).toBe('下一句仍是同一件。');

@@ -69,6 +69,7 @@ function avgReviewBackground(file: string): boolean {
 
 /** Cache key for artwork shared by the game and the review gallery. */
 export function artworkRevision(file: string): string {
+  if (/^review\/expressions\/\d+-(?:human|monster)(?:-ninety)?-mood-(?:soft|shy|warm|tense)\.webp$/.test(file)) return '?v=avg-expression-1';
   if (/^review\/(?:cutouts\/(?:17-monster(?:-ninety|-perfect)?|19-monster(?:-perfect)?)|previews\/(?:17-cutout-monster(?:-ninety|-perfect)?|19-cutout-monster(?:-perfect)?))\.webp$/.test(file)) return '?v=avg-cutout-r3';
   if (avgReviewCutout(file)) return '?v=avg-cutout-r2';
   if (avgReviewBackground(file)) return '?v=avg-bg-178';
