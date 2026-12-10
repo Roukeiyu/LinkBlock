@@ -252,8 +252,8 @@ test('avg review cache keys stay ahead of older preview revisions', () => {
     }
     for (const kind of ['clear', 'boss']) {
       for (const file of [`review/backgrounds/${id}-bg-${kind}.webp`, `review/previews/${id}-bg-${kind}.webp`]) {
-        expect(artworkRevision(file)).toBe('?v=avg-bg-178');
-        expect(reviewed(file)).toBe(`../${file}?v=avg-bg-178`);
+        expect(artworkRevision(file)).toBe('?v=avg-bg-179');
+        expect(reviewed(file)).toBe(`../${file}?v=avg-bg-179`);
       }
     }
   }
@@ -751,7 +751,7 @@ function reviewed(file: string) {
     return `../${path}?v=avg-cutout-r2`;
   }
   if (/^review\/(?:backgrounds|previews)\/\d+-bg-(?:clear|boss)\.webp$/.test(path)) {
-    return `../${path}?v=avg-bg-178`;
+    return `../${path}?v=avg-bg-179`;
   }
   const master = /^review\/tachie\/(.+)\.webp$/.exec(path);
   const preview = /^review\/previews\/(\d+)-tachie-(.+)\.webp$/.exec(path);
