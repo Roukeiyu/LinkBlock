@@ -5,8 +5,9 @@ import { expandDialogueBeats } from './sentences';
 export type CutoutId = 'human' | 'human-ninety' | 'human-perfect' | 'monster' | 'monster-ninety' | 'monster-perfect';
 
 /**
- * Expression hook. soft / shy / warm / smile can use an existing pose standee.
- * tense / hurt have no dedicated face yet and fall back to the scene default.
+ * Expression hook. soft / shy / warm / tense select a face on the normal cutout.
+ * smile stays on the default portrait. hurt is unused and has no portrait.
+ * A mood never changes ninety or perfect clothes.
  */
 export type ExpressionId = 'soft' | 'shy' | 'warm' | 'smile' | 'tense' | 'hurt';
 

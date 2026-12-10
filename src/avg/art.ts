@@ -1,6 +1,6 @@
 import { artworkRevision } from '../levels';
 import type { CharacterForm } from './form';
-import type { SceneKind, AvgLine, CutoutId } from './script';
+import type { SceneKind, AvgLine, CutoutId, ExpressionId } from './script';
 
 export type PlateBg = 'clear' | 'boss';
 
@@ -39,27 +39,47 @@ function plateForForm(cutout: CutoutId, kind: SceneKind, form: CharacterForm): C
 /**
  * Explicit `@none` and `@human-ninety` tags win.
  * A human plate on opening / main / extra follows the form, so monster form does not keep a human standee.
- * `@mood` does not change the standee: soft / shy / warm / smile used to borrow the ninety and perfect
- * outfits, which are different clothes. There is no expression-only plate yet (羞红, 含泪, 怒意, 绷眉, 别过脸).
+ * `@mood` never selects a costume. Ninety and perfect stay clothing, not expressions.
  */
 export function expressionCutout(kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): CutoutId | null | undefined {
   if (line.cutout !== undefined) return line.cutout === null ? null : plateForForm(line.cutout, kind, form);
   return undefined;
 }
 
+/** Face portraits exist only for the normal cutout. smile and hurt stay on that cutout. */
+function portraitMood(mood: ExpressionId | undefined): mood is 'soft' | 'shy' | 'warm' | 'tense' {
+  return mood === 'soft' || mood === 'shy' || mood === 'warm' || mood === 'tense';
+}
+
+function portraitForm(cutout: CutoutId): 'human' | 'monster' | null {
+  return cutout === 'human' || cutout === 'monster' ? cutout : null;
+}
+
+export function expressionPortrait(levelId: number, form: 'human' | 'monster', mood: 'soft' | 'shy' | 'warm' | 'tense'): string {
+  return `review/expressions/${levelId}-${form}-mood-${mood}.webp`;
+}
+
 export function defaultBackground(kind: SceneKind): PlateBg {
   return kind === 'reward' ? 'boss' : 'clear';
 }
 
-/** Cutout layered on the completed plate. A checkerboard is never used in play. */
+/**
+ * Cutout layered on the completed plate. A checkerboard is never used in play.
+ * soft / shy / warm / tense swap the face on the normal cutout only.
+ * A ninety or perfect costume stays on that costume: there is no expression plate for those clothes.
+ * smile, hurt, and an untagged line keep the costume plate, which for the normal cutout is the default portrait.
+ */
 export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): { background: string; cutout: string | null } {
   const bg = line.bg ?? defaultBackground(kind);
+  const background = backgroundFile(levelId, bg);
   const resolved = expressionCutout(kind, line, form);
   const figure = resolved === undefined ? defaultCutout(kind, form) : resolved;
-  return {
-    background: backgroundFile(levelId, bg),
-    cutout: figure ? cutoutFile(levelId, figure) : null,
-  };
+  if (!figure) return { background, cutout: null };
+  const formOfPortrait = portraitForm(figure);
+  if (formOfPortrait && portraitMood(line.expression)) {
+    return { background, cutout: expressionPortrait(levelId, formOfPortrait, line.expression) };
+  }
+  return { background, cutout: cutoutFile(levelId, figure) };
 }
 
 export function plateUrl(file: string): string {

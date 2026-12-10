@@ -243,7 +243,12 @@ export function viewOf(state: PlayState, book: ScriptBook): PlayView | undefined
   const waitingChoice = waitingForChoice(state, book);
   const option = scriptLine.choice && state.reply !== null ? scriptLine.choice[state.reply] : undefined;
   const line: AvgLine = option
-    ? { speaker: option.speaker, text: option.reply, ...(option.expression ? { expression: option.expression } : {}) }
+    ? {
+        speaker: option.speaker,
+        text: option.reply,
+        ...(scriptLine.cutout !== undefined ? { cutout: scriptLine.cutout } : {}),
+        ...(option.expression ? { expression: option.expression } : {}),
+      }
     : scriptLine;
   const log = Array.from({ length: lineIndex + 1 }, (_, index) => index === lineIndex ? line : book.line(ref, index));
   return {

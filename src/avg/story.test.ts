@@ -97,10 +97,10 @@ describe('twenty-chapter script', () => {
     expect([...chapterById(11).opening, ...chapterById(11).main].map(line => line.text).join('')).toContain('蜘蛛');
     const clear = scenePlate(1, 'opening', { text: '初见' });
     expect(clear).toEqual({ background: 'review/backgrounds/1-bg-clear.webp', cutout: 'review/cutouts/1-human.webp' });
-    expect(scenePlate(1, 'main', { text: '软', expression: 'soft' }).cutout).toBe('review/cutouts/1-human.webp');
-    expect(scenePlate(1, 'main', { text: '暖', expression: 'warm' }).cutout).toBe('review/cutouts/1-human.webp');
+    expect(scenePlate(1, 'main', { text: '软', expression: 'soft' }).cutout).toBe('review/expressions/1-human-mood-soft.webp');
+    expect(scenePlate(1, 'main', { text: '暖', expression: 'warm' }).cutout).toBe('review/expressions/1-human-mood-warm.webp');
     expect(scenePlate(1, 'reward', { text: '暖', expression: 'smile' }).cutout).toBe('review/cutouts/1-monster.webp');
-    expect(scenePlate(1, 'opening', { text: '紧', expression: 'tense' }).cutout).toBe('review/cutouts/1-human.webp');
+    expect(scenePlate(1, 'opening', { text: '紧', expression: 'tense' }).cutout).toBe('review/expressions/1-human-mood-tense.webp');
     expect(scenePlate(1, 'opening', { text: '伤', expression: 'hurt' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(chapterById(1).main.some(line => line.cutout === undefined)).toBe(true);
     expect(artworkRevision(clear.background)).toBe('?v=avg-bg-178');

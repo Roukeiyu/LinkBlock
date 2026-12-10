@@ -63,6 +63,8 @@ test('choices wait for a click, skip uses the default, and the journal can choos
   await choices.nth(1).click();
   await expect(page.locator('#avg-text')).not.toHaveText(prompt!);
   await expect(page.locator('#avg-figure')).toHaveAttribute('data-expression', 'soft');
+  await expect(page.locator('#avg-figure')).toHaveAttribute('src', /\/1-human-mood-soft\.webp/);
+  await expect.poll(() => page.locator('#avg-figure').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
   await page.locator('#avg-advance').click();
   await expect(page.locator('#avg-text')).not.toHaveText(prompt!);
   await skipAvg(page);
@@ -107,6 +109,43 @@ test('monster form shows a monster standee and monster wording, and toggles back
   for (let i = 0; i < 40 && !(await text.textContent())?.includes('长发又深又乱'); i++) await page.locator('#avg-advance').click();
   await expect(text).toContainText('狼耳立着');
   await expect(page.locator('#avg-figure')).toHaveAttribute('src', /\/1-human\.webp/);
+});
+
+test('level 17 unsealing narration keeps the white shirt under tense and soft', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({
+    version: 3, unlocked: 20, cleared: Array.from({ length: 20 }, (_, index) => index + 1),
+  })));
+  await page.goto('/');
+  await page.locator('#menu-story').click();
+  await page.locator('#story-list button[data-level="17"][data-kind="main"]').click();
+  const figure = page.locator('#avg-figure');
+  const text = page.locator('#avg-text');
+  await expect(text).toContainText('空椅子还空着');
+  await expect(figure).toHaveAttribute('data-expression', 'soft');
+  await expect(figure).toHaveAttribute('src', /\/17-human-ninety\.webp/);
+  await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
+  await page.locator('#menu-form').evaluate(button => (button as HTMLButtonElement).click());
+  await expect(figure).toHaveAttribute('src', /\/17-monster-ninety\.webp/);
+  await expect(figure).toHaveAttribute('data-expression', 'soft');
+  await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
+  await page.locator('#avg-leave').click();
+  await page.locator('#menu-story').click();
+  await page.locator('#story-list button[data-level="17"][data-kind="opening"]').click();
+  const advance = page.locator('#avg-advance');
+  const choices = page.locator('#avg-choices button');
+  async function nextLine() {
+    if (await choices.first().isVisible()) await choices.first().click();
+    else await advance.click();
+  }
+  for (let i = 0; i < 200 && !(await text.textContent())?.includes('看清楚'); i++) await nextLine();
+  await expect(text).toContainText('看清楚');
+  await expect(figure).toHaveAttribute('src', /\/17-monster-ninety\.webp/);
+  for (let i = 0; i < 40 && !(await text.textContent())?.includes('乐谱的空行'); i++) await nextLine();
+  await expect(text).toContainText('乐谱的空行');
+  await expect(figure).toHaveAttribute('data-expression', 'tense');
+  await expect(figure).toHaveAttribute('src', /\/17-monster-ninety\.webp/);
+  await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
 });
 
 test('failing a level does not replay the opening, and return does not trap the player', async ({ page }) => {

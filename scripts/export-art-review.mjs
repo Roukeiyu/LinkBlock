@@ -72,6 +72,23 @@ for (const id of tachieLevels) {
     await publishReviewSheet('backgrounds', `${id}-bg-${kind}`, `${id}-bg-${kind}`, { width: 2048, height: 1152, previewWidth: 1024, previewHeight: 576 });
   }
 }
+// Expression portraits are the dialogue standee's face on the normal cutout.
+// They are not ninety or perfect costumes, and the gallery keeps showing those plates.
+const expressionPublic = resolve(root, 'public/review/expressions');
+mkdirSync(expressionPublic, { recursive: true });
+for (const id of tachieLevels) {
+  for (const form of ['human', 'monster']) {
+    for (const mood of ['soft', 'shy', 'warm', 'tense']) {
+      const stem = `${id}-${form}-mood-${mood}`;
+      const source = resolve(root, 'art/review/expressions', `${stem}.webp`);
+      const meta = await sharp(source).metadata();
+      if (meta.width !== 864 || meta.height !== 1152 || !meta.hasAlpha) {
+        throw new Error(`${source} is ${meta.width}×${meta.height} alpha=${meta.hasAlpha}; expected 864×1152 with alpha`);
+      }
+      copyFileSync(source, resolve(expressionPublic, `${stem}.webp`));
+    }
+  }
+}
 const offlineAt = process.argv.indexOf('--offline');
 if (offlineAt >= 0 && !process.argv[offlineAt + 1]) throw new Error('--offline requires an output folder');
 const destinations = [{ folder: resolve(root, 'public/review'), offline: false }];
