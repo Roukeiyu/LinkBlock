@@ -148,6 +148,32 @@ test('level 17 unsealing narration keeps the white shirt under tense and soft', 
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
 });
 
+test('level 17 sheet-music exchange and the soft reply keep the white shirt', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({
+    version: 3, unlocked: 20, cleared: Array.from({ length: 20 }, (_, index) => index + 1),
+  })));
+  await page.goto('/');
+  await page.locator('#menu-story').click();
+  await page.locator('#story-list button[data-level="17"][data-kind="main"]').click();
+  const figure = page.locator('#avg-figure');
+  const text = page.locator('#avg-text');
+  const advance = page.locator('#avg-advance');
+  const choices = page.locator('#avg-choices button');
+  for (let i = 0; i < 30 && !(await text.textContent())?.includes('他从衬衫的内袋'); i++) await advance.click();
+  await expect(text).toContainText('他从衬衫的内袋');
+  await expect(figure).toHaveAttribute('src', /\/17-human-ninety\.webp/);
+  await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
+  for (let i = 0; i < 80 && !(await choices.first().isVisible()); i++) await advance.click();
+  await expect(text).toContainText('印收成空白以后');
+  await expect(figure).toHaveAttribute('src', /\/17-human-ninety\.webp/);
+  await choices.nth(1).click();
+  await expect(text).toHaveText('想，我收下。走，我也不拦。');
+  await expect(figure).toHaveAttribute('data-expression', 'soft');
+  await expect(figure).toHaveAttribute('src', /\/17-human-ninety\.webp/);
+  await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
+});
+
 test('failing a level does not replay the opening, and return does not trap the player', async ({ page }) => {
   await installWin(page);
   await page.goto('/');

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { artworkRevision } from '../levels';
 import { plateUrl, scenePlate } from './art';
 import { appearancePairs, applyAppearance } from './appearance';
-import { sceneUnlocked } from './engine';
+import { advance, bookFromChapters, choose, sceneUnlocked, startPlayback, viewOf } from './engine';
 import { linesOf, type SceneKind } from './script';
 import { CHAPTERS } from './story';
 
@@ -167,6 +167,46 @@ describe('level 17 white shirt survives the unsealing moods', () => {
       expect(scenePlate(17, 'main', line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
     }
     expect(chapter.opening.some(line => line.text.startsWith('他摘下面具') && line.cutout === 'human-ninety')).toBe(true);
+  });
+
+  it('keeps the white shirt from the coat coming off through the end of 通关解封, including the choice', () => {
+    const chapter = CHAPTERS.find(item => item.levelId === 17)!;
+    const coat = chapter.opening.findIndex(line => line.text.startsWith('他摘下面具'));
+    expect(coat).toBeGreaterThan(0);
+    expect(chapter.opening[coat - 1].cutout).not.toBe('human-ninety');
+    const worn = [...chapter.opening.slice(coat), ...chapter.main];
+    expect(worn.some(line => line.text.startsWith('我离开池座'))).toBe(true);
+    expect(chapter.main.at(-1)?.text).toContain('雷纹天城');
+    for (const line of worn) {
+      expect(line.cutout, line.text.slice(0, 24)).toBe('human-ninety');
+      expect(scenePlate(17, 'main', line, 'human').cutout, line.text.slice(0, 24)).toBe('review/cutouts/17-human-ninety.webp');
+      expect(scenePlate(17, 'main', line, 'monster').cutout, line.text.slice(0, 24)).toBe('review/cutouts/17-monster-ninety.webp');
+    }
+    const book = bookFromChapters(CHAPTERS);
+    let state = startPlayback([{ levelId: 17, kind: 'main' }]);
+    for (let step = 0; step < 80 && !viewOf(state, book)?.waitingChoice; step++) {
+      const next = advance(state, book);
+      expect(next.needsChoice).toBe(false);
+      state = next.state;
+    }
+    const prompt = viewOf(state, book);
+    expect(prompt?.waitingChoice).toBe(true);
+    expect(prompt?.line.text).toContain('印收成空白以后');
+    expect(scenePlate(17, 'main', prompt!.line, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
+    const stayed = viewOf(choose(state, book, 0), book);
+    expect(stayed?.line.text).toContain('不居之律还在');
+    expect(scenePlate(17, 'main', stayed!.line, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
+    expect(scenePlate(17, 'main', stayed!.line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
+    const reply = viewOf(choose(state, book, 1), book);
+    expect(reply?.line).toMatchObject({ text: '想，我收下。走，我也不拦。', expression: 'soft', cutout: 'human-ninety' });
+    expect(scenePlate(17, 'main', reply!.line, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
+    expect(scenePlate(17, 'main', reply!.line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
+    const otherChapters = CHAPTERS.filter(item => item.levelId !== 17);
+    for (const other of otherChapters) {
+      for (const line of [...other.opening, ...other.main]) {
+        expect(line.cutout, `${other.levelId} ${line.text.slice(0, 16)}`).not.toBe('human-ninety');
+      }
+    }
   });
 });
 

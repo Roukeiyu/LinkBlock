@@ -123,6 +123,19 @@ function spoken(body: string, label: string, index: number): { speaker?: string;
   return { speaker: head === '旁白' ? undefined : head, text };
 }
 
+/** Costume tags may sit above `@choice`. They belong to the prompt and, through the engine, its replies. */
+function leadingCutout(raw: string): { body: string; cutout?: AvgLine['cutout'] } {
+  let body = raw.trim();
+  let cutout: AvgLine['cutout'] | undefined;
+  while (!body.startsWith('@choice')) {
+    const tag = /^@(\S+)\n/.exec(body);
+    if (!tag || !CUTOUTS.has(tag[1])) break;
+    cutout = tag[1] === 'none' ? null : tag[1] as CutoutId;
+    body = body.slice(tag[0].length).trim();
+  }
+  return { body, cutout };
+}
+
 function parseChoice(source: string, label: string, index: number): AvgLine {
   const trimmed = source.trim();
   if (!trimmed.endsWith('@endchoice')) throw new Error(`${label} block ${index + 1} choice is missing @endchoice`);
@@ -155,6 +168,7 @@ function parseChoice(source: string, label: string, index: number): AvgLine {
  * First line is `旁白` or a speaker name.
  * Optional tags may precede the speaker: `@cutout`, `@none`, `@enter`, `@askname`, `@mood soft`.
  * A `@choice` … `@endchoice` block is one prompt plus short replies that merge afterward.
+ * A costume tag may precede `@choice`; it stays on the prompt.
  */
 export function parseScript(source: string, label = 'script', preserved: readonly string[] = []): AvgLine[] {
   const blocks = source.replace(/\r\n/g, '\n').trim().split(/\n{2,}/);
@@ -162,8 +176,11 @@ export function parseScript(source: string, label = 'script', preserved: readonl
   blocks.forEach((block, index) => {
     const raw = block.trim();
     if (!raw) return;
-    if (/^@choice(\n|$)/.test(raw)) {
-      lines.push(parseChoice(raw, label, index));
+    const headed = leadingCutout(raw);
+    if (/^@choice(\n|$)/.test(headed.body)) {
+      const choice = parseChoice(headed.body, label, index);
+      if (headed.cutout !== undefined) choice.cutout = headed.cutout;
+      lines.push(choice);
       return;
     }
     const tagged = takeTags(raw, label, index);
