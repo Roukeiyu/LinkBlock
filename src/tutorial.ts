@@ -187,6 +187,27 @@ export function powerUpSpawnFor(reach: number, levelId: number, memory: Tutorial
   };
 }
 
+export interface LessonPreview {
+  lesson: Lesson;
+  spawn: PowerUpSpawn;
+  stats: readonly StatId[];
+  /** Stats this lesson introduces. Empty when the lesson teaches something else. */
+  taughtStats: readonly StatId[];
+}
+
+/** A first visit to a teaching level: frontier reach, an unseen lesson, its drops and stats. */
+export function lessonPreview(levelId: number): LessonPreview | undefined {
+  const lesson = LESSONS.find(item => item.level === levelId);
+  if (!lesson) return undefined;
+  const taughtStats = STAT_LESSONS.find(step => step.level === levelId)?.ids ?? [];
+  return {
+    lesson,
+    spawn: powerUpSpawnFor(levelId, levelId, { seen: [] }),
+    stats: unlockedStats(levelId),
+    taughtStats,
+  };
+}
+
 /** Ranks the player can use right now. Locked ranks stay in the save and come back when that stat unlocks. */
 export function visibleAllocation(saved: StatAllocation, points: number, allowed: readonly StatId[]): StatAllocation {
   const projected = emptyAllocation();

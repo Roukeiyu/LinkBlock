@@ -15,7 +15,7 @@ import { CHARACTER_FORM_KEY, hasChosenCharacterForm, readCharacterForm, type Cha
 import { mountStory, type AvgLevelEntry } from './avg/view';
 import { STAT_CAP, STAT_COST, STAT_IDS, STAT_LABELS, STAT_NOTES, adjustAllocation, badgePoints, emptyAllocation, modifiersFor, readAllocation, spent, writeAllocation, PROGRESS_STORAGE_KEYS, type StatAllocation, type StatId } from './stats';
 import { approachDirection, capturePlan, directionVector, movementGoal, readyForDrillStand, shoreStand, travelAlong, type CapturePlan } from './drill';
-import { advanceLesson, campaignReach, coverStatNote, mergeUnlocked, pendingLesson, powerUpSpawnFor, readTutorial, rememberLesson, statsPanelCopy, unlockedStats, visibleAllocation, writeTutorial, TUTORIAL_KEY, type Lesson, type LessonSignal, type LessonStep, type TutorialMemory } from './tutorial';
+import { advanceLesson, campaignReach, coverStatNote, LESSONS, lessonPreview, mergeUnlocked, pendingLesson, powerUpSpawnFor, readTutorial, rememberLesson, statsPanelCopy, unlockedStats, visibleAllocation, writeTutorial, TUTORIAL_KEY, type Lesson, type LessonSignal, type LessonStep, type TutorialMemory } from './tutorial';
 
 const ui = (name: string) => `${import.meta.env.BASE_URL}ui/${name}`;
 const icon = (name: string) => {
@@ -74,6 +74,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
         <label class="audio-slider">音效音量 <input id="menu-sfx-volume" type="range" min="0" max="100" value="78" aria-label="音效音量"></label>
         <button id="menu-form" class="ink-tab form-setting" type="button" aria-pressed="false">角色形态：人形</button>
         <button id="menu-stats" class="ink-tab" type="button" hidden>属性分配</button>
+        <button id="menu-tutorials" class="ink-tab" type="button" aria-expanded="false" aria-controls="menu-tutorial-list">教程</button>
+        <div id="menu-tutorial-list" class="tutorial-list" hidden>
+          <p class="tutorial-note">试看教学，不写入进度。</p>
+          ${LESSONS.map(lesson => `<button class="ink-tab" type="button" data-lesson="${lesson.level}" aria-label="${levelById(lesson.level).title}，试看教学">${levelById(lesson.level).title}</button>`).join('')}
+        </div>
         <button id="clear-progress" class="ink-tab clear-progress-button" type="button">清空进度</button>
       </div>
       <div class="menu-progress"><div class="menu-progress-heading"><span>封印进度</span><p id="seal-count" class="seal-count"></p></div><div id="seal-row" class="seal-row"></div></div>
@@ -242,6 +247,10 @@ let game = new Game(72, 48, gameOptionsFor(LEVELS[0]));
 let current: LevelDef = LEVELS[0];
 let progress: LevelProgress = readLevelProgress();
 let tutorial: TutorialMemory = readTutorial();
+/** Teaching level opened from 教程. Absent on a normal run, so that run still writes the save. */
+let lessonTest: number | undefined;
+/** A replay ended during this frame. The menu waits until the frame's events have been applied. */
+let returnFromLessonTest = false;
 let lesson: Lesson | undefined;
 let lessonStep = 0;
 let coachAnchor: { x: number; y: number } | undefined;
@@ -294,8 +303,15 @@ const sameAsset = (src: string, file: string) => {
 };
 const FORM_KEY = CHARACTER_FORM_KEY;
 let monsterForm = readCharacterForm() === 'monster';
+function markLessonTest() {
+  if (lessonTest) document.body.dataset.lessonTest = String(lessonTest);
+  else delete document.body.dataset.lessonTest;
+}
 function pageGameOptions(level: LevelDef) {
-  return { ...gameOptionsFor(level, monsterForm), ...powerUpSpawnFor(campaignReach(progress), level.id, tutorial) };
+  const spawn = lessonTest === level.id
+    ? lessonPreview(level.id)?.spawn ?? powerUpSpawnFor(campaignReach(progress), level.id, tutorial)
+    : powerUpSpawnFor(campaignReach(progress), level.id, tutorial);
+  return { ...gameOptionsFor(level, monsterForm), ...spawn };
 }
 game = new Game(72, 48, pageGameOptions(current));
 syncScene();
@@ -343,13 +359,16 @@ let allocation: StatAllocation = readAllocation(badgePoints(codex));
 /** Ranks locked when the current run started. Cover edits keep this until the next run. */
 let runAllocation: StatAllocation | null = null;
 function allowedStats() { return unlockedStats(campaignReach(progress)); }
+/** Stats shown and applied for this run. A replay uses the teaching level's own frontier. */
+function panelStats() { return lessonTest ? unlockedStats(lessonTest) : allowedStats(); }
 function bindModifiers(target: Game = game) {
   const points = badgePoints(codex);
-  const allowed = allowedStats();
-  const visible = visibleAllocation(allocation, points, allowed);
-  const merged = mergeUnlocked(allocation, visible, allowed);
+  const savedAllowed = allowedStats();
+  const visible = visibleAllocation(allocation, points, savedAllowed);
+  const merged = mergeUnlocked(allocation, visible, savedAllowed);
   if (STAT_IDS.some(id => merged[id] !== allocation[id])) { allocation = merged; writeAllocation(allocation); }
-  target.modifiers = modifiersFor(visibleAllocation(runAllocation ?? allocation, points, allowed));
+  const runAllowed = lessonTest ? unlockedStats(lessonTest) : savedAllowed;
+  target.modifiers = modifiersFor(visibleAllocation(runAllocation ?? allocation, points, runAllowed));
 }
 bindModifiers();
 function runInProgress() {
@@ -574,15 +593,61 @@ function hideMenu() {
   $('#title-screen').hidden = true;
   lakeAudio.useTrack(current.music);
 }
+/** Drop a tutorial replay so it cannot be resumed or recorded, and rebuild the real frontier underneath. */
+function discardLessonTest(): number | undefined {
+  if (lessonTest === undefined) return undefined;
+  const testedLevel = lessonTest;
+  lessonTest = undefined;
+  markLessonTest();
+  stopBattleRush();
+  current = levelById(progress.unlocked);
+  game = new Game(72, 48, pageGameOptions(current));
+  runAllocation = null;
+  bindModifiers();
+  clearInput();
+  effects.length = 0;
+  hitFlash = 0;
+  freshNote = '';
+  heardRetract = false;
+  lineMark = 0;
+  hadBoss = false;
+  hadJump = false;
+  audioPercent = 0;
+  $('#toast').classList.remove('visible');
+  loadLevelArt(current);
+  applyAccent(current);
+  syncScene();
+  armLesson();
+  refreshCard = true;
+  lastPhase = '';
+  paintLesson();
+  paintDrill();
+  return testedLevel;
+}
+function openTutorialShelf() {
+  $('#menu-settings-panel').hidden = false;
+  $('#menu-settings').setAttribute('aria-expanded', 'true');
+  $('#menu-tutorial-list').hidden = false;
+  $('#menu-tutorials').setAttribute('aria-expanded', 'true');
+}
 function showMenu() {
+  returnFromLessonTest = false;
+  const testedLevel = discardLessonTest();
   closeSystemSettings();
   story.closeAll();
   paintSealRow();
-  paintMenu(0);
   lakeAudio.useTrack(MENU_MUSIC);
   $('#title-screen').hidden = false;
-  if (game.phase === 'playing' || game.phase === 'opening') togglePause();
+  if (testedLevel === undefined && (game.phase === 'playing' || game.phase === 'opening')) togglePause();
   else { overlay.hidden = true; placeShade(); }
+  if (testedLevel !== undefined) {
+    openTutorialShelf();
+    const buttons = menuItems();
+    const index = buttons.findIndex(button => button.id === 'menu-settings');
+    paintMenu(index >= 0 ? index : 0);
+    sync();
+    $('#menu-tutorial-list').querySelector<HTMLButtonElement>(`button[data-lesson="${testedLevel}"]`)?.focus();
+  } else paintMenu(0);
 }
 function followAudio() {
   lakeAudio.setMood(!$('#title-screen').hidden ? 'calm' : game.phase === 'won' ? 'bright' : game.boss ? 'tense' : 'calm');
@@ -644,11 +709,14 @@ function loadLevelMask(level: LevelDef) {
 }
 function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start', entry: Partial<AvgLevelEntry> = {}) {
   stopBattleRush();
+  if (!(lessonTest === id && how !== 'story')) lessonTest = undefined;
+  markLessonTest();
+  paintCoverStats();
   if (how !== 'story') story.closeAll();
   current = levelById(id);
   const cleared = progress.cleared.includes(id);
   const resume = how === 'retry' || how === 'story';
-  const showOpening = !resume && !cleared && !story.seen({ levelId: id, kind: 'opening' });
+  const showOpening = lessonTest !== id && !resume && !cleared && !story.seen({ levelId: id, kind: 'opening' });
   // The opening picks its own stem. Switching to combat here would blip the fight loop first.
   if (showOpening) $('#title-screen').hidden = true;
   else hideMenu();
@@ -685,6 +753,11 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start', entr
   refreshCard = true;
   sync(); canvas.focus({ preventScroll: true }); render();
 }
+function beginLessonTest(levelId: number) {
+  if (!lessonPreview(levelId)) return;
+  lessonTest = levelId;
+  beginLevel(levelId, 'retry');
+}
 function restart() { beginLevel(current.id, 'retry'); }
 function closeLevels() { $('#level-select').hidden = true; placeShade(); }
 function renderLevels() {
@@ -718,6 +791,7 @@ function confirmOpening() {
 }
 
 $('#primary').addEventListener('click', () => {
+  if (lessonTest && game.phase === 'won') { showMenu(); return; }
   if (game.phase === 'paused') togglePause();
   else if (game.phase === 'ready') startRun();
   else if (game.phase === 'lost') beginLevel(current.id, 'retry');
@@ -1018,20 +1092,26 @@ function handleEvent(event: GameEvent) {
     if (!reducedMotion.matches) pulseHud('#lives');
     lakeAudio.play('hurt');
   } else if (event === 'won') {
-    const result = applyUnlocks(codex, game, current.id);
-    codex = result.codex; writeCodex(codex);
-    const unlocked = result.fresh.map(id => current.id === 1 ? rewardNames[id] : `${current.theme}·${rewardNames[id]}`);
-    freshNote = unlocked.length ? `新解开：${unlocked.join('、')}` : '这些纪念都已经在图鉴里了。';
-    if (result.fresh.length) freshNote += ' 剧情已写入记录。';
-    story.noteVictory(current.id, result.fresh);
-    progress = noteClear(progress, current.id); writeLevelProgress(progress);
-    paintStatEntries();
-    effects.push(sealBreak(reducedMotion.matches));
-    lakeAudio.play('seal');
-    let fanfare = 1.15;
-    if (game.lives >= game.maxLives) { lakeAudio.play('milestone', 1, fanfare); fanfare += 0.62; }
-    if (game.winReason === 'boss') { lakeAudio.play('perfect', 1, fanfare); fanfare += 0.4; }
-    if (result.fresh.length) lakeAudio.play('reward', 1, fanfare);
+    if (lessonTest) {
+      freshNote = '教程试玩不记入进度。';
+      effects.push(sealBreak(reducedMotion.matches));
+      lakeAudio.play('seal');
+    } else {
+      const result = applyUnlocks(codex, game, current.id);
+      codex = result.codex; writeCodex(codex);
+      const unlocked = result.fresh.map(id => current.id === 1 ? rewardNames[id] : `${current.theme}·${rewardNames[id]}`);
+      freshNote = unlocked.length ? `新解开：${unlocked.join('、')}` : '这些纪念都已经在图鉴里了。';
+      if (result.fresh.length) freshNote += ' 剧情已写入记录。';
+      story.noteVictory(current.id, result.fresh);
+      progress = noteClear(progress, current.id); writeLevelProgress(progress);
+      paintStatEntries();
+      effects.push(sealBreak(reducedMotion.matches));
+      lakeAudio.play('seal');
+      let fanfare = 1.15;
+      if (game.lives >= game.maxLives) { lakeAudio.play('milestone', 1, fanfare); fanfare += 0.62; }
+      if (game.winReason === 'boss') { lakeAudio.play('perfect', 1, fanfare); fanfare += 0.4; }
+      if (result.fresh.length) lakeAudio.play('reward', 1, fanfare);
+    }
   } else if (event === 'lost') lakeAudio.play('gameover');
   else if (event === 'start') lakeAudio.play('level');
   audioPercent = game.percent;
@@ -1099,25 +1179,36 @@ function sync() {
     $('#reward-note').textContent = '';
     $('#primary').innerHTML = `继续探索 ${icon('arrow')}`;
   } else if (game.phase === 'won') {
-    const next = current.id < LEVELS.length ? levelById(current.id + 1) : undefined;
-    const clearedAll = !next && LEVELS.every(level => progress.cleared.includes(level.id));
-    $('#overlay-kicker').textContent = clearedAll ? 'ALL CLEAR' : 'SEAL BROKEN';
-    $('#overlay-title').textContent = clearedAll ? `${LEVELS.length} 关都解开了。` : '封印解开了。';
-    $('#overlay-copy').textContent = clearedAll
-      ? `${LEVELS.map(level => level.title.replace(/^第.+?关 · /, '')).join('、')}都已解开。得分 ${game.score.toLocaleString()}。`
-      : `这一关的封印碎开。已净化 ${percent.toFixed(1)}% · 得分 ${game.score.toLocaleString()} · 用时 ${$('#elapsed').textContent}`;
-    $('#reward-note').textContent = freshNote;
-    $('#primary').innerHTML = clearedAll ? `从第一关再来 ${icon('reset')}` : `再玩本关 ${icon('reset')}`;
     const nextButton = $<HTMLButtonElement>('#next-level');
-    nextButton.hidden = !next;
-    if (next) nextButton.textContent = `前往${next.title}`;
-    hint.hidden = false;
-    hint.textContent = clearedAll ? '选关可以重游任意一关' : (game.winReason === 'boss' ? `${current.names.boss}已净化` : current.title);
+    if (lessonTest) {
+      $('#overlay-kicker').textContent = '试玩';
+      $('#overlay-title').textContent = '这一关试完了。';
+      $('#overlay-copy').textContent = `教程试玩不记入进度。已净化 ${percent.toFixed(1)}% · 得分 ${game.score.toLocaleString()} · 用时 ${$('#elapsed').textContent}`;
+      $('#reward-note').textContent = '关卡、徽章和局内提示都保持原样。';
+      $('#primary').innerHTML = `返回教程 ${icon('arrow')}`;
+      nextButton.hidden = true;
+      hint.hidden = false;
+      hint.textContent = '返回后仍停在教程列表';
+    } else {
+      const next = current.id < LEVELS.length ? levelById(current.id + 1) : undefined;
+      const clearedAll = !next && LEVELS.every(level => progress.cleared.includes(level.id));
+      $('#overlay-kicker').textContent = clearedAll ? 'ALL CLEAR' : 'SEAL BROKEN';
+      $('#overlay-title').textContent = clearedAll ? `${LEVELS.length} 关都解开了。` : '封印解开了。';
+      $('#overlay-copy').textContent = clearedAll
+        ? `${LEVELS.map(level => level.title.replace(/^第.+?关 · /, '')).join('、')}都已解开。得分 ${game.score.toLocaleString()}。`
+        : `这一关的封印碎开。已净化 ${percent.toFixed(1)}% · 得分 ${game.score.toLocaleString()} · 用时 ${$('#elapsed').textContent}`;
+      $('#reward-note').textContent = freshNote;
+      $('#primary').innerHTML = clearedAll ? `从第一关再来 ${icon('reset')}` : `再玩本关 ${icon('reset')}`;
+      nextButton.hidden = !next;
+      if (next) nextButton.textContent = `前往${next.title}`;
+      hint.hidden = false;
+      hint.textContent = clearedAll ? '选关可以重游任意一关' : (game.winReason === 'boss' ? `${current.names.boss}已净化` : current.title);
+    }
   } else if (game.phase === 'lost') {
     $('#overlay-kicker').textContent = 'EVERY TRY IS A NEW BEGINNING';
     $('#overlay-title').textContent = '下一次，再远一点。';
     $('#overlay-copy').textContent = `你已揭开 ${percent.toFixed(1)}% ，获得 ${game.score.toLocaleString()} 分。再试一次？`;
-    $('#reward-note').textContent = '';
+    $('#reward-note').textContent = lessonTest ? '教程试玩不记入进度。' : '';
     $('#primary').innerHTML = `重新挑战 ${icon('reset')}`;
   } else if (game.phase === 'opening' || game.phase === 'ready') {
     $('#overlay-kicker').textContent = current.title;
@@ -1365,6 +1456,8 @@ function frame(now: number) {
   for (const event of game.events.splice(0)) handleEvent(event);
   followCoach(coachBefore);
   followDrill();
+  // A capture can finish the replay and clear the level in one frame. Leave only after that clear has been ignored.
+  if (returnFromLessonTest) showMenu();
   paintDrill();
   followAudio();
   if (game.phase !== 'paused') {
@@ -1378,17 +1471,18 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 function paintStatEntries() {
-  const open = allowedStats().length > 0;
+  const realOpen = allowedStats().length > 0;
+  const runOpen = lessonTest ? unlockedStats(lessonTest).length > 0 : realOpen;
   const cover = $<HTMLButtonElement>('#cover-stats');
   const selected = cover.classList.contains('is-selected');
-  cover.hidden = !open;
-  $<HTMLButtonElement>('#menu-stats').hidden = !open;
-  $<HTMLButtonElement>('#open-stats').hidden = !open;
-  $('.menu-start-row').classList.toggle('is-stats', open);
-  if (open) return;
+  cover.hidden = !realOpen;
+  $<HTMLButtonElement>('#menu-stats').hidden = !realOpen;
+  $<HTMLButtonElement>('#open-stats').hidden = !runOpen;
+  $('.menu-start-row').classList.toggle('is-stats', realOpen);
+  if (realOpen) return;
   cover.classList.remove('is-selected');
   cover.removeAttribute('aria-current');
-  if (!$('#stats-dialog').hidden) { $('#stats-dialog').hidden = true; placeShade(); }
+  if (!runOpen && !$('#stats-dialog').hidden) { $('#stats-dialog').hidden = true; placeShade(); }
   if (selected) paintMenu(0);
 }
 function paintCoverStats() {
@@ -1399,15 +1493,15 @@ function paintCoverStats() {
   $('#cover-stats-note').textContent = coverStatNote(points, left, allowed);
 }
 const STATS_SLAY_NOTE = '镇杀每级消耗 2 点。每次拉线都有一段朱砂镇杀，只出现在正在拉出的线上，圈好后消失。';
-function statsNote(locked: boolean) {
-  const slay = allowedStats().includes('slay') ? STATS_SLAY_NOTE : '';
+function statsNote(locked: boolean, allowed: readonly StatId[]) {
+  const slay = allowed.includes('slay') ? STATS_SLAY_NOTE : '';
   if (locked) return `对局中不能重新分配，返回封面后可调整。${slay}`;
   if (runInProgress()) return `点数来自已获得的徽章，可在封面调整，不会永久锁定。当前这局仍使用开局时的分配，这次调整从下一局生效。${slay}`;
   return `点数来自已获得的徽章，可在封面调整，不会永久锁定。对局开始后本局不能重新分配。${slay}`;
 }
 function paintStats() {
   const points = badgePoints(codex);
-  const allowed = allowedStats();
+  const allowed = panelStats();
   const locked = !statsWritable();
   const source = locked ? (runAllocation ?? allocation) : allocation;
   const shown = visibleAllocation(source, points, allowed);
@@ -1420,14 +1514,16 @@ function paintStats() {
     $('#stats-list').innerHTML = '';
     return;
   }
+  const taught = new Set(lesson ? lessonPreview(lesson.level)?.taughtStats ?? [] : []);
   $('#stats-points').textContent = locked ? `已获得 ${points} 点 · 本局已分配 ${spent(shown)} 点` : `已获得 ${points} 点 · 还可分配 ${left} 点`;
-  $('#stats-note').textContent = statsNote(locked);
+  $('#stats-note').textContent = statsNote(locked, allowed);
   $('#stats-list').innerHTML = allowed.map(id => {
     const value = shown[id];
     const cost = STAT_COST[id];
     const minus = cost === 1 ? '−' : `−${cost}`;
     const plus = cost === 1 ? '+' : `+${cost}`;
-    return `<div class="stat-row"><span>${STAT_LABELS[id]}</span><button class="ink-tab" type="button" data-stat="${id}" data-delta="-1" aria-label="减少${STAT_LABELS[id]}${cost > 1 ? `，退回 ${cost} 点` : ''}" ${locked || value <= 0 ? 'disabled' : ''}>${minus}</button><b>${value}</b><button class="ink-tab" type="button" data-stat="${id}" data-delta="1" aria-label="增加${STAT_LABELS[id]}${cost > 1 ? `，消耗 ${cost} 点` : ''}" ${locked || value >= STAT_CAP || left < cost ? 'disabled' : ''}>${plus}</button><small>${STAT_NOTES[id]}</small></div>`;
+    const fresh = taught.has(id);
+    return `<div class="stat-row${fresh ? ' is-taught' : ''}"${fresh ? ' title="本关新属性"' : ''}><span>${STAT_LABELS[id]}</span><button class="ink-tab" type="button" data-stat="${id}" data-delta="-1" aria-label="减少${STAT_LABELS[id]}${cost > 1 ? `，退回 ${cost} 点` : ''}" ${locked || value <= 0 ? 'disabled' : ''}>${minus}</button><b>${value}</b><button class="ink-tab" type="button" data-stat="${id}" data-delta="1" aria-label="增加${STAT_LABELS[id]}${cost > 1 ? `，消耗 ${cost} 点` : ''}" ${locked || value >= STAT_CAP || left < cost ? 'disabled' : ''}>${plus}</button><small>${STAT_NOTES[id]}</small></div>`;
   }).join('');
 }
 function guidedStep(): LessonStep | undefined {
@@ -1607,7 +1703,7 @@ function paintDrill() {
   if (keys.innerHTML !== keyMarkup) keys.innerHTML = keyMarkup;
 }
 function armLesson() {
-  lesson = pendingLesson(current.id, campaignReach(progress), tutorial);
+  lesson = lessonTest === current.id ? lessonPreview(current.id)?.lesson : pendingLesson(current.id, campaignReach(progress), tutorial);
   lessonStep = 0;
   coachAnchor = undefined;
   placedStep = -1;
@@ -1619,8 +1715,9 @@ function armLesson() {
   paintDrill();
 }
 function finishLesson() {
+  const testing = lessonTest !== undefined;
   const guided = !!lesson?.steps.some(step => step.drill);
-  if (lesson && !tutorial.seen.includes(lesson.level)) {
+  if (!testing && lesson && !tutorial.seen.includes(lesson.level)) {
     tutorial = rememberLesson(tutorial, lesson.level);
     writeTutorial(tutorial);
   }
@@ -1632,11 +1729,12 @@ function finishLesson() {
   drillTarget = undefined;
   drillArrived = false;
   game.holdThreats = false;
-  if (guided && game.phase === 'playing') game.protection = Math.max(game.protection, 1.5);
+  if (!testing && guided && game.phase === 'playing') game.protection = Math.max(game.protection, 1.5);
   delete $('.touch-controls').dataset.drill;
   delete $('.touch-controls').dataset.allow;
   paintLesson();
   paintDrill();
+  if (testing) returnFromLessonTest = true;
 }
 function noteSignal(signal: LessonSignal) {
   if (!lesson) return;
@@ -1681,7 +1779,7 @@ function controlShown(el: HTMLElement) {
   return !el.hidden && el.getClientRects().length > 0;
 }
 function openStats(event?: Event) {
-  if (!allowedStats().length) return;
+  if (!panelStats().length) return;
   closeSystemSettings();
   if (event?.currentTarget instanceof HTMLElement) statsOpener = event.currentTarget;
   if (game.phase === 'playing' || game.phase === 'opening') togglePause();
@@ -1714,7 +1812,7 @@ $('#lesson-next').addEventListener('click', event => {
   else paintLesson();
 });
 $('#stats-list').addEventListener('click', event => {
-  if (!statsWritable()) return;
+  if (lessonTest || !statsWritable()) return;
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-stat]');
   if (!button || button.disabled) return;
   const allowed = allowedStats();
@@ -1742,7 +1840,7 @@ window.addEventListener('keydown', event => {
 });
 $('#open-gallery').addEventListener('click', openGallery);
 $('#open-levels').addEventListener('click', openLevels);
-$('#next-level').addEventListener('click', () => { if (current.id < LEVELS.length) beginLevel(current.id + 1); });
+$('#next-level').addEventListener('click', () => { if (!lessonTest && current.id < LEVELS.length) beginLevel(current.id + 1); });
 $('#levels-close').addEventListener('click', () => {
   closeLevels();
   if (!$('#title-screen').hidden) return;
@@ -1789,6 +1887,17 @@ $('#menu-settings').addEventListener('click', () => {
   panel.hidden = !panel.hidden;
   $('#menu-settings').setAttribute('aria-expanded', String(!panel.hidden));
 });
+$('#menu-tutorials').addEventListener('click', () => {
+  const list = $('#menu-tutorial-list');
+  list.hidden = !list.hidden;
+  $('#menu-tutorials').setAttribute('aria-expanded', String(!list.hidden));
+  if (!list.hidden) list.scrollIntoView({ block: 'nearest' });
+});
+$('#menu-tutorial-list').addEventListener('click', event => {
+  const button = (event.target as Element).closest<HTMLButtonElement>('button[data-lesson]');
+  if (!button) return;
+  beginLessonTest(Number(button.dataset.lesson));
+});
 gearButton.addEventListener('click', () => {
   closeSystemSettings();
   if (['playing', 'opening', 'paused'].includes(game.phase)) togglePause();
@@ -1821,6 +1930,9 @@ $('#confirm-clear-progress').addEventListener('click', () => {
   tutorial = { seen: [] };
   allocation = emptyAllocation();
   runAllocation = null;
+  lessonTest = undefined;
+  returnFromLessonTest = false;
+  markLessonTest();
   current = LEVELS[0]; game = new Game(72, 48, pageGameOptions(current));
   armLesson();
   bindModifiers();
