@@ -99,7 +99,7 @@ describe('twenty-chapter script', () => {
     expect(clear).toEqual({ background: 'review/backgrounds/1-bg-clear.webp', cutout: 'review/cutouts/1-human.webp' });
     expect(scenePlate(1, 'main', { text: '软', expression: 'soft' }).cutout).toBe('review/expressions/1-human-mood-soft.webp');
     expect(scenePlate(1, 'main', { text: '暖', expression: 'warm' }).cutout).toBe('review/expressions/1-human-mood-warm.webp');
-    expect(scenePlate(1, 'reward', { text: '暖', expression: 'smile' }).cutout).toBe('review/cutouts/1-monster.webp');
+    expect(scenePlate(1, 'reward', { text: '暖', expression: 'smile' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(scenePlate(1, 'opening', { text: '紧', expression: 'tense' }).cutout).toBe('review/expressions/1-human-mood-tense.webp');
     expect(scenePlate(1, 'opening', { text: '伤', expression: 'hurt' }).cutout).toBe('review/cutouts/1-human.webp');
     expect(chapterById(1).main.some(line => line.cutout === undefined)).toBe(true);
@@ -117,7 +117,7 @@ describe('twenty-chapter script', () => {
       background: 'review/backgrounds/7-bg-clear.webp', cutout: 'review/cutouts/7-human.webp',
     });
     expect(scenePlate(20, 'reward', { text: '相认' })).toEqual({
-      background: 'review/backgrounds/20-bg-boss.webp', cutout: 'review/cutouts/20-monster.webp',
+      background: 'review/backgrounds/20-bg-boss.webp', cutout: 'review/cutouts/20-human.webp',
     });
     expect(scenePlate(3, 'main', { text: '空镜', cutout: null }).cutout).toBeNull();
   });
