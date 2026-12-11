@@ -6,7 +6,7 @@ import { POWER_UP_KINDS } from './powerups';
 import { adjustAllocation, emptyAllocation, modifiersFor, STAT_IDS, writeAllocation } from './stats';
 import {
   FIRST_STAT_LEVEL, ITEM_LESSONS, LESSONS, STAT_LESSONS, TUTORIAL_KEY,
-  advanceLesson, campaignReach, coverStatNote, mergeUnlocked, pendingLesson, powerUpSpawnFor,
+  advanceLesson, campaignReach, coverStatNote, lessonPreview, mergeUnlocked, pendingLesson, powerUpSpawnFor,
   readTutorial, rememberLesson, statsPanelCopy, unlockedPowerUps, unlockedStats, visibleAllocation,
   writeTutorial,
 } from './tutorial';
@@ -238,6 +238,29 @@ describe('tutorial persistence for returning saves', () => {
     expect(unlockedStats(mid)).toEqual(['speed', 'range']);
     expect(unlockedPowerUps(mid)).toEqual(['speed', 'slow', 'shield']);
     expect(pendingLesson(8, mid, blank)?.level).toBe(8);
+  });
+
+  it('previews a first visit without consulting the saved reach or seen lessons', () => {
+    expect(lessonPreview(2)).toBeUndefined();
+    expect(lessonPreview(16)).toBeUndefined();
+    const veteran = { seen: LESSONS.map(lesson => lesson.level) };
+    for (const level of [1, 3, 6, 8, 10, 12, 15]) {
+      const preview = lessonPreview(level);
+      expect(preview?.lesson.level, `lesson ${level}`).toBe(level);
+      expect(preview?.spawn, `spawn ${level}`).toEqual(powerUpSpawnFor(level, level, blank));
+      expect(preview?.stats, `stats ${level}`).toEqual(unlockedStats(level));
+      expect(pendingLesson(level, 20, veteran), `seen ${level}`).toBeUndefined();
+    }
+    expect(lessonPreview(1)?.lesson.steps.map(step => step.drill)).toEqual(['up', 'down', 'left', 'right', 'capture']);
+    expect(lessonPreview(6)?.spawn.powerUpQueue).toEqual(['speed', 'slow', 'shield']);
+    expect(lessonPreview(8)?.taughtStats).toEqual(['speed', 'range']);
+    expect(lessonPreview(8)?.spawn.powerUpQueue).toBeUndefined();
+    expect(lessonPreview(10)?.spawn.powerUpQueue).toEqual(['stop', 'ward']);
+    expect(lessonPreview(12)?.taughtStats).toEqual(['duration', 'cooldown']);
+    expect(lessonPreview(15)?.lesson.steps).toHaveLength(2);
+    expect(lessonPreview(15)?.spawn.powerUpQueue).toEqual(['bomb', 'shuffle']);
+    expect(lessonPreview(15)?.taughtStats).toEqual(['slay']);
+    expect(lessonPreview(15)?.stats).toEqual(allStats);
   });
 
   it('does not treat a seen frontier lesson as a reason to hide systems already unlocked', () => {

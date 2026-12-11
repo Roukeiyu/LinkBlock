@@ -368,7 +368,13 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 .menu-settings button{height:32px;background:transparent;border:1px solid #6b4a2a;color:var(--ink)}
 .menu-settings .audio-slider{grid-column:1/-1;justify-content:space-between;color:var(--ink);border-top-color:#6b4a2a55}
 .menu-settings .audio-slider input[type="range"]{width:65%}
-.menu-settings #menu-stats,.menu-settings .clear-progress-button{grid-column:1/-1}
+.menu-settings #menu-stats,.menu-settings .clear-progress-button,.menu-settings #menu-tutorials,.menu-settings .tutorial-list{grid-column:1/-1}
+.menu-settings #menu-tutorials,.menu-settings .tutorial-list button{width:100%}
+.tutorial-list{display:grid;gap:6px}
+.tutorial-list[hidden]{display:none}
+.tutorial-note{margin:0;color:#5c3b22;font-size:12px;line-height:1.45;letter-spacing:.04em;text-align:center}
+.menu-settings .tutorial-list button{height:auto;min-height:44px;padding:6px 8px;white-space:normal;line-height:1.35;letter-spacing:.06em}
+@media(max-width:620px){.menu-settings #menu-tutorials{height:auto;min-height:44px}}
 .menu-settings .clear-progress-button{color:#762e27;border-color:#9c5647}
 .confirm-progress{align-items:center;justify-content:center;padding:12px}
 .confirm-progress .gallery-card{width:min(410px,calc(100vw - 24px));padding:12px 16px;text-align:center;color:var(--ink)}
@@ -405,6 +411,8 @@ body{color:var(--ink);background-color:#120c08;background-image:radial-gradient(
 .stats-list{display:flex;flex-direction:column;gap:10px}
 .stat-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
 .stat-row small{grid-column:1 / -1;margin-top:-4px;color:#5c3b22;font-size:12px}
+.stat-row.is-taught{background:#fff0c8cc;box-shadow:inset 3px 0 #8a3427}
+.stat-row.is-taught span::after{content:'新';margin-left:6px;padding:0 4px;border:1px solid #8a3427;border-radius:3px;color:#8a3427;font-size:10px;font-weight:700;letter-spacing:.08em}
 .stat-row b{min-width:1.2em;text-align:center}
 .stat-row button.ink-tab{min-width:32px;width:auto;height:28px;padding:0 6px;letter-spacing:0}
 .stats-note{margin:12px 0 0;font-size:13px}
