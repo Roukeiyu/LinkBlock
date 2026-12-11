@@ -8,6 +8,9 @@ export function cutoutFile(levelId: number, cutout: CutoutId): string {
   return `review/cutouts/${levelId}-${cutout}.webp`;
 }
 
+/** Hooded player standee. One plate for every name the player types. */
+export const PROTAGONIST_CUTOUT = 'review/cutouts/protagonist.webp';
+
 export function backgroundFile(levelId: number, bg: PlateBg): string {
   return `review/backgrounds/${levelId}-bg-${bg}.webp`;
 }
@@ -93,6 +96,15 @@ export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form
     return { background, cutout: expressionPortrait(levelId, formOfPortrait, line.expression) };
   }
   return { background, cutout: cutoutFile(levelId, figure) };
+}
+
+/**
+ * One figure. Player speech replaces the level plate with the protagonist.
+ * Narration and NPC speech keep the scene plate, including an empty shot.
+ */
+export function spokenCutout(sceneCutout: string | null, side: 'narration' | 'player' | 'npc'): string | null {
+  if (side === 'player') return PROTAGONIST_CUTOUT;
+  return sceneCutout;
 }
 
 export function plateUrl(file: string): string {

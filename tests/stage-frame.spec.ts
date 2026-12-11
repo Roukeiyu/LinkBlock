@@ -313,15 +313,17 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
     const figure = await page.locator('#avg-figure-slot').evaluate(element => {
       const rect = element.getBoundingClientRect();
       const stage = document.querySelector('#avg-stage')!.getBoundingClientRect();
-      const image = document.querySelector('#avg-figure')!;
+      const image = document.querySelector('#avg-figure') as HTMLImageElement;
       return {
         mid: rect.x + rect.width / 2,
         limit: stage.x + stage.width * 0.5,
         filter: getComputedStyle(image).filter,
+        src: image.currentSrc || image.src,
       };
     });
     expect(figure.mid, `${viewport.width}x${viewport.height}`).toBeLessThan(figure.limit);
-    expect(figure.filter, `${viewport.width}x${viewport.height}`).toContain('brightness(0.68)');
+    expect(figure.src, `${viewport.width}x${viewport.height}`).toContain('protagonist.webp');
+    expect(figure.filter, `${viewport.width}x${viewport.height}`).not.toContain('brightness');
   }
   for (let i = 0; i < 80 && await page.locator('#avg-choices button').count() === 0; i++) await advance.click();
   const choice = page.locator('#avg-choices button').first();

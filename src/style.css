@@ -540,13 +540,13 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-stage{position:absolute;inset:0;overflow:hidden;cursor:pointer}
 .avg-plate{position:absolute;inset:0}
 #avg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
-/* The NPC standee stays on the left. While 「我」 speaks it dims, so the plate is not the speaker.
+/* One standee, on the left. NPC speech and narration keep the level plate.
+   While 「我」 or the protagonist speaks, that plate is replaced by the protagonist standee.
    On a wide stage it is a full figure, larger than the frame, so the legs pass behind the dialogue dock. */
 .avg-figure-slot{position:absolute;bottom:0;left:0;right:auto;height:100%;width:max-content;max-width:none;pointer-events:none;z-index:1}
 .avg-figure-slot:has(#avg-figure[hidden]){display:none}
 .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot,.avg:has(.avg-panel.is-player) .avg-figure-slot{left:0;right:auto}
 #avg-figure{display:block;height:100%;width:auto;object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
-.avg:has(.avg-panel.is-player) #avg-figure{filter:brightness(0.68) drop-shadow(0 18px 22px #0006)}
 .avg-dock{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:0 clamp(12px,4vw,48px) calc(10px + env(safe-area-inset-bottom));background:none;pointer-events:none}
 .avg-dock>*{pointer-events:auto}
 .avg.is-text-hidden .avg-dock,.avg.is-text-hidden .avg-log{visibility:hidden}
@@ -657,7 +657,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 /* Phone portrait keeps the agreed cover crop and a full-body standee on the left.
    A half-body crop is too wide for this narrow stage, so the legs may still pass behind the box.
    A tall desktop window is a 16:9 stage, so it does not use this crop.
-   「我」 uses this same left placement; only the dimming changes. */
+   「我」 uses this same left slot; the speaker's standee replaces the level plate. */
 @media(max-width:620px) and (orientation:portrait){
  .avg-figure-slot{height:94%;max-width:168%}
  /* The plate is wider than the phone. Shift until the outer opaque edge stays on screen, toward the left. */
