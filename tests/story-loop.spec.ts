@@ -111,6 +111,32 @@ test('monster form shows a monster standee and monster wording, and toggles back
   await expect(page.locator('#avg-figure')).toHaveAttribute('src', /\/1-human\.webp/);
 });
 
+test('human form keeps a human standee on 魔物相认, including the two-moon line', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('linkblock.fenglin.character-form', 'human');
+    localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 5, cleared: [5] }));
+    localStorage.setItem('linkblock.fenglin.codex', JSON.stringify({
+      clear: false, ninety: false, perfect: false,
+      levels: { 5: { clear: true, ninety: true, perfect: true } },
+    }));
+  });
+  await page.goto('/');
+  await page.locator('#menu-story').click();
+  await page.locator('#story-list button[data-level="5"][data-kind="reward"]').click();
+  const text = page.locator('#avg-text');
+  const figure = page.locator('#avg-figure');
+  const advance = page.locator('#avg-advance');
+  for (let i = 0; i < 30 && (await text.textContent()) !== '天上有两轮月亮。'; i++) await advance.click();
+  await expect(text).toHaveText('天上有两轮月亮。');
+  await expect(page.locator('#avg-meta')).toContainText('魔物相认');
+  await expect(figure).toHaveAttribute('src', /\/5-human\.webp/);
+  await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
+  await page.locator('#menu-form').evaluate(button => (button as HTMLButtonElement).click());
+  await expect(text).toHaveText('天上有两轮月亮。');
+  await expect(figure).toHaveAttribute('src', /\/5-monster\.webp/);
+  await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
+});
+
 test('level 17 unsealing narration keeps the white shirt under tense and soft', async ({ page }) => {
   test.setTimeout(60_000);
   await page.addInitScript(() => localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({

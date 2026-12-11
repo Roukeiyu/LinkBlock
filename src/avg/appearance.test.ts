@@ -115,16 +115,35 @@ describe('character form plates', () => {
     expect(scenePlate(3, 'main', { text: '空镜', cutout: null }, 'human').cutout).toBeNull();
     expect(scenePlate(4, 'main', { text: '相', cutout: 'monster' }, 'human').cutout).toBe('review/cutouts/4-monster.webp');
     expect(scenePlate(4, 'opening', { text: '相', cutout: 'monster-perfect' }, 'human').cutout).toBe('review/cutouts/4-monster-perfect.webp');
-    expect(scenePlate(1, 'reward', { text: '相认' }, 'human').cutout).toBe('review/cutouts/1-monster.webp');
-    expect(scenePlate(1, 'reward', { text: '暖', expression: 'smile' }, 'human').cutout).toBe('review/cutouts/1-monster.webp');
-    expect(scenePlate(1, 'reward', { text: '软', expression: 'soft' }, 'human').cutout).toBe('review/expressions/1-monster-mood-soft.webp');
     expect(scenePlate(1, 'opening', { text: '伤', expression: 'hurt' }, 'human').cutout).toBe('review/cutouts/1-human.webp');
     expect(scenePlate(4, 'opening', { text: '相', cutout: 'monster-perfect', expression: 'warm' }, 'human').cutout).toBe('review/cutouts/4-monster-perfect.webp');
     expect(scenePlate(4, 'extra', { text: '满', cutout: 'human-perfect', expression: 'shy' }, 'monster').cutout).toBe('review/cutouts/4-monster-perfect.webp');
-    expect(scenePlate(20, 'reward', { text: '相认' }, 'monster').cutout).toBe('review/cutouts/20-monster.webp');
     expect(artworkRevision('review/expressions/1-human-mood-soft.webp')).toBe('?v=avg-expression-1');
     expect(plateUrl('review/expressions/1-human-mood-soft.webp')).toBe('review/expressions/1-human-mood-soft.webp?v=avg-expression-1');
     expect(plateUrl('review/expressions/17-human-ninety-mood-soft.webp')).toBe('review/expressions/17-human-ninety-mood-soft.webp?v=avg-expression-1');
+  });
+
+  it('follows 人形 on 魔物相认, including an authored @monster tag', () => {
+    expect(scenePlate(1, 'reward', { text: '相认' }, 'human').cutout).toBe('review/cutouts/1-human.webp');
+    expect(scenePlate(1, 'reward', { text: '暖', expression: 'smile' }, 'human').cutout).toBe('review/cutouts/1-human.webp');
+    expect(scenePlate(1, 'reward', { text: '软', expression: 'soft' }, 'human').cutout).toBe('review/expressions/1-human-mood-soft.webp');
+    expect(scenePlate(1, 'reward', { text: '软', expression: 'soft' }, 'monster').cutout).toBe('review/expressions/1-monster-mood-soft.webp');
+    expect(scenePlate(17, 'reward', { text: '相', cutout: 'monster-ninety' }, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
+    expect(scenePlate(17, 'reward', { text: '相', cutout: 'monster-perfect', expression: 'soft' }, 'human').cutout).toBe('review/cutouts/17-human-perfect.webp');
+    expect(scenePlate(20, 'reward', { text: '相认' }, 'monster').cutout).toBe('review/cutouts/20-monster.webp');
+    for (const chapter of CHAPTERS) {
+      for (const line of linesOf(chapter, 'reward')) {
+        const human = scenePlate(chapter.levelId, 'reward', line, 'human').cutout;
+        const monster = scenePlate(chapter.levelId, 'reward', line, 'monster').cutout;
+        expect(line.cutout, `${chapter.levelId} ${line.text.slice(0, 12)}`).not.toBeNull();
+        expect(human, `${chapter.levelId} ${line.text.slice(0, 16)}`).toBe(standeeFile(chapter.levelId, 'human', '', line.expression));
+        expect(monster, `${chapter.levelId} ${line.text.slice(0, 16)}`).toBe(standeeFile(chapter.levelId, 'monster', '', line.expression));
+      }
+    }
+    const moons = linesOf(CHAPTERS.find(item => item.levelId === 5)!, 'reward').find(line => line.text === '天上有两轮月亮。');
+    expect(moons?.cutout).toBe('monster');
+    expect(scenePlate(5, 'reward', moons!, 'human').cutout).toBe('review/cutouts/5-human.webp');
+    expect(scenePlate(5, 'reward', moons!, 'monster').cutout).toBe('review/cutouts/5-monster.webp');
   });
 });
 

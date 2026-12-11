@@ -21,24 +21,36 @@ const MONSTER_PLATE: Record<CutoutId, CutoutId> = {
   'monster-perfect': 'monster-perfect',
 };
 
+/** 魔物相认 is authored with `@monster`, so 人形 has to map those plates back. */
+const HUMAN_PLATE: Record<CutoutId, CutoutId> = {
+  human: 'human',
+  'human-ninety': 'human-ninety',
+  'human-perfect': 'human-perfect',
+  monster: 'human',
+  'monster-ninety': 'human-ninety',
+  'monster-perfect': 'human-perfect',
+};
+
 /**
- * Reward scenes always use the monster plates. Other scenes follow the character-form setting.
+ * Every scene follows the character-form setting, including 魔物相认.
  * 满血 (ninety) and 击破 (perfect) are clothing differentials, not moods. Extra scenes stay on the
  * normal standee until a line tags `@human-ninety`.
  */
-export function defaultCutout(kind: SceneKind, form: CharacterForm = 'human'): CutoutId {
-  if (kind === 'reward') return 'monster';
+export function defaultCutout(_kind: SceneKind, form: CharacterForm = 'human'): CutoutId {
   return form === 'monster' ? 'monster' : 'human';
 }
 
 function plateForForm(cutout: CutoutId, kind: SceneKind, form: CharacterForm): CutoutId {
-  if (kind === 'reward' || form === 'human') return cutout;
+  if (kind === 'reward') return form === 'monster' ? MONSTER_PLATE[cutout] : HUMAN_PLATE[cutout];
+  if (form === 'human') return cutout;
   return MONSTER_PLATE[cutout];
 }
 
 /**
- * Explicit `@none` and `@human-ninety` tags win.
- * A human plate on opening / main / extra follows the form, so monster form does not keep a human standee.
+ * Explicit `@none` and `@human-ninety` tags win on opening / main / extra.
+ * A human plate there follows the form, so monster form does not keep a human standee.
+ * An explicit `@monster` tag on those scenes stays the monster plate.
+ * 魔物相认 is tagged `@monster` in the script, and that plate still follows 角色形态.
  * `@mood` never selects a costume. Ninety and perfect stay clothing, not expressions.
  */
 export function expressionCutout(kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): CutoutId | null | undefined {
