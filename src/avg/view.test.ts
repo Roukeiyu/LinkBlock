@@ -2,7 +2,8 @@
 // @ts-expect-error node builtin is available to the test runner
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../levels';
+import { LEVELS, artworkRevision } from '../levels';
+import { PROTAGONIST_CUTOUT, scenePlate, spokenCutout } from './art';
 import { presentLine } from './present';
 import { CHAPTERS, chapterById } from './story';
 import { chapterTip } from './chapter-gate';
@@ -15,7 +16,7 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/#avg-bg\{[^}]*object-fit:cover/);
     expect(css).toMatch(/\.avg-figure-slot\{[^}]*bottom:0/);
     expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-player\) \.avg-figure-slot\{[^}]*left:0/);
-    expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-player\) #avg-figure\{[^}]*brightness\(0\.68\)/);
+    expect(css).not.toMatch(/\.avg:has\(\.avg-panel\.is-player\) #avg-figure\{[^}]*brightness/);
     expect(css).not.toMatch(/translateX\(18%\)/);
     expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-npc\) \.avg-figure-slot/);
     expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\),\(orientation:landscape\) and \(max-height:560px\)\{[\s\S]*?\.avg-figure-slot\{[^}]*height:128%/);
@@ -82,6 +83,25 @@ describe('avg stage presentation', () => {
     expect(view).toContain('is-npc');
     expect(view).toContain('dataset.voice');
     expect(view).toContain('dataset.side');
+    expect(view).toContain('spokenCutout');
+  });
+
+  it('shows the protagonist standee only while the player speaks', () => {
+    const npc = scenePlate(1, 'opening', { speaker: '卢坎', text: '谁在路上。' }).cutout;
+    expect(npc).toBe('review/cutouts/1-human.webp');
+    expect(spokenCutout(npc, 'npc')).toBe(npc);
+    expect(spokenCutout(npc, 'narration')).toBe(npc);
+    expect(spokenCutout(null, 'narration')).toBeNull();
+    expect(spokenCutout(npc, 'player')).toBe(PROTAGONIST_CUTOUT);
+    expect(spokenCutout(null, 'player')).toBe(PROTAGONIST_CUTOUT);
+    expect(artworkRevision(PROTAGONIST_CUTOUT)).toBe('?v=avg-protagonist-1');
+    const mine = chapterById(1).opening.find(line => line.speaker === '我');
+    expect(mine?.text.startsWith('我不住')).toBe(true);
+    expect(speechSide(mine?.speaker, '沈照微')).toBe('player');
+    expect(speechSide('沈照微', '芬里克')).toBe('player');
+    expect(speechSide('芬里克', '芬里克')).toBe('player');
+    expect(speechSide('卢坎', '芬里克')).toBe('npc');
+    expect(speechSide(undefined, '沈照微')).toBe('narration');
   });
 
   it('names the next chapter on a black card and keeps that card between levels only', () => {

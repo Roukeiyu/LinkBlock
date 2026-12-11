@@ -72,6 +72,8 @@ for (const id of tachieLevels) {
     await publishReviewSheet('backgrounds', `${id}-bg-${kind}`, `${id}-bg-${kind}`, { width: 2048, height: 1152, previewWidth: 1024, previewHeight: 576 });
   }
 }
+// Player speaker plate. Not a level card, so the gallery counts stay on the twenty shores.
+await publishReviewSheet('cutouts', 'protagonist', 'protagonist');
 // Expression portraits are the dialogue standee's face on the normal cutout.
 // They are not ninety or perfect costumes, and the gallery keeps showing those plates.
 const expressionPublic = resolve(root, 'public/review/expressions');

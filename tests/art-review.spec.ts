@@ -171,7 +171,7 @@ test('avg cutouts stay 864×1152 and widened backgrounds stay 2048×1152', async
   }
   expect(cutouts).toHaveLength(120);
   expect(backgrounds).toHaveLength(40);
-  expectNames('art/review/cutouts', cutouts);
+  expectNames('art/review/cutouts', [...cutouts, 'protagonist.webp']);
   expectNames('art/review/backgrounds', backgrounds);
   const transparent = async (file: string) => {
     const { data } = await sharp(file).resize(32, 32, { kernel: 'nearest' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -186,6 +186,10 @@ test('avg cutouts stay 864×1152 and widened backgrounds stay 2048×1152', async
     expect(await transparent(master)).toBeGreaterThan(8);
     expect(digest('public/review/cutouts', name)).toBe(digest('art/review/cutouts', name));
   }
+  const protagonistMeta = await sharp(resolve('art/review/cutouts', 'protagonist.webp')).metadata();
+  expect({ width: protagonistMeta.width, height: protagonistMeta.height, alpha: protagonistMeta.hasAlpha }).toEqual({ width: 864, height: 1152, alpha: true });
+  expect(digest('art/review/cutouts', 'protagonist.webp')).toBe('9974bb7c175ff5e87754555c7a7301ba15fa2c299c7a3f6aedad52e20f56cff3');
+  expect(digest('public/review/cutouts', 'protagonist.webp')).toBe(digest('art/review/cutouts', 'protagonist.webp'));
   for (const name of backgrounds) {
     const master = resolve('art/review/backgrounds', name);
     const meta = await sharp(master).metadata();
@@ -257,6 +261,7 @@ test('avg review cache keys stay ahead of older preview revisions', () => {
       }
     }
   }
+  expect(artworkRevision('review/cutouts/protagonist.webp')).toBe('?v=avg-protagonist-1');
   expect(artworkRevision('review/tachie/12-monster.webp')).toBe('?v=tachie-l12-l20');
   expect(artworkRevision('review/previews/8-restored-monster.webp')).toBe('?v=phase2-final');
   expect(artworkRevision('review/previews/11-restored-human.webp')).toBe('?v=phase2-v26');

@@ -1,7 +1,7 @@
 import { LEVELS, levelById } from '../levels';
 import type { RewardId } from '../rewards';
 import { presentFormLine } from './appearance';
-import { scenePlate } from './art';
+import { scenePlate, spokenCutout } from './art';
 import type { CharacterForm } from './form';
 import {
   advance, autoDelayMs, back, bookFromChapters, choose, sceneUnlocked, skipAll, skipScene,
@@ -324,9 +324,6 @@ export function mountStory(hooks: StoryHooks) {
     const formedLine = formed(view.line, view.ref);
     const plate = scenePlate(view.ref.levelId, view.ref.kind, formedLine, hooks.characterForm());
     setImage(bg, plate.background, '');
-    setImage(figure, plate.cutout, plate.cutout ? `${chapter.name}` : '');
-    if (formedLine.expression) figure.dataset.expression = formedLine.expression;
-    else delete figure.dataset.expression;
     const savedName = protagonistName(save);
     const lineKey = `${view.ref.levelId}:${view.ref.kind}:${view.lineIndex}:${view.waitingChoice ? 'choice' : 'shown'}`;
     const asking = Boolean(view.line.askName);
@@ -341,6 +338,10 @@ export function mountStory(hooks: StoryHooks) {
     const voice = lineVoice(spoken.speaker);
     const speech = voice === 'speech';
     const side = speechSide(spoken.speaker, activeName);
+    const figureFile = spokenCutout(plate.cutout, side);
+    setImage(figure, figureFile, figureFile ? (side === 'player' ? spoken.speaker ?? activeName : chapter.name) : '');
+    if (side !== 'player' && formedLine.expression) figure.dataset.expression = formedLine.expression;
+    else delete figure.dataset.expression;
     speaker.hidden = asking || !speech;
     speaker.textContent = speech ? spoken.speaker ?? '' : '';
     panel.classList.toggle('is-speech', speech);
