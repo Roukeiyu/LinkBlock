@@ -136,12 +136,16 @@ export interface StandeeDiff {
  *   `<portrait-key>-talk.webp`
  *   `<portrait-key>-blink.webp`
  * where `portraitKey` is the file stem (`1-human`, `1-human-mood-soft`, `protagonist`, …).
- * Level 1 卢坎's human plate is `review/cutouts/1-human.webp` (key `1-human`), so his demo diffs are
- * `art/review/expressions/1-human-talk.webp` and `art/review/expressions/1-human-blink.webp`.
- * Register a portrait only after those masters exist. Anything absent here is breathing and
+ * Level 1 卢坎's human plate is `review/cutouts/1-human.webp` (key `1-human`).
+ * His talk and blink masters are registered below. Anything absent here is breathing and
  * speaking cadence only — the view must not request a URL.
  */
-export const STANDEE_DIFFS: Readonly<Record<string, StandeeDiff>> = {};
+export const STANDEE_DIFFS: Readonly<Record<string, StandeeDiff>> = {
+  'review/cutouts/1-human.webp': {
+    talk: standeeDiffFile('1-human', 'talk'),
+    blink: standeeDiffFile('1-human', 'blink'),
+  },
+};
 
 /** `review/cutouts/1-human.webp` → `1-human`. Query strings are ignored. */
 export function portraitKey(file: string): string {

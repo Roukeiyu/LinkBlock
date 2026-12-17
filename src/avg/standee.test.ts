@@ -28,7 +28,10 @@ describe('standee diff files', () => {
   });
 
   it('requests nothing for a portrait that has no registered diff', () => {
-    expect(resolveStandeeDiffs(LUKAN)).toEqual({ talk: null, blink: null });
+    expect(resolveStandeeDiffs(LUKAN)).toEqual({
+      talk: 'review/expressions/1-human-talk.webp',
+      blink: 'review/expressions/1-human-blink.webp',
+    });
     expect(resolveStandeeDiffs('review/cutouts/1-monster.webp')).toEqual({ talk: null, blink: null });
     expect(resolveStandeeDiffs(PROTAGONIST_CUTOUT)).toEqual({ talk: null, blink: null });
     expect(resolveStandeeDiffs('review/expressions/1-human-mood-soft.webp')).toEqual({ talk: null, blink: null });

@@ -74,7 +74,8 @@ test('standees breathe from the feet, speak only while a line is revealing, and 
   await expect(page.locator('#avg-text')).toHaveText(line);
   const boxAtEnd = await page.locator('#avg-text').boundingBox();
   expect(boxAtEnd!.height).toBeCloseTo(boxAtStart!.height, 0);
-  expect(await page.locator('.avg-figure-motion').getAttribute('data-frame')).toBe('base');
+  const idleFrame = await page.locator('.avg-figure-motion').getAttribute('data-frame');
+  expect(idleFrame === 'base' || idleFrame === 'blink').toBe(true);
 
   const motion = page.locator('.avg-figure-motion');
   const origin = await motion.evaluate(element => {
@@ -110,12 +111,14 @@ test('standees breathe from the feet, speak only while a line is revealing, and 
   }
   expect(mirrored).toBe(true);
   await expect(motion).toHaveCSS('animation-name', 'avg-breathe-mirror');
-  expect(diffRequests).toEqual([]);
+  const requested = [...new Set(diffRequests.map(url => url.split('/').pop()))].sort();
+  expect(requested).toEqual(['1-human-blink.webp?v=avg-diff-1', '1-human-talk.webp?v=avg-diff-1']);
 
+  const beforeReview = diffRequests.length;
   const review = await page.goto('/review/rewards.html');
   expect(review?.ok()).toBe(true);
   await expect(page.locator('h1')).toBeVisible();
-  expect(diffRequests).toEqual([]);
+  expect(diffRequests).toHaveLength(beforeReview);
 });
 
 test('reduced motion keeps the standee still and shows the line at once', async ({ page }) => {
@@ -135,9 +138,106 @@ test('reduced motion keeps the standee still and shows the line at once', async 
       if (motion.classList.contains('is-speaking')) return false;
       if (text.querySelector('.avg-untyped')) return false;
       if (style.animationName !== 'none') return false;
+      if (motion.dataset.frame && motion.dataset.frame !== 'base') return false;
+      const talk = document.querySelector('#avg-figure-talk') as HTMLImageElement;
+      if (talk.classList.contains('is-on')) return false;
       const transform = style.transform;
       return transform === 'none' || transform === 'matrix(1, 0, 0, 1, 0, 0)';
     });
   }
   expect(checked).toBe(true);
+});
+
+test('卢坎 swaps base, talk, and blink without moving the frame', async ({ page }) => {
+  const failed: string[] = [];
+  page.on('response', response => {
+    if (/1-human-(?:talk|blink)\.webp/.test(response.url()) && response.status() >= 400) {
+      failed.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  await openStory(page);
+  const advance = page.locator('#avg-advance');
+  const frame = page.locator('.avg-figure-motion');
+  const slot = page.locator('#avg-figure-slot');
+
+  for (let i = 0; i < 10; i++) {
+    const ready = await page.evaluate(() => {
+      const figure = document.querySelector('#avg-figure') as HTMLImageElement;
+      const talk = document.querySelector('#avg-figure-talk') as HTMLImageElement;
+      const blink = document.querySelector('#avg-figure-blink') as HTMLImageElement;
+      const src = figure.currentSrc || figure.src;
+      return !figure.hidden && src.includes('/1-human.webp') && !/1-human-(?:talk|blink)/.test(src)
+        && talk.naturalWidth === 864 && blink.naturalWidth === 864;
+    });
+    if (ready) break;
+    await advance.click();
+  }
+  await expect.poll(() => page.locator('#avg-figure-talk').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(864);
+  await expect.poll(() => page.locator('#avg-figure-blink').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(864);
+
+  const measure = () => slot.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+  });
+
+  let sawTalk = false;
+  for (let i = 0; i < 14 && !sawTalk; i++) {
+    const before = await page.evaluate(() => {
+      const speaker = document.querySelector('#avg-speaker') as HTMLElement;
+      return speaker.hidden ? '' : speaker.textContent ?? '';
+    });
+    await advance.click();
+    const shot = await page.evaluate(() => {
+      const speaker = document.querySelector('#avg-speaker') as HTMLElement;
+      const text = document.querySelector('#avg-text')!.textContent ?? '';
+      return { name: speaker.hidden ? '' : speaker.textContent ?? '', length: text.length };
+    });
+    if (shot.name !== '卢坎' || shot.length < 18 || before === '卢坎' && shot.length < 18) continue;
+    try {
+      await expect.poll(() => frame.getAttribute('data-frame'), { timeout: 2000 }).toBe('talk');
+      sawTalk = true;
+    } catch {
+      sawTalk = false;
+    }
+  }
+  expect(sawTalk).toBe(true);
+  const atTalk = await measure();
+  await slot.screenshot({ path: '/opt/cursor/artifacts/lukan-talk.png' });
+
+  const seen = new Set<string>();
+  const started = Date.now();
+  while (Date.now() - started < 12000 && !(seen.has('base') && seen.has('blink'))) {
+    const current = await frame.getAttribute('data-frame');
+    const box = await measure();
+    expect(Math.abs(box.x - atTalk.x)).toBeLessThan(1);
+    expect(Math.abs(box.y - atTalk.y)).toBeLessThan(1);
+    expect(Math.abs(box.w - atTalk.w)).toBeLessThan(1);
+    expect(Math.abs(box.h - atTalk.h)).toBeLessThan(1);
+    if (current === 'base' && !seen.has('base')) {
+      await slot.screenshot({ path: '/opt/cursor/artifacts/lukan-base.png' });
+      seen.add('base');
+    }
+    if (current === 'blink' && !seen.has('blink')) {
+      await slot.screenshot({ path: '/opt/cursor/artifacts/lukan-blink.png' });
+      seen.add('blink');
+    }
+    await page.waitForTimeout(30);
+  }
+  expect([...seen].sort()).toEqual(['base', 'blink']);
+
+  const layers = await page.evaluate(() => {
+    const figure = document.querySelector('#avg-figure') as HTMLImageElement;
+    const talk = document.querySelector('#avg-figure-talk') as HTMLImageElement;
+    const blinkImg = document.querySelector('#avg-figure-blink') as HTMLImageElement;
+    return {
+      base: `${figure.naturalWidth}x${figure.naturalHeight}`,
+      talk: `${talk.naturalWidth}x${talk.naturalHeight}`,
+      blink: `${blinkImg.naturalWidth}x${blinkImg.naturalHeight}`,
+      src: figure.currentSrc || figure.src,
+    };
+  });
+  expect(layers).toMatchObject({ base: '864x1152', talk: '864x1152', blink: '864x1152' });
+  expect(layers.src).toContain('/1-human.webp');
+  expect(layers.src).not.toMatch(/1-human-(?:talk|blink)/);
+  expect(failed).toEqual([]);
 });
