@@ -546,7 +546,38 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-figure-slot{position:absolute;bottom:0;left:0;right:auto;height:100%;width:max-content;max-width:none;pointer-events:none;z-index:1}
 .avg-figure-slot:has(#avg-figure[hidden]){display:none}
 .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot,.avg:has(.avg-panel.is-player) .avg-figure-slot{left:0;right:auto}
+/* Breath and sway live on the wrapper so the feet stay put (origin at the bottom) and the
+   phone's translateX on the slot is left alone. Player sway is mirrored. Talk and blink
+   plates stack on the same box; opacity swaps, so the frame does not jump. */
+.avg-figure-motion{height:100%;width:max-content;transform-origin:center bottom;animation:avg-breathe var(--avg-breath-duration,4.8s) ease-in-out var(--avg-breath-delay,-0.9s) infinite}
+.avg-figure-motion.is-mirror{animation-name:avg-breathe-mirror}
+.avg-figure-speak{height:100%;width:max-content;position:relative;transform-origin:center bottom}
+.avg-figure-motion.is-speaking .avg-figure-speak{animation:avg-speak .48s ease-in-out infinite}
 #avg-figure{display:block;height:100%;width:auto;object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
+.avg-figure-diff{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;object-position:bottom center;opacity:0;pointer-events:none}
+.avg-figure-diff.is-on{opacity:1}
+.avg-figure-diff:not(.is-live){display:none}
+.avg-typed,.avg-untyped{pointer-events:none}
+.avg-untyped{color:transparent}
+@keyframes avg-breathe{
+ 0%,100%{transform:translate3d(0,0,0) rotate(0deg) scale(1,1)}
+ 40%{transform:translate3d(0.12%,-0.32%,0) rotate(0.22deg) scale(1.003,1.008)}
+ 62%{transform:translate3d(0,-0.42%,0) rotate(0.08deg) scale(1.002,1.01)}
+ 82%{transform:translate3d(-0.1%,-0.08%,0) rotate(-0.16deg) scale(1,1.002)}
+}
+@keyframes avg-breathe-mirror{
+ 0%,100%{transform:translate3d(0,0,0) rotate(0deg) scale(1,1)}
+ 40%{transform:translate3d(-0.12%,-0.28%,0) rotate(-0.2deg) scale(1.003,1.007)}
+ 62%{transform:translate3d(0,-0.4%,0) rotate(-0.06deg) scale(1.002,1.009)}
+ 82%{transform:translate3d(0.1%,-0.06%,0) rotate(0.14deg) scale(1,1.002)}
+}
+@keyframes avg-speak{
+ 0%,100%{transform:none}
+ 45%{transform:translateY(-0.2%) scale(1.004,1.007)}
+}
+@media(prefers-reduced-motion:reduce){
+ .avg-figure-motion,.avg-figure-motion.is-speaking .avg-figure-speak{animation:none!important}
+}
 .avg-dock{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:0 clamp(12px,4vw,48px) calc(10px + env(safe-area-inset-bottom));background:none;pointer-events:none}
 .avg-dock>*{pointer-events:auto}
 .avg.is-text-hidden .avg-dock,.avg.is-text-hidden .avg-log{visibility:hidden}
@@ -628,6 +659,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 @media(min-width:621px) and (min-height:561px),(orientation:landscape) and (max-height:560px){
  .avg-figure-slot{top:0;bottom:auto;height:128%;width:max-content;max-width:none;overflow:visible}
  #avg-figure{width:auto;height:100%;object-fit:contain;object-position:top center}
+ .avg-figure-diff{object-position:top center}
  /* Cutouts with extra empty canvas sit lower than level 1 at the shared 128%.
     Scale and shift only those plates so the head and the dialogue crossing match. */
  .avg-figure-slot:has(#avg-figure[data-file="review/cutouts/12-human.webp"]),

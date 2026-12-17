@@ -213,8 +213,16 @@ test('expression portraits stay on the normal cutout canvas', async () => {
     for (const mood of ['soft', 'tense']) names.push(`17-${form}-ninety-mood-${mood}.webp`);
   }
   expect(names).toHaveLength(164);
-  expect(readdirSync(resolve('art/review/expressions')).sort()).toEqual([...names].sort());
-  expect(readdirSync(resolve('public/review/expressions')).sort()).toEqual([...names].sort());
+  const diffName = /^.+-(?:talk|blink)\.webp$/;
+  const artNames = readdirSync(resolve('art/review/expressions')).sort();
+  const publicNames = readdirSync(resolve('public/review/expressions')).sort();
+  expect(artNames.filter(name => !diffName.test(name))).toEqual([...names].sort());
+  expect(publicNames).toEqual(artNames);
+  for (const name of artNames.filter(name => diffName.test(name))) {
+    const meta = await sharp(resolve('art/review/expressions', name)).metadata();
+    expect({ name, width: meta.width, height: meta.height, alpha: meta.hasAlpha }).toEqual({ name, width: 864, height: 1152, alpha: true });
+    expect(digest('public/review/expressions', name)).toBe(digest('art/review/expressions', name));
+  }
   for (const name of names) {
     const master = resolve('art/review/expressions', name);
     const meta = await sharp(master).metadata();

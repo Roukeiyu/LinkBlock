@@ -2,7 +2,7 @@ import './export-face-review.mjs';
 /** Export the artwork catalog and the BGM listening tab. Optional: --offline /absolute/output/folder */
 import { build } from 'esbuild';
 import sharp from 'sharp';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -102,6 +102,21 @@ for (const form of ['human', 'monster']) {
     }
     copyFileSync(source, resolve(expressionPublic, `${stem}.webp`));
   }
+}
+// Mouth-open and blink diffs are optional. A portrait without one is not an error.
+// They share the expression canvas so a swap cannot move the standee.
+for (const name of readdirSync(expressionPublic)) {
+  if (!/-(?:talk|blink)\.webp$/.test(name)) continue;
+  if (!existsSync(resolve(root, 'art/review/expressions', name))) unlinkSync(resolve(expressionPublic, name));
+}
+for (const name of readdirSync(resolve(root, 'art/review/expressions'))) {
+  if (!/-(?:talk|blink)\.webp$/.test(name)) continue;
+  const source = resolve(root, 'art/review/expressions', name);
+  const meta = await sharp(source).metadata();
+  if (meta.width !== 864 || meta.height !== 1152 || !meta.hasAlpha) {
+    throw new Error(`${source} is ${meta.width}×${meta.height} alpha=${meta.hasAlpha}; expected 864×1152 with alpha`);
+  }
+  copyFileSync(source, resolve(expressionPublic, name));
 }
 const offlineAt = process.argv.indexOf('--offline');
 if (offlineAt >= 0 && !process.argv[offlineAt + 1]) throw new Error('--offline requires an output folder');
