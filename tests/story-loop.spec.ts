@@ -194,7 +194,7 @@ test('level 17 sheet-music exchange and the soft reply keep the white shirt', as
   await expect(text).toContainText('印收成空白以后');
   await expect(figure).toHaveAttribute('src', /\/17-human-ninety\.webp/);
   await choices.nth(1).click();
-  await expect(text).toHaveText('想，我收下。走，我也不拦。');
+  await expect(text).toHaveText('想，我收下。走，我也不拦。那是角色才要挽留。我今晚已经下班。');
   await expect(figure).toHaveAttribute('data-expression', 'soft');
   await expect(figure).toHaveAttribute('src', /\/17-human-ninety-mood-soft\.webp/);
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
