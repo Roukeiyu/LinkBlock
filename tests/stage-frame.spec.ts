@@ -249,7 +249,14 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
   await page.locator('#avg-hide').click();
   await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'hidden');
   expect(await plate(page, '#avg-bg')).toEqual(before);
-  expect(await plate(page, '#avg-figure')).toEqual(figureBefore);
+  // The standee keeps breathing, so the box may drift by a few pixels. A hide must not reflow it.
+  const figureAfter = await plate(page, '#avg-figure');
+  near(figureAfter.x, figureBefore.x, 16);
+  near(figureAfter.y, figureBefore.y, 16);
+  near(figureAfter.width, figureBefore.width, 16);
+  near(figureAfter.height, figureBefore.height, 16);
+  expect(figureAfter.fit).toBe(figureBefore.fit);
+  expect(figureAfter.position).toBe(figureBefore.position);
   await page.locator('#avg-reveal').click();
   await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'visible');
   expect(await plate(page, '#avg-bg')).toEqual(before);

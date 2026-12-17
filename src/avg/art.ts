@@ -122,3 +122,46 @@ export function spokenCutout(sceneCutout: string | null, side: 'narration' | 'pl
 export function plateUrl(file: string): string {
   return `${file}${artworkRevision(file)}`;
 }
+
+export type StandeeDiffKind = 'talk' | 'blink';
+
+export interface StandeeDiff {
+  talk?: string;
+  blink?: string;
+}
+
+/**
+ * Mouth-open (`talk`) and blink plates, keyed by the portrait file already on the standee
+ * (`scenePlate` / `spokenCutout`). Filename convention, masters under `art/review/expressions/`:
+ *   `<portrait-key>-talk.webp`
+ *   `<portrait-key>-blink.webp`
+ * where `portraitKey` is the file stem (`1-human`, `1-human-mood-soft`, `protagonist`, …).
+ * Level 1 卢坎's human plate is `review/cutouts/1-human.webp` (key `1-human`).
+ * His talk and blink masters are registered below. Anything absent here is breathing and
+ * speaking cadence only — the view must not request a URL.
+ */
+export const STANDEE_DIFFS: Readonly<Record<string, StandeeDiff>> = {
+  'review/cutouts/1-human.webp': {
+    talk: standeeDiffFile('1-human', 'talk'),
+    blink: standeeDiffFile('1-human', 'blink'),
+  },
+};
+
+/** `review/cutouts/1-human.webp` → `1-human`. Query strings are ignored. */
+export function portraitKey(file: string): string {
+  const name = file.split('/').pop() ?? file;
+  return name.replace(/\.webp(?:\?.*)?$/, '');
+}
+
+export function standeeDiffFile(key: string, kind: StandeeDiffKind): string {
+  return `review/expressions/${key}-${kind}.webp`;
+}
+
+/** Diffs for the portrait on screen. Missing talk or blink stays null so nothing is fetched. */
+export function resolveStandeeDiffs(
+  file: string,
+  registry: Readonly<Record<string, StandeeDiff>> = STANDEE_DIFFS,
+): { talk: string | null; blink: string | null } {
+  const entry = registry[file];
+  return { talk: entry?.talk ?? null, blink: entry?.blink ?? null };
+}

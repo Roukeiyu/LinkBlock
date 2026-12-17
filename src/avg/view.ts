@@ -1,7 +1,11 @@
 import { LEVELS, levelById } from '../levels';
 import type { RewardId } from '../rewards';
 import { presentFormLine } from './appearance';
-import { scenePlate, spokenCutout } from './art';
+import { resolveStandeeDiffs, scenePlate, spokenCutout } from './art';
+import {
+  breathTiming, isActivelySpeaking, isBlinking, mouthOpen, portraitSeed, revealedCount, standeeFrame,
+  typewriterParts, type SpeakerSide, type StandeeFrame,
+} from './standee';
 import type { CharacterForm } from './form';
 import {
   advance, autoDelayMs, back, bookFromChapters, choose, sceneUnlocked, skipAll, skipScene,
@@ -130,6 +134,10 @@ export function mountStory(hooks: StoryHooks) {
   const meta = document.querySelector<HTMLElement>('#avg-meta')!;
   const bg = document.querySelector<HTMLImageElement>('#avg-bg')!;
   const figure = document.querySelector<HTMLImageElement>('#avg-figure')!;
+  const motion = document.querySelector<HTMLElement>('.avg-figure-motion')!;
+  const talkFigure = document.querySelector<HTMLImageElement>('#avg-figure-talk')!;
+  const blinkFigure = document.querySelector<HTMLImageElement>('#avg-figure-blink')!;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const autoButton = document.querySelector<HTMLButtonElement>('#avg-auto')!;
   const skipAllButton = document.querySelector<HTMLButtonElement>('#avg-skip-all')!;
   const backButton = document.querySelector<HTMLButtonElement>('#avg-back')!;
@@ -160,6 +168,15 @@ export function mountStory(hooks: StoryHooks) {
   let gating = false;
   let gateTimer = 0;
   let gateToken = 0;
+  let standeeRaf = 0;
+  let typedShown = '';
+  let typedRest = '';
+  let standeeLine: { token: string; text: string; side: SpeakerSide; file: string | null; started: number } | null = null;
+
+  for (const image of [talkFigure, blinkFigure]) {
+    image.addEventListener('load', () => { if (image.naturalWidth > 0) image.classList.add('is-ready'); });
+    image.addEventListener('error', () => { image.classList.remove('is-ready', 'is-on'); });
+  }
 
   const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
@@ -237,6 +254,7 @@ export function mountStory(hooks: StoryHooks) {
   }
 
   function finish() {
+    stopStandee();
     endGate();
     const ending = mode;
     const openingLevel = ending === 'opening' ? state?.queue[0]?.levelId : undefined;
@@ -352,7 +370,12 @@ export function mountStory(hooks: StoryHooks) {
     advanceButton.dataset.side = side;
     advanceButton.setAttribute('aria-roledescription', speech ? '对白' : '旁白');
     nameField.hidden = !asking;
-    text.textContent = spoken.text;
+    syncStandee({
+      token: `${view.ref.levelId}:${view.ref.kind}:${view.lineIndex}:${state.reply ?? 'prompt'}`,
+      text: spoken.text,
+      side,
+      file: figureFile,
+    });
     const count = view.sceneCount > 1 ? ` · ${view.sceneIndex + 1}/${view.sceneCount}` : '';
     meta.textContent = `${level.title} · ${KIND_LABEL[view.ref.kind]}${count}`;
     backButton.disabled = !view.canBack;
@@ -379,6 +402,132 @@ export function mountStory(hooks: StoryHooks) {
       choices.querySelector('button')?.focus();
     }
     schedule();
+  }
+
+  function setDiff(image: HTMLImageElement, file: string | null) {
+    if (!file) {
+      image.classList.remove('is-live', 'is-ready', 'is-on');
+      if (image.hasAttribute('src')) image.removeAttribute('src');
+      delete image.dataset.file;
+      return;
+    }
+    if (image.dataset.file === file) {
+      if (image.complete && image.naturalWidth > 0) image.classList.add('is-ready');
+      return;
+    }
+    image.classList.remove('is-ready', 'is-on');
+    image.dataset.file = file;
+    image.classList.add('is-live');
+    image.src = hooks.asset(file);
+    if (image.complete && image.naturalWidth > 0) image.classList.add('is-ready');
+  }
+
+  function showStandeeFrame(frame: StandeeFrame) {
+    const talkOn = frame === 'talk' && talkFigure.classList.contains('is-ready');
+    const blinkOn = frame === 'blink' && blinkFigure.classList.contains('is-ready');
+    talkFigure.classList.toggle('is-on', talkOn);
+    blinkFigure.classList.toggle('is-on', blinkOn);
+    const visible = talkOn ? 'talk' : blinkOn ? 'blink' : 'base';
+    if (motion.dataset.frame !== visible) motion.dataset.frame = visible;
+  }
+
+  function paintTyped(full: string, shown: number) {
+    const parts = typewriterParts(full, shown);
+    if (parts.typed === typedShown && parts.rest === typedRest) return;
+    typedShown = parts.typed;
+    typedRest = parts.rest;
+    const visible = document.createElement('span');
+    visible.className = 'avg-typed';
+    visible.textContent = parts.typed;
+    text.replaceChildren(visible);
+    if (!parts.rest) return;
+    const pending = document.createElement('span');
+    pending.className = 'avg-untyped';
+    pending.textContent = parts.rest;
+    text.append(pending);
+  }
+
+  function applyBreath(file: string | null, side: SpeakerSide) {
+    if (!file) return;
+    const timing = breathTiming(file, side);
+    const stamp = `${timing.durationMs}:${timing.delayMs}:${timing.mirror ? 1 : 0}`;
+    if (motion.dataset.breath === stamp) return;
+    motion.dataset.breath = stamp;
+    motion.style.setProperty('--avg-breath-duration', `${timing.durationMs}ms`);
+    motion.style.setProperty('--avg-breath-delay', `${timing.delayMs}ms`);
+    motion.classList.toggle('is-mirror', timing.mirror);
+  }
+
+  function stepStandee(now: number) {
+    if (!standeeLine) return;
+    const reduced = reducedMotion.matches;
+    const elapsed = now - standeeLine.started;
+    const length = Array.from(standeeLine.text).length;
+    const shown = revealedCount(standeeLine.text, elapsed, reduced);
+    const speaking = !textHidden && !gating && isActivelySpeaking({
+      side: standeeLine.side,
+      shown,
+      textLength: length,
+      reducedMotion: reduced,
+    });
+    if (!textHidden && !gating) paintTyped(standeeLine.text, shown);
+    motion.classList.toggle('is-speaking', speaking);
+    const diffs = standeeLine.file ? resolveStandeeDiffs(standeeLine.file) : { talk: null, blink: null };
+    const revealed = typewriterParts(standeeLine.text, shown).typed;
+    const frame = standeeFrame({
+      reducedMotion: reduced || gating,
+      speaking,
+      mouthOpen: mouthOpen({ speaking, elapsedMs: elapsed, revealedText: revealed }),
+      blink: standeeLine.file ? isBlinking(now, portraitSeed(standeeLine.file)) : false,
+      hasTalk: Boolean(diffs.talk) && talkFigure.classList.contains('is-ready'),
+      hasBlink: Boolean(diffs.blink) && blinkFigure.classList.contains('is-ready'),
+    });
+    showStandeeFrame(frame);
+  }
+
+  function ensureStandeeLoop() {
+    if (standeeRaf) return;
+    standeeRaf = window.requestAnimationFrame(onStandeeFrame);
+  }
+
+  function onStandeeFrame(now: number) {
+    standeeRaf = 0;
+    if (!state || root.hidden) return;
+    if (gating) {
+      motion.classList.remove('is-speaking');
+      showStandeeFrame('base');
+    } else stepStandee(now);
+    standeeRaf = window.requestAnimationFrame(onStandeeFrame);
+  }
+
+  function syncStandee(next: { token: string; text: string; side: SpeakerSide; file: string | null }) {
+    if (!standeeLine || standeeLine.token !== next.token) {
+      standeeLine = { ...next, started: performance.now() };
+      typedShown = '\0';
+      typedRest = '\0';
+    } else {
+      standeeLine.text = next.text;
+      standeeLine.side = next.side;
+      standeeLine.file = next.file;
+    }
+    applyBreath(next.file, next.side);
+    const diffs = next.file ? resolveStandeeDiffs(next.file) : { talk: null, blink: null };
+    setDiff(talkFigure, diffs.talk);
+    setDiff(blinkFigure, diffs.blink);
+    stepStandee(performance.now());
+    ensureStandeeLoop();
+  }
+
+  function stopStandee() {
+    if (standeeRaf) window.cancelAnimationFrame(standeeRaf);
+    standeeRaf = 0;
+    standeeLine = null;
+    typedShown = '';
+    typedRest = '';
+    motion.classList.remove('is-speaking');
+    showStandeeFrame('base');
+    setDiff(talkFigure, null);
+    setDiff(blinkFigure, null);
   }
 
   function setImage(image: HTMLImageElement, file: string | null, alt: string) {
@@ -426,6 +575,7 @@ export function mountStory(hooks: StoryHooks) {
     hideButton.setAttribute('aria-pressed', String(hidden));
     if (hidden) stopAuto();
     else schedule();
+    if (standeeLine) stepStandee(performance.now());
   }
 
   function escapeHtml(value: string) {
@@ -478,6 +628,7 @@ export function mountStory(hooks: StoryHooks) {
   }
 
   function closeAll() {
+    stopStandee();
     endGate();
     stopAuto();
     const wasJournal = mode === 'journal';

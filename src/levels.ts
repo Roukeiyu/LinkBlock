@@ -71,6 +71,7 @@ function avgReviewBackground(file: string): boolean {
 export function artworkRevision(file: string): string {
   if (file === 'review/cutouts/protagonist.webp') return '?v=avg-protagonist-1';
   if (/^review\/expressions\/\d+-(?:human|monster)(?:-ninety)?-mood-(?:soft|shy|warm|tense)\.webp$/.test(file)) return '?v=avg-expression-1';
+  if (/^review\/expressions\/[a-z0-9-]+-(?:talk|blink)\.webp$/.test(file)) return '?v=avg-diff-1';
   if (/^review\/(?:cutouts\/(?:17-monster(?:-ninety|-perfect)?|19-monster(?:-perfect)?)|previews\/(?:17-cutout-monster(?:-ninety|-perfect)?|19-cutout-monster(?:-perfect)?))\.webp$/.test(file)) return '?v=avg-cutout-r3';
   if (avgReviewCutout(file)) return '?v=avg-cutout-r2';
   if (avgReviewBackground(file)) return '?v=avg-bg-180';
