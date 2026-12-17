@@ -78,7 +78,7 @@ describe('twenty-chapter script', () => {
     expect(CHAPTERS.map(chapter => chapter.name)).toEqual([...NPC_NAMES]);
     const askAt = chapterById(1).opening.findIndex(line => line.askName);
     expect(chapterById(1).opening[askAt - 2]).toMatchObject({ speaker: '卢坎', text: '路过的人也会有名字。' });
-    expect(chapterById(1).opening[askAt - 1]).toMatchObject({ speaker: '卢坎', text: '你的呢。' });
+    expect(chapterById(1).opening[askAt - 1]).toMatchObject({ speaker: '卢坎', text: '你的呢？' });
     const campaign = CHAPTERS.flatMap(chapter => [chapter.name, ...[...chapter.opening, ...chapter.main, ...chapter.extra, ...chapter.reward].flatMap(line => [line.speaker ?? '', line.text, ...line.choice?.flatMap(option => [option.label, option.reply, option.speaker ?? '']) ?? []])]).join('\n');
     for (const banned of ['阿澈', '临沙', '柯霁', '柯雊', '洛白', '赫秋', '潮生', '白绛', '霜峤', '暮衡', '烬川', '青角', '金砺', '枢', '珀炎', '夜歌', '霆川', '陨衡', '归衡', '吕西安', '希拉努伊', '奥里希梅', '薇奥莱特', '艾翁', '雅努斯', '阿南刻', 'Ahche', 'Linsha', 'Lucan', 'Menkhet', 'Oisín', 'Céleste', 'Shiranui', 'Orihime', 'Violet', 'Kosmos']) {
       expect(campaign, banned).not.toContain(banned);
@@ -152,8 +152,8 @@ describe('twenty-chapter script', () => {
       '沈照微。',
       '我嘴里不利落。',
       '可我记住了。',
-      '巡印者是做什么的。',
-      '盖章吗。',
+      '巡印者是做什么的？',
+      '盖章吗？',
       '我这儿的树不喜欢章。',
     ]);
     expect(chapterById(1).opening.slice(rememberedAt, rememberedAt + 6).every(line => line.speaker === '卢坎')).toBe(true);
@@ -175,7 +175,7 @@ describe('twenty-chapter script', () => {
     const loosened = main.findIndex(line => line.text === '印松开了。');
     expect(main.slice(loosened, loosened + 4).map(line => line.text)).toEqual([
       '印松开了。',
-      '松开的不是住处，是话还能接着说。',
+      '松开的不是能留下来，只是咱们还能接着说话。',
       '卢坎的耳尖还热着，尾巴倒不抖了。',
       '他看着我，像还想再叫一遍我的名字。',
     ]);
