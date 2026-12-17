@@ -164,8 +164,8 @@ const EXTRA_CLIMAX: Record<number, string> = {
   13: '他们沿着柱廊走到红帘边上。',
   14: '莲灯的光铺在敞开的袍上。',
   15: '小齿轮转到他肩侧',
-  16: '你若脱靴',
-  17: '你若在暗里再站一会儿',
+  16: '你要是脱靴',
+  17: '你要是在暗里再站一会儿',
   18: '云在脚下翻。',
   19: '两个人听了一会儿柱间的风。',
   20: '炉火把两个人的影子投在石地上',
@@ -228,7 +228,7 @@ describe('level 17 white shirt survives the unsealing moods', () => {
     expect(scenePlate(17, 'main', stayed!.line, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
     expect(scenePlate(17, 'main', stayed!.line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
     const reply = viewOf(choose(state, book, 1), book);
-    expect(reply?.line).toMatchObject({ text: '想，我收下。走，我也不拦。那是角色才要挽留。我今晚已经下班。', expression: 'soft', cutout: 'human-ninety' });
+    expect(reply?.line).toMatchObject({ text: '想留下，我听见了。走吧，我不拦。挽留是台上的事，我下班了。', expression: 'soft', cutout: 'human-ninety' });
     expect(scenePlate(17, 'main', reply!.line, 'human').cutout).toBe('review/expressions/17-human-ninety-mood-soft.webp');
     expect(scenePlate(17, 'main', reply!.line, 'monster').cutout).toBe('review/expressions/17-monster-ninety-mood-soft.webp');
     const otherChapters = CHAPTERS.filter(item => item.levelId !== 17);

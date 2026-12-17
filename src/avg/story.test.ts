@@ -164,25 +164,25 @@ describe('twenty-chapter script', () => {
 
   it('gives each full stop its own beat and leaves choices in one beat', () => {
     const main = chapterById(1).main;
-    const hurt = main.findIndex(line => line.text === '不是今晚的伤。');
+    const hurt = main.findIndex(line => line.text === '不是今晚这一下的伤。');
     expect(main.slice(hurt, hurt + 5).map(line => [line.speaker, line.text])).toEqual([
-      ['沈照微', '不是今晚的伤。'],
-      ['沈照微', '是住进去的那种。'],
-      ['沈照微', '林子里若有别的说法，我不能替它作证。'],
-      ['沈照微', '我只能告诉你，伤会落在留下我的人身上。'],
+      ['沈照微', '不是今晚这一下的伤。'],
+      ['沈照微', '是住进去才会有的那种。'],
+      ['沈照微', '林子里要是还有别的说法，我没法替它作证。'],
+      ['沈照微', '我只能告诉你，伤会落在把我留下来的人身上。'],
       ['沈照微', '所以我不能留。'],
     ]);
     const loosened = main.findIndex(line => line.text === '印松开了。');
     expect(main.slice(loosened, loosened + 4).map(line => line.text)).toEqual([
       '印松开了。',
       '松开的不是住处，是话还能接着说。',
-      '卢坎的耳尖仍热，尾巴却不再发抖。',
-      '他看着我，像要把名字再叫一遍。',
+      '卢坎的耳尖还热着，尾巴倒不抖了。',
+      '他看着我，像还想再叫一遍我的名字。',
     ]);
     expect(main[loosened].speaker).toBeUndefined();
     const choice = chapterById(1).opening.find(line => line.choice);
-    expect(choice?.text).toBe('狼耳偏过来，鼻尖还停在你的袖口外。卢坎把下一句让给你。');
-    expect(choice?.choice?.[0].reply).toBe('你继续。我听着，不把这句写成留下来。');
+    expect(choice?.text).toBe('狼耳偏过来，鼻尖还停在你袖口外头。卢坎把下一句让给你。');
+    expect(choice?.choice?.[0].reply).toBe('你接着说。我听着，不会把这句当成留下来。');
     expect(splitDialogueText('他说「留下。天亮。」我摇头。他不说话。')).toEqual([
       '他说「留下。天亮。」我摇头。',
       '他不说话。',
