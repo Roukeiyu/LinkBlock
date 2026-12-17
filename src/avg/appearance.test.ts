@@ -228,7 +228,7 @@ describe('level 17 white shirt survives the unsealing moods', () => {
     expect(scenePlate(17, 'main', stayed!.line, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
     expect(scenePlate(17, 'main', stayed!.line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
     const reply = viewOf(choose(state, book, 1), book);
-    expect(reply?.line).toMatchObject({ text: '想，我收下。走，我也不拦。', expression: 'soft', cutout: 'human-ninety' });
+    expect(reply?.line).toMatchObject({ text: '想，我收下。走，我也不拦。那是角色才要挽留。我今晚已经下班。', expression: 'soft', cutout: 'human-ninety' });
     expect(scenePlate(17, 'main', reply!.line, 'human').cutout).toBe('review/expressions/17-human-ninety-mood-soft.webp');
     expect(scenePlate(17, 'main', reply!.line, 'monster').cutout).toBe('review/expressions/17-monster-ninety-mood-soft.webp');
     const otherChapters = CHAPTERS.filter(item => item.levelId !== 17);
