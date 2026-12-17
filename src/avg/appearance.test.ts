@@ -32,7 +32,7 @@ const DROP: Record<number, readonly string[]> = {
   3: ['胸口一道缝线从颈侧直落到腰带'],
   4: ['银白的头发', '短须修过', '银白的发几乎'],
   5: ['胸口是裸的', '手掌向外', '用手掌抹', '那张刻好的笑', '三角眼，弯弯的笑'],
-  6: ['长而卷的头发', '那缕白发', '尖耳', '颊边', '耳尖上的水光', '锁骨', '没进掌缘', '衬衫会干'],
+  6: ['长而卷的头发', '那缕白发', '尖耳', '颊边', '耳尖上的水光', '锁骨', '没进掌缘', '衬衫上的水会干'],
   7: ['头发松松束成髻', '更好看'],
   8: ['卷曲的金发', '小小的冰角', '浅蓝色的胸膛', '浅蓝色的皮肤', '他赤脚', '赤脚的巨人', '赤着脚'],
   9: ['短而暗的头发', '指节却有人的谨慎'],
@@ -164,8 +164,8 @@ const EXTRA_CLIMAX: Record<number, string> = {
   13: '他们沿着柱廊走到红帘边上。',
   14: '莲灯的光铺在敞开的袍上。',
   15: '小齿轮转到他肩侧',
-  16: '你若脱靴',
-  17: '你若在暗里再站一会儿',
+  16: '你要是脱靴',
+  17: '你要是在暗里再站一会儿',
   18: '云在脚下翻。',
   19: '两个人听了一会儿柱间的风。',
   20: '炉火把两个人的影子投在石地上',
@@ -228,7 +228,7 @@ describe('level 17 white shirt survives the unsealing moods', () => {
     expect(scenePlate(17, 'main', stayed!.line, 'human').cutout).toBe('review/cutouts/17-human-ninety.webp');
     expect(scenePlate(17, 'main', stayed!.line, 'monster').cutout).toBe('review/cutouts/17-monster-ninety.webp');
     const reply = viewOf(choose(state, book, 1), book);
-    expect(reply?.line).toMatchObject({ text: '想，我收下。走，我也不拦。那是角色才要挽留。我今晚已经下班。', expression: 'soft', cutout: 'human-ninety' });
+    expect(reply?.line).toMatchObject({ text: '想留下，我听见了。走吧，我不拦。挽留是台上的事，我下班了。', expression: 'soft', cutout: 'human-ninety' });
     expect(scenePlate(17, 'main', reply!.line, 'human').cutout).toBe('review/expressions/17-human-ninety-mood-soft.webp');
     expect(scenePlate(17, 'main', reply!.line, 'monster').cutout).toBe('review/expressions/17-monster-ninety-mood-soft.webp');
     const otherChapters = CHAPTERS.filter(item => item.levelId !== 17);
