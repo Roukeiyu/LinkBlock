@@ -1,0 +1,46 @@
+name: LinkBlock end-to-end tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancel a stale run for the same pull request, or for the same ref
+# (push to main / manual dispatch), so a newer commit is not stuck behind it.
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    # Playwright 1.56.1 supports Ubuntu 24.04; ubuntu-latest now uses 26.04.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install browser for end-to-end tests
+        run: npx playwright install --with-deps chromium
+      - name: Build website
+        run: npm run build
+      - name: Test music playback and campaign assets
+        run: |
+          npm run test:e2e -- tests/audio.spec.ts tests/expansion.spec.ts tests/rewards.spec.ts tests/powerups.spec.ts tests/clear-progress.spec.ts
+          npm run test:e2e -- tests/game.spec.ts --grep "pause, sound, restart and background pause|island coast stays visible and walkable at the frame"
+      - name: Test drawing magnetism and coast controls
+        run: |
+          npm run test:e2e -- tests/snapping.spec.ts tests/junction.spec.ts tests/player-hit.spec.ts
+          npm run test:e2e -- tests/game.spec.ts --grep "manual reverse"
+      - name: Test level balance and artwork UI
+        run: npm run test:e2e -- tests/level-combat.spec.ts tests/art-review.spec.ts tests/title-menu.spec.ts tests/opening.spec.ts tests/phase-two-release.spec.ts tests/character-form.spec.ts
