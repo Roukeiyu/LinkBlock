@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { artworkRevision } from '../levels';
 import {
-  plateUrl, portraitKey, PROTAGONIST_CUTOUT, resolveStandeeDiffs, STANDEE_DIFFS, standeeDiffFile, talkShapes,
+  plateUrl, portraitKey, PROTAGONIST_CUTOUT, resolveStandeeDiffs, resolveStandeeEars, STANDEE_DIFFS, STANDEE_EARS, standeeDiffFile, talkShapes,
 } from './art';
 import {
-  BLINK_MS, MOUTH_STEP_MS, approachChain, breathTiming, blinkPeriodMs, isActivelySpeaking, isBlinking,
+  BLINK_MS, EAR_TWITCH_GAP_MIN_MS, EAR_TWITCH_GAP_SPAN_MS, EAR_TWITCH_MAX_MS, EAR_TWITCH_MIN_MS,
+  MOUTH_STEP_MS, approachChain, breathIdentity, breathTiming, blinkPeriodMs, earTwitchDurationMs, earTwitchEnvelope,
+  earTwitchPeriodMs, earTwitchPick, earTwitchPose, isActivelySpeaking, isBlinking,
   mouthChain, mouthOpen, mouthPulses, portraitSeed, revealedCount, standeeFrame, syllablePeak,
   TYPE_CHAR_MS, typewriterParts, weightsFromChain,
 } from './standee';
@@ -26,7 +28,11 @@ describe('standee diff files', () => {
     expect(artworkRevision(standeeDiffFile('1-human', 'talk'))).toBe('?v=avg-diff-1');
     expect(artworkRevision(standeeDiffFile('1-human', 'talk-half'))).toBe('?v=avg-diff-1');
     expect(artworkRevision(standeeDiffFile('1-human', 'blink'))).toBe('?v=avg-diff-1');
+    expect(artworkRevision(standeeDiffFile('1-monster', 'talk'))).toBe('?v=avg-diff-1');
+    expect(artworkRevision(standeeDiffFile('1-monster', 'talk-half'))).toBe('?v=avg-diff-1');
+    expect(artworkRevision(standeeDiffFile('1-monster', 'blink'))).toBe('?v=avg-diff-1');
     expect(plateUrl(standeeDiffFile('1-human', 'talk'))).toBe('review/expressions/1-human-talk.webp?v=avg-diff-1');
+    expect(plateUrl(standeeDiffFile('1-monster', 'talk-half'))).toBe('review/expressions/1-monster-talk-half.webp?v=avg-diff-1');
     expect(artworkRevision('review/expressions/1-human-mood-soft.webp')).toBe('?v=avg-expression-1');
   });
 
@@ -39,7 +45,14 @@ describe('standee diff files', () => {
       ],
       blink: 'review/expressions/1-human-blink.webp',
     });
-    expect(resolveStandeeDiffs('review/cutouts/1-monster.webp')).toEqual({ talk: null, talks: [], blink: null });
+    expect(resolveStandeeDiffs('review/cutouts/1-monster.webp')).toEqual({
+      talk: 'review/expressions/1-monster-talk.webp',
+      talks: [
+        'review/expressions/1-monster-talk-half.webp',
+        'review/expressions/1-monster-talk.webp',
+      ],
+      blink: 'review/expressions/1-monster-blink.webp',
+    });
     expect(resolveStandeeDiffs(PROTAGONIST_CUTOUT)).toEqual({ talk: null, talks: [], blink: null });
     expect(resolveStandeeDiffs('review/expressions/1-human-mood-soft.webp')).toEqual({ talk: null, talks: [], blink: null });
     for (const [file, diff] of Object.entries(STANDEE_DIFFS)) {
@@ -223,6 +236,95 @@ describe('mouth shapes', () => {
     expect(approachChain(0.2, 0.4, MOUTH_STEP_MS)).toBeCloseTo(0.4);
     const wide = weightsFromChain(1.5, 3);
     expect(wide.closed + wide.talks.reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(1);
+  });
+});
+
+describe('animal ear twitch', () => {
+  const monster = 'review/cutouts/1-monster.webp';
+  const seed = portraitSeed(breathIdentity(monster, 'npc'));
+
+  it('opts in only the monster plate and the mood plates that share its ears', () => {
+    const ears = resolveStandeeEars(monster);
+    expect(ears).not.toBeNull();
+    expect(STANDEE_EARS[monster]).toBe(ears);
+    for (const mood of ['soft', 'shy', 'warm', 'tense']) {
+      expect(resolveStandeeEars(`review/expressions/1-monster-mood-${mood}.webp`)).toBe(ears);
+    }
+    expect(portraitSeed(breathIdentity('review/expressions/1-monster-mood-soft.webp', 'narration'))).toBe(seed);
+    expect(resolveStandeeEars(LUKAN)).toBeNull();
+    expect(resolveStandeeEars(PROTAGONIST_CUTOUT)).toBeNull();
+    expect(resolveStandeeEars('review/cutouts/1-monster-ninety.webp')).toBeNull();
+    expect(resolveStandeeEars('review/cutouts/1-monster-perfect.webp')).toBeNull();
+    expect(resolveStandeeEars('review/expressions/1-human-mood-soft.webp')).toBeNull();
+  });
+
+  it('flicks one ear or both on an irregular gap, then springs back, and stays still when motion is reduced', () => {
+    const periods = new Set<number>();
+    const durations = new Set<number>();
+    const picks = new Set<string>();
+    for (let cycle = 0; cycle < 64; cycle++) {
+      const period = earTwitchPeriodMs(seed, cycle);
+      const duration = earTwitchDurationMs(seed, cycle);
+      expect(period).toBeGreaterThanOrEqual(EAR_TWITCH_GAP_MIN_MS);
+      expect(period).toBeLessThanOrEqual(EAR_TWITCH_GAP_MIN_MS + EAR_TWITCH_GAP_SPAN_MS);
+      expect(duration).toBeGreaterThanOrEqual(EAR_TWITCH_MIN_MS);
+      expect(duration).toBeLessThanOrEqual(EAR_TWITCH_MAX_MS);
+      expect(period).toBeGreaterThan(duration);
+      periods.add(period);
+      durations.add(duration);
+      picks.add(earTwitchPick(seed, cycle));
+    }
+    expect(periods.size).toBeGreaterThan(8);
+    expect(durations.size).toBeGreaterThan(4);
+    expect(picks).toEqual(new Set(['left', 'right', 'both']));
+
+    const duration = earTwitchDurationMs(seed, 0);
+    expect(earTwitchEnvelope(0, duration)).toBe(0);
+    expect(earTwitchEnvelope(duration, duration)).toBe(0);
+    expect(earTwitchEnvelope(duration * 0.14, duration)).toBeGreaterThan(0.4);
+    expect(earTwitchEnvelope(duration * 0.14, duration)).toBeLessThanOrEqual(1);
+    let dip = 0;
+    for (let t = duration * 0.4; t < duration; t += 8) dip = Math.min(dip, earTwitchEnvelope(t, duration));
+    expect(dip).toBeLessThan(-0.04);
+    expect(dip).toBeGreaterThan(-0.2);
+
+    const speaking = earTwitchPose(1800, seed, false);
+    expect(earTwitchPose(1800, seed, false)).toEqual(speaking);
+    expect(earTwitchPose(1800, seed, true)).toEqual({ left: 0, right: 0 });
+    for (let t = 0; t < 30000; t += 40) {
+      expect(earTwitchPose(t, seed, true)).toEqual({ left: 0, right: 0 });
+    }
+    const other = portraitSeed(breathIdentity(LUKAN, 'npc'));
+    let differ = false;
+    for (let t = 0; t < 20000; t += 30) {
+      const a = earTwitchPose(t, seed, false);
+      const b = earTwitchPose(t, other, false);
+      if (a.left !== b.left || a.right !== b.right) { differ = true; break; }
+    }
+    expect(differ).toBe(true);
+
+    let sawLeft = false;
+    let sawRight = false;
+    let sawBoth = false;
+    let wasOn = false;
+    const gaps: number[] = [];
+    let lastOn = -1;
+    for (let t = 0; t < 48000; t += 10) {
+      const pose = earTwitchPose(t, seed, false);
+      const on = pose.left !== 0 || pose.right !== 0;
+      if (on && !wasOn) {
+        if (lastOn >= 0) gaps.push(t - lastOn);
+        lastOn = t;
+        const peakAt = t + 40;
+        const peak = earTwitchPose(peakAt, seed, false);
+        if (peak.left !== 0 && peak.right === 0) sawLeft = true;
+        if (peak.right !== 0 && peak.left === 0) sawRight = true;
+        if (peak.left !== 0 && peak.right !== 0) sawBoth = true;
+      }
+      wasOn = on;
+    }
+    expect(sawLeft && sawRight && sawBoth).toBe(true);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(400);
   });
 });
 

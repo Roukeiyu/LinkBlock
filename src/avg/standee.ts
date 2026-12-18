@@ -254,6 +254,85 @@ export function approachChain(current: number, target: number, dtMs: number, msP
   return current + Math.sign(delta) * maxStep;
 }
 
+/** One flick, from the first outward motion through the spring back to rest. */
+export const EAR_TWITCH_MIN_MS = 220;
+export const EAR_TWITCH_MAX_MS = 320;
+
+/** Gap from one flick's start to the next. A few seconds, and always longer than the flick. */
+export const EAR_TWITCH_GAP_MIN_MS = 2400;
+export const EAR_TWITCH_GAP_SPAN_MS = 2800;
+
+function earMix(seed: number, salt: number): number {
+  let hash = (seed ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d) >>> 0;
+  return (hash ^ (hash >>> 15)) >>> 0;
+}
+
+/** Rest plus flick, irregular per cycle so two portraits do not tick together. */
+export function earTwitchPeriodMs(seed: number, cycle: number): number {
+  return EAR_TWITCH_GAP_MIN_MS + (earMix(seed, cycle) % (EAR_TWITCH_GAP_SPAN_MS + 1));
+}
+
+/** 220–320ms. The length changes with the cycle. */
+export function earTwitchDurationMs(seed: number, cycle: number): number {
+  const span = EAR_TWITCH_MAX_MS - EAR_TWITCH_MIN_MS;
+  return EAR_TWITCH_MIN_MS + (earMix(seed, cycle + 4096) % (span + 1));
+}
+
+export type EarTwitchPick = 'left' | 'right' | 'both';
+
+/** One ear most cycles. Both ears share a flick less often. */
+export function earTwitchPick(seed: number, cycle: number): EarTwitchPick {
+  const n = earMix(seed, cycle + 8192) % 7;
+  if (n === 6) return 'both';
+  return n < 3 ? 'left' : 'right';
+}
+
+/**
+ * 0 at the start and end. Rises quickly, then springs back through a small inward dip.
+ * `localMs` is the time since this flick started.
+ */
+export function earTwitchEnvelope(localMs: number, durationMs: number): number {
+  if (durationMs <= 0 || localMs <= 0 || localMs >= durationMs) return 0;
+  const t = localMs / durationMs;
+  const attack = 0.28;
+  if (t < attack) return mouthSmooth(t / attack);
+  const u = (t - attack) / (1 - attack);
+  const settle = 1 - u;
+  const wave = Math.cos(u * Math.PI);
+  return wave < 0 ? wave * settle * 0.55 : wave * settle;
+}
+
+export interface EarTwitchPose {
+  left: number;
+  right: number;
+}
+
+/**
+ * Animal-ear flick at `nowMs`. The schedule is fixed by `seed` (the portrait), so it does not
+ * drift into a metronome and does not match the other speaker.
+ * Speaking is not an input: the ears move on this clock while a line is read and while the portrait waits.
+ * Reduced motion holds both ears at rest.
+ */
+export function earTwitchPose(nowMs: number, seed: number, reducedMotion = false): EarTwitchPose {
+  if (reducedMotion) return { left: 0, right: 0 };
+  const shifted = Math.max(0, nowMs) + (seed % 4700);
+  let origin = 0;
+  for (let cycle = 0; cycle < 200000; cycle++) {
+    const period = earTwitchPeriodMs(seed, cycle);
+    if (shifted < origin + period) {
+      const env = earTwitchEnvelope(shifted - origin, earTwitchDurationMs(seed, cycle));
+      const pick = earTwitchPick(seed, cycle);
+      return {
+        left: pick === 'right' ? 0 : env,
+        right: pick === 'left' ? 0 : env,
+      };
+    }
+    origin += period;
+  }
+  return { left: 0, right: 0 };
+}
+
 /** Split a chain position into closed-base and talk-plate weights. The weights sum to 1. */
 export function weightsFromChain(position: number, shapeCount: number): { closed: number; talks: number[] } {
   const talks = Array.from({ length: Math.max(0, shapeCount) }, () => 0);

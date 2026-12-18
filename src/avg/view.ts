@@ -1,7 +1,7 @@
 import { LEVELS, levelById } from '../levels';
 import type { RewardId } from '../rewards';
 import { presentFormLine } from './appearance';
-import { resolveStandeeDiffs, scenePlate } from './art';
+import { resolveStandeeDiffs, resolveStandeeEars, scenePlate } from './art';
 import { breathInhale } from './breath';
 import {
   resolveFade, settleFade, stageCast, STANDEE_FADE_MS, type FadePhase, type StandeeAnchor,
@@ -9,7 +9,7 @@ import {
 import { createStandeeRenderer, type StandeeRenderer } from './figure';
 import { lineVoice, speechSide } from './speaker';
 import {
-  approachChain, breathTiming, isActivelySpeaking, isBlinking, mouthChain, portraitSeed, revealedCount,
+  approachChain, breathIdentity, breathTiming, earTwitchPose, isActivelySpeaking, isBlinking, mouthChain, portraitSeed, revealedCount,
   weightsFromChain, typewriterParts, type BreathTiming, type SpeakerSide, type StandeeFrame,
 } from './standee';
 import type { CharacterForm } from './form';
@@ -570,6 +570,8 @@ export function mountStory(hooks: StoryHooks) {
   function stepActor(actor: FigureActor, now: number, dt: number, speaking: boolean, elapsed: number, line: string) {
     if (actor.phase === 'off' || !actor.plate) {
       actor.motion.classList.remove('is-speaking');
+      delete actor.motion.dataset.ears;
+      delete actor.motion.dataset.ear;
       return;
     }
     const reduced = reducedMotion.matches;
@@ -577,6 +579,14 @@ export function mountStory(hooks: StoryHooks) {
     const diffs = resolveStandeeDiffs(actor.plate);
     const shapeCount = diffs.talks.length;
     const seed = portraitSeed(actor.plate);
+    const ears = resolveStandeeEars(actor.plate);
+    // Mood plates of one body share the breath identity, so a face change does not restart the flick.
+    // The clock runs while this portrait speaks and while it waits, including when it is dimmed as the listener.
+    const earSeed = portraitSeed(breathIdentity(actor.plate, actor.side));
+    const earPose = ears ? earTwitchPose(now, earSeed, reduced) : { left: 0, right: 0 };
+    if (ears) actor.motion.dataset.ears = 'on';
+    else delete actor.motion.dataset.ears;
+    actor.motion.dataset.ear = `${earPose.left.toFixed(3)}:${earPose.right.toFixed(3)}`;
     const mouthTarget = !reduced && speaking && shapeCount > 0 && actor.renderer.talksReady
       ? mouthChain({ speaking: true, elapsedMs: elapsed, text: line, shapeCount, seed })
       : 0;
@@ -595,6 +605,9 @@ export function mountStory(hooks: StoryHooks) {
       closed: shaped.closed * mouthScale,
       talks: shaped.talks.map(weight => weight * mouthScale),
       blink: actor.blinkMix,
+      ears,
+      earLeft: earPose.left,
+      earRight: earPose.right,
     });
   }
 
@@ -661,6 +674,8 @@ export function mountStory(hooks: StoryHooks) {
       actor.fadeTimer = 0;
       actor.phase = 'off';
       actor.motion.classList.remove('is-speaking', 'is-drawn');
+      delete actor.motion.dataset.ears;
+      delete actor.motion.dataset.ear;
       actor.slot.classList.remove('is-shown', 'is-present', 'is-dim');
       actor.slot.classList.add('is-off');
       actor.slot.dataset.fade = 'off';
