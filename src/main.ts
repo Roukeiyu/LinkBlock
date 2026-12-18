@@ -65,8 +65,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       </div>
       <nav class="menu-links" aria-label="探索选项">
         <button id="menu-levels" class="menu-btn" type="button">${icon('levels')}<span>选择关卡<small aria-hidden="true">${CAMPAIGN_MENU_NOTE}</small></span></button>
-        <button id="menu-gallery" class="menu-btn" type="button">${icon('gallery')}<span>图鉴<small aria-hidden="true">珍藏画像</small></span></button>
         <button id="menu-story" class="menu-btn" type="button">${icon('guide')}<span>剧情<small aria-hidden="true">重看已读的章</small></span></button>
+        <button id="menu-gallery" class="menu-btn" type="button">${icon('gallery')}<span>图鉴<small aria-hidden="true">珍藏画像</small></span></button>
         <button id="menu-settings" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-settings-panel">${icon('settings')}<span>设置<small aria-hidden="true">音量、形态与进度</small></span></button>
       </nav>
       <div id="menu-settings-panel" class="menu-settings" hidden>
@@ -541,24 +541,24 @@ function menuMoves(buttons: HTMLButtonElement[]): Record<string, number[]> {
   const down = buttons.map((_, i) => i);
   const side = buttons.map((_, i) => i);
   const link = (table: number[], from: number, to: number) => { if (from >= 0 && to >= 0) table[from] = to; };
-  link(up, start, story);
+  link(up, start, gallery);
   link(up, stats, settings);
   link(up, levels, start);
-  link(up, gallery, stats >= 0 ? stats : start);
-  link(up, story, levels);
-  link(up, settings, gallery);
+  link(up, story, stats >= 0 ? stats : start);
+  link(up, gallery, levels);
+  link(up, settings, story);
   link(down, start, levels);
-  link(down, stats, gallery);
-  link(down, levels, story);
-  link(down, gallery, settings);
-  link(down, story, start);
+  link(down, stats, story);
+  link(down, levels, gallery);
+  link(down, story, settings);
+  link(down, gallery, start);
   link(down, settings, stats >= 0 ? stats : start);
   link(side, start, stats >= 0 ? stats : start);
   link(side, stats, start);
-  link(side, levels, gallery);
-  link(side, gallery, levels);
-  link(side, story, settings);
-  link(side, settings, story);
+  link(side, levels, story);
+  link(side, story, levels);
+  link(side, gallery, settings);
+  link(side, settings, gallery);
   return { ArrowUp: up, ArrowDown: down, ArrowLeft: side, ArrowRight: side };
 }
 const menuConsumed = new Set<string>();
@@ -1971,7 +1971,7 @@ window.addEventListener('keydown', event => {
   const buttons = menuItems();
   const focused = buttons.indexOf(event.target as HTMLButtonElement);
   const index = focused >= 0 ? focused : Math.max(0, buttons.findIndex(button => button.classList.contains('is-selected')));
-  // start | stats (once level 8 unlocks attribute points); levels | gallery; story | settings.
+  // start | stats (once level 8 unlocks attribute points); levels | story; gallery | settings.
   const moves = menuMoves(buttons);
   const key = ({ KeyW: 'ArrowUp', KeyS: 'ArrowDown', KeyA: 'ArrowLeft', KeyD: 'ArrowRight' } as Record<string, string>)[event.code] ?? event.code;
   if (moves[key]) {
