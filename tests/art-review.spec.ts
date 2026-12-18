@@ -1373,6 +1373,17 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
     return { earL: pose.earBaseL < -30, earR: pose.earBaseR > 30, tail: pose.tailBias < -8, separation: pose.separation < 0.05 };
   })).toEqual({ earL: true, earR: true, tail: true, separation: true });
 
+  await page.locator('#tilt').fill('14');
+  await expect(page.locator('#tilt-out')).toHaveText('14.0°');
+  await expect.poll(() => page.evaluate(() => {
+    const pose = (window as unknown as { __rigPose: () => { sad: number, droop: number, droopY: number, tilt: number } }).__rigPose();
+    const droopDeg = pose.droop * 180 / Math.PI;
+    return pose.tilt === 14
+      && pose.sad > 0.98
+      && Math.abs(droopDeg - 7 * pose.sad) < 0.02
+      && Math.abs(pose.droopY - 8 * pose.sad) < 0.02;
+  })).toBe(true);
+
   await page.getByRole('button', { name: '开心（活跃摇尾）' }).click();
   await expect.poll(() => page.evaluate(() => {
     const pose = (window as unknown as { __rigPose: () => { tailBias: number, separation: number, happy: number } }).__rigPose();
