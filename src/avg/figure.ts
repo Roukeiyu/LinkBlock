@@ -1,12 +1,17 @@
 import {
   BREATH_PAD_X, BREATH_PAD_Y, FULL_SPAN, chestShift, opaqueSpan, type FigureSpan,
 } from './breath';
+import { earField, type EarTwitchConfig, type EarTwitchPose } from './ears';
 
 /** Talk plates the mesh can blend in one pass. Mild to wide. Wider lists keep the extremes. */
 const MAX_TALKS = 4;
 
-const COLS = 24;
-const ROWS = 32;
+/**
+ * 12px cells on the 864×1152 plate. A wolf ear is only a few cells wide;
+ * a coarser grid can miss the tip and drag the forehead instead.
+ */
+export const STANDEE_MESH_COLS = 72;
+export const STANDEE_MESH_ROWS = 96;
 
 export interface StandeePaint {
   /** 0 at rest, 1 at a full inhale. Ignored when WebGL is unavailable. */
@@ -17,6 +22,11 @@ export interface StandeePaint {
   talks: readonly number[];
   /** Weight of the blink plate. */
   blink: number;
+  /** Opt-in ear rig. Absent leaves every vertex unmoved by ears. */
+  ears?: EarTwitchConfig | null;
+  /** Flick amount per ear. Ignored when `ears` is absent. */
+  earLeft?: number;
+  earRight?: number;
 }
 
 export interface StandeeRenderer {
@@ -153,27 +163,27 @@ function buildMesh(gl: WebGLRenderingContext): GlMesh | null {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
 
-  const verts = (COLS + 1) * (ROWS + 1);
+  const verts = (STANDEE_MESH_COLS + 1) * (STANDEE_MESH_ROWS + 1);
   const uvs = new Float32Array(verts * 2);
-  const indices = new Uint16Array(COLS * ROWS * 6);
+  const indices = new Uint16Array(STANDEE_MESH_COLS * STANDEE_MESH_ROWS * 6);
   let t = 0;
-  for (let y = 0; y <= ROWS; y++) {
-    const v = y / ROWS;
-    for (let x = 0; x <= COLS; x++) {
-      uvs[t++] = x / COLS;
+  for (let y = 0; y <= STANDEE_MESH_ROWS; y++) {
+    const v = y / STANDEE_MESH_ROWS;
+    for (let x = 0; x <= STANDEE_MESH_COLS; x++) {
+      uvs[t++] = x / STANDEE_MESH_COLS;
       uvs[t++] = v;
     }
   }
   let k = 0;
-  for (let y = 0; y < ROWS; y++) {
-    for (let x = 0; x < COLS; x++) {
-      const i = y * (COLS + 1) + x;
+  for (let y = 0; y < STANDEE_MESH_ROWS; y++) {
+    for (let x = 0; x < STANDEE_MESH_COLS; x++) {
+      const i = y * (STANDEE_MESH_COLS + 1) + x;
       indices[k++] = i;
-      indices[k++] = i + COLS + 1;
+      indices[k++] = i + STANDEE_MESH_COLS + 1;
       indices[k++] = i + 1;
       indices[k++] = i + 1;
-      indices[k++] = i + COLS + 1;
-      indices[k++] = i + COLS + 2;
+      indices[k++] = i + STANDEE_MESH_COLS + 1;
+      indices[k++] = i + STANDEE_MESH_COLS + 2;
     }
   }
   const clip = new Float32Array(verts * 2);
@@ -212,6 +222,25 @@ function buildMesh(gl: WebGLRenderingContext): GlMesh | null {
     baseTex: texture(), blinkTex: texture(), talkTex, empty,
     uploadedBase: '', uploadedTalks: ['', '', '', ''], uploadedBlink: '',
   };
+}
+
+/**
+ * Image-space shift for one mesh vertex. Breath and ears add.
+ * No ear config, or a zero flick, contributes nothing on top of the breath.
+ */
+export function standeeVertexShift(
+  u: number,
+  v: number,
+  inhale: number,
+  span: FigureSpan,
+  ears: EarTwitchConfig | null | undefined,
+  earLeft = 0,
+  earRight = 0,
+): { x: number; y: number } {
+  const breath = chestShift(u, v, inhale, span);
+  const pose: EarTwitchPose = { left: earLeft, right: earRight };
+  const ear = earField(u, v, ears, pose);
+  return { x: breath.x + ear.x, y: breath.y + ear.y };
 }
 
 function uploadImage(gl: WebGLRenderingContext, texture: WebGLTexture, image: HTMLImageElement) {
@@ -337,12 +366,14 @@ function mountStandeeRenderer(host: {
       mesh.uploadedBlink = blinkKey;
     }
     const mix = weights(paint);
+    const earLeft = paint.earLeft ?? 0;
+    const earRight = paint.earRight ?? 0;
     let p = 0;
-    for (let y = 0; y <= ROWS; y++) {
-      const v = y / ROWS;
-      for (let x = 0; x <= COLS; x++) {
-        const u = x / COLS;
-        const shift = chestShift(u, v, paint.inhale, span);
+    for (let y = 0; y <= STANDEE_MESH_ROWS; y++) {
+      const v = y / STANDEE_MESH_ROWS;
+      for (let x = 0; x <= STANDEE_MESH_COLS; x++) {
+        const u = x / STANDEE_MESH_COLS;
+        const shift = standeeVertexShift(u, v, paint.inhale, span, paint.ears, earLeft, earRight);
         const canvasU = (BREATH_PAD_X + u + shift.x) / (1 + BREATH_PAD_X * 2);
         const canvasV = (v + shift.y) / (1 + BREATH_PAD_Y);
         mesh.clip[p++] = canvasU * 2 - 1;

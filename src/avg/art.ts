@@ -1,4 +1,5 @@
 import { artworkRevision } from '../levels';
+import { imageUv, type EarTwitchConfig } from './ears';
 import type { CharacterForm } from './form';
 import type { SceneKind, AvgLine, CutoutId, ExpressionId } from './script';
 
@@ -144,7 +145,8 @@ export interface StandeeDiff {
  *   `<portrait-key>-blink.webp`
  * where `portraitKey` is the file stem (`1-human`, `1-human-mood-soft`, `protagonist`, …).
  * Level 1 卢坎's human plate is `review/cutouts/1-human.webp` (key `1-human`).
- * His closed mouth is the base plate. `talk-half` is the half-open step and `talk` is fully open.
+ * His monster plate is `review/cutouts/1-monster.webp` (key `1-monster`).
+ * The closed mouth is the base plate. `talk-half` is the half-open step and `talk` is fully open.
  * Anything absent here is breathing only — the view must not request a URL.
  */
 export const STANDEE_DIFFS: Readonly<Record<string, StandeeDiff>> = {
@@ -155,7 +157,58 @@ export const STANDEE_DIFFS: Readonly<Record<string, StandeeDiff>> = {
     ],
     blink: standeeDiffFile('1-human', 'blink'),
   },
+  'review/cutouts/1-monster.webp': {
+    talk: [
+      standeeDiffFile('1-monster', 'talk-half'),
+      standeeDiffFile('1-monster', 'talk'),
+    ],
+    blink: standeeDiffFile('1-monster', 'blink'),
+  },
 };
+
+/**
+ * Wolf ears on Level 1 卢坎's monster plate.
+ * Measured on `art/review/cutouts/1-monster.webp`: the image-left ear is the short spike
+ * (tip near x=314.5, y=55.7) and the image-right ear is the tall spike (tip near x=420.8, y=24.9).
+ * Pivots sit at the base of each spike, above the eyes (y≈130) and the muzzle (y≈166).
+ * Mood plates share this silhouette (identical alpha). Ninety and perfect costumes sit the ears
+ * lower, so they do not opt in.
+ */
+const LUKAN_MONSTER_EARS: EarTwitchConfig = {
+  left: {
+    pivot: imageUv(322, 72),
+    tip: imageUv(314.5, 55.7),
+    radius: 18 / 864,
+    amplitude: 0.38,
+  },
+  right: {
+    pivot: imageUv(423, 68),
+    tip: imageUv(420.8, 24.9),
+    radius: 22 / 864,
+    amplitude: 0.16,
+  },
+};
+
+const LUKAN_MONSTER_EAR_FILES = [
+  'review/cutouts/1-monster.webp',
+  'review/expressions/1-monster-mood-soft.webp',
+  'review/expressions/1-monster-mood-shy.webp',
+  'review/expressions/1-monster-mood-warm.webp',
+  'review/expressions/1-monster-mood-tense.webp',
+] as const;
+
+/** Portraits that opt into ear twitch. Every other plate deforms by zero. */
+export const STANDEE_EARS: Readonly<Record<string, EarTwitchConfig>> = Object.fromEntries(
+  LUKAN_MONSTER_EAR_FILES.map(file => [file, LUKAN_MONSTER_EARS]),
+);
+
+/** Ear rig for the portrait on screen. Missing means the mesh must not move the ears. */
+export function resolveStandeeEars(
+  file: string,
+  registry: Readonly<Record<string, EarTwitchConfig>> = STANDEE_EARS,
+): EarTwitchConfig | null {
+  return registry[file] ?? null;
+}
 
 /** `review/cutouts/1-human.webp` → `1-human`. Query strings are ignored. */
 export function portraitKey(file: string): string {

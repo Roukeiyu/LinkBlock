@@ -1,11 +1,11 @@
 import { LEVELS, levelById } from '../levels';
 import type { RewardId } from '../rewards';
 import { presentFormLine } from './appearance';
-import { resolveStandeeDiffs, scenePlate, spokenCutout } from './art';
+import { resolveStandeeDiffs, resolveStandeeEars, scenePlate, spokenCutout } from './art';
 import { breathInhale } from './breath';
 import { createStandeeRenderer } from './figure';
 import {
-  approachChain, breathTiming, isActivelySpeaking, isBlinking, mouthChain, portraitSeed, revealedCount,
+  approachChain, breathIdentity, breathTiming, earTwitchPose, isActivelySpeaking, isBlinking, mouthChain, portraitSeed, revealedCount,
   weightsFromChain, typewriterParts, type BreathTiming, type SpeakerSide, type StandeeFrame,
 } from './standee';
 import type { CharacterForm } from './form';
@@ -487,6 +487,14 @@ export function mountStory(hooks: StoryHooks) {
     const diffs = standeeLine.file ? resolveStandeeDiffs(standeeLine.file) : { talk: null, talks: [], blink: null };
     const shapeCount = diffs.talks.length;
     const seed = standeeLine.file ? portraitSeed(standeeLine.file) : 0;
+    const ears = standeeLine.file ? resolveStandeeEars(standeeLine.file) : null;
+    // Mood plates of one body share the breath identity, so a face change does not restart the flick.
+    // The clock runs while this portrait speaks and while it waits (narration, a finished line).
+    const earSeed = standeeLine.file ? portraitSeed(breathIdentity(standeeLine.file, standeeLine.side)) : 0;
+    const earPose = ears ? earTwitchPose(now, earSeed, reduced) : { left: 0, right: 0 };
+    if (ears) motion.dataset.ears = 'on';
+    else delete motion.dataset.ears;
+    motion.dataset.ear = `${earPose.left.toFixed(3)}:${earPose.right.toFixed(3)}`;
     const mouthTarget = !reduced && speaking && shapeCount > 0 && renderer.talksReady
       ? mouthChain({ speaking: true, elapsedMs: elapsed, text: standeeLine.text, shapeCount, seed })
       : 0;
@@ -505,6 +513,9 @@ export function mountStory(hooks: StoryHooks) {
       closed: shaped.closed * mouthScale,
       talks: shaped.talks.map(weight => weight * mouthScale),
       blink: blinkMix,
+      ears,
+      earLeft: earPose.left,
+      earRight: earPose.right,
     });
   }
 
@@ -549,6 +560,8 @@ export function mountStory(hooks: StoryHooks) {
     typedShown = '';
     typedRest = '';
     motion.classList.remove('is-speaking');
+    delete motion.dataset.ears;
+    delete motion.dataset.ear;
     mouthPos = 0;
     blinkMix = 0;
     lastStandeeNow = 0;
