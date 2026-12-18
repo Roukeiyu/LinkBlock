@@ -126,23 +126,33 @@ export function plateUrl(file: string): string {
 export type StandeeDiffKind = 'talk' | 'blink';
 
 export interface StandeeDiff {
-  talk?: string;
+  /**
+   * Mouth plates. A string is the widest open plate (older single-plate entries).
+   * An array is ordered mild → wide, so the last plate is the fullest open mouth.
+   */
+  talk?: string | readonly string[];
+  /** Extra plates. With a string `talk`, these are milder shapes and are ordered first. */
+  talkVariants?: readonly string[];
   blink?: string;
 }
 
 /**
- * Mouth-open (`talk`) and blink plates, keyed by the portrait file already on the standee
+ * Mouth and blink plates, keyed by the portrait file already on the standee
  * (`scenePlate` / `spokenCutout`). Filename convention, masters under `art/review/expressions/`:
  *   `<portrait-key>-talk.webp`
+ *   `<portrait-key>-talk-<shape>.webp`
  *   `<portrait-key>-blink.webp`
  * where `portraitKey` is the file stem (`1-human`, `1-human-mood-soft`, `protagonist`, …).
  * Level 1 卢坎's human plate is `review/cutouts/1-human.webp` (key `1-human`).
- * His talk and blink masters are registered below. Anything absent here is breathing and
- * speaking cadence only — the view must not request a URL.
+ * His closed mouth is the base plate. `talk-half` is the half-open step and `talk` is fully open.
+ * Anything absent here is breathing only — the view must not request a URL.
  */
 export const STANDEE_DIFFS: Readonly<Record<string, StandeeDiff>> = {
   'review/cutouts/1-human.webp': {
-    talk: standeeDiffFile('1-human', 'talk'),
+    talk: [
+      standeeDiffFile('1-human', 'talk-half'),
+      standeeDiffFile('1-human', 'talk'),
+    ],
     blink: standeeDiffFile('1-human', 'blink'),
   },
 };
@@ -153,15 +163,32 @@ export function portraitKey(file: string): string {
   return name.replace(/\.webp(?:\?.*)?$/, '');
 }
 
-export function standeeDiffFile(key: string, kind: StandeeDiffKind): string {
+export function standeeDiffFile(key: string, kind: string): string {
   return `review/expressions/${key}-${kind}.webp`;
 }
 
-/** Diffs for the portrait on screen. Missing talk or blink stays null so nothing is fetched. */
+/**
+ * Talk plates mild → wide. A lone string stays a one-step open mouth.
+ * `talkVariants` on that string are the intermediate shapes and come first.
+ * An array is already mild → wide; variants append after it.
+ */
+export function talkShapes(entry: StandeeDiff | undefined): readonly string[] {
+  if (!entry) return [];
+  const extra = entry.talkVariants ? entry.talkVariants.filter(Boolean) : [];
+  if (typeof entry.talk === 'string') return [...extra, entry.talk].filter(Boolean);
+  if (entry.talk) return [...entry.talk, ...extra].filter(Boolean);
+  return extra;
+}
+
+/** Diffs for the portrait on screen. Missing talk or blink stays empty so nothing is fetched. */
 export function resolveStandeeDiffs(
   file: string,
   registry: Readonly<Record<string, StandeeDiff>> = STANDEE_DIFFS,
-): { talk: string | null; blink: string | null } {
-  const entry = registry[file];
-  return { talk: entry?.talk ?? null, blink: entry?.blink ?? null };
+): { talk: string | null; talks: readonly string[]; blink: string | null } {
+  const talks = talkShapes(registry[file]);
+  return {
+    talk: talks.length ? talks[talks.length - 1]! : null,
+    talks,
+    blink: registry[file]?.blink ?? null,
+  };
 }

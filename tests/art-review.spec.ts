@@ -213,7 +213,7 @@ test('expression portraits stay on the normal cutout canvas', async () => {
     for (const mood of ['soft', 'tense']) names.push(`17-${form}-ninety-mood-${mood}.webp`);
   }
   expect(names).toHaveLength(164);
-  const diffName = /^.+-(?:talk|blink)\.webp$/;
+  const diffName = /^.+-(?:talk(?:-[a-z0-9]+)?|blink)\.webp$/;
   const artNames = readdirSync(resolve('art/review/expressions')).sort();
   const publicNames = readdirSync(resolve('public/review/expressions')).sort();
   expect(artNames.filter(name => !diffName.test(name))).toEqual([...names].sort());

@@ -321,14 +321,26 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
       const rect = element.getBoundingClientRect();
       const stage = document.querySelector('#avg-stage')!.getBoundingClientRect();
       const image = document.querySelector('#avg-figure') as HTMLImageElement;
+      const style = getComputedStyle(element);
+      const tx = style.transform.startsWith('matrix(') ? Number(style.transform.split(',')[4]) : 0;
       return {
         mid: rect.x + rect.width / 2,
         limit: stage.x + stage.width * 0.5,
+        narrow: stage.width < 620,
+        right: style.right,
+        left: style.left,
+        tx,
         filter: getComputedStyle(image).filter,
         src: image.currentSrc || image.src,
       };
     });
-    expect(figure.mid, `${viewport.width}x${viewport.height}`).toBeLessThan(figure.limit);
+    if (figure.narrow) {
+      expect(figure.right, `${viewport.width}x${viewport.height}`).toBe('0px');
+      expect(Number.parseFloat(figure.left), `${viewport.width}x${viewport.height}`).toBeLessThan(0);
+      expect(figure.tx, `${viewport.width}x${viewport.height}`).toBeGreaterThan(0);
+    } else {
+      expect(figure.mid, `${viewport.width}x${viewport.height}`).toBeGreaterThan(figure.limit);
+    }
     expect(figure.src, `${viewport.width}x${viewport.height}`).toContain('protagonist.webp');
     expect(figure.filter, `${viewport.width}x${viewport.height}`).not.toContain('brightness');
   }
