@@ -97,6 +97,7 @@ export function isBlinking(nowMs: number, seed: number): boolean {
  * Costume identity for the breath clock. Mood faces share the body they sit on,
  * and narration keeps the plate already showing, so the inhale does not restart.
  * The protagonist is one hooded plate for every typed name.
+ * The clock only changes the phase. The chest itself does not sway or mirror.
  */
 export function breathIdentity(file: string, side: SpeakerSide): string {
   if (side === 'player') return 'protagonist';
@@ -106,8 +107,6 @@ export function breathIdentity(file: string, side: SpeakerSide): string {
 export interface BreathTiming {
   durationMs: number;
   delayMs: number;
-  /** Player sway leans the other way, so a speaker change is not the same loop. */
-  mirror: boolean;
 }
 
 export function breathTiming(file: string, side: SpeakerSide): BreathTiming {
@@ -116,7 +115,6 @@ export function breathTiming(file: string, side: SpeakerSide): BreathTiming {
   return {
     durationMs,
     delayMs: -(seed % durationMs),
-    mirror: side === 'player',
   };
 }
 
@@ -136,4 +134,143 @@ export function standeeFrame(args: {
   if (args.speaking) return args.mouthOpen && args.hasTalk ? 'talk' : 'base';
   if (args.blink && args.hasBlink) return 'blink';
   return 'base';
+}
+
+/** One plate of mouth opening. Attack and release each take about this long per step. */
+export const MOUTH_STEP_MS = 60;
+
+const MOUTH_PAUSE = /[，。！？…—、\s]/u;
+
+export interface MouthPulse {
+  start: number;
+  end: number;
+  /** 0 rests closed. 1 is the mildest talk plate. Higher values walk further toward the widest plate. */
+  peak: number;
+}
+
+function mouthSmooth(t: number): number {
+  const x = t < 0 ? 0 : t > 1 ? 1 : t;
+  return x * x * (3 - 2 * x);
+}
+
+/**
+ * How far this syllable opens. Plates are ordered mild to wide.
+ * One plate varies the blend against the closed mouth. Two or more plates
+ * keep light syllables on the mildest plate and send stronger ones to the widest,
+ * so the path still passes through every plate in between.
+ */
+export function syllablePeak(seed: number, index: number, ch: string, shapeCount: number): number {
+  if (shapeCount <= 0) return 0;
+  const code = ch.codePointAt(0) ?? 0;
+  let hash = (seed ^ Math.imul(index + 1, 0x9e3779b1) ^ code) >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d) >>> 0;
+  hash = (hash ^ (hash >>> 15)) >>> 0;
+  if (shapeCount === 1) return hash % 3 === 0 ? 0.62 : 1;
+  if (hash % 5 <= 1) return 1;
+  if (hash % 5 === 2 && shapeCount > 2) return shapeCount - 1;
+  return shapeCount;
+}
+
+/** Speech pulses for a whole line. Punctuation and spaces are closed rests. */
+export function mouthPulses(text: string, seed: number, shapeCount: number): MouthPulse[] {
+  const chars = Array.from(text);
+  const pulses: MouthPulse[] = [];
+  let index = 0;
+  let beat = 0;
+  let syllable = 0;
+  while (index < chars.length) {
+    const ch = chars[index]!;
+    const start = index * TYPE_CHAR_MS;
+    if (MOUTH_PAUSE.test(ch)) {
+      let next = index + 1;
+      while (next < chars.length && MOUTH_PAUSE.test(chars[next]!)) next++;
+      const endAt = next < chars.length ? next * TYPE_CHAR_MS : start + 120;
+      pulses.push({ start, end: Math.max(endAt, start + 48), peak: 0 });
+      index = next;
+      continue;
+    }
+    const timing = TALK_BEATS[beat % TALK_BEATS.length]!;
+    beat += 1;
+    const peak = syllablePeak(seed, syllable, ch, shapeCount);
+    syllable += 1;
+    const duration = timing.open + timing.close;
+    let next = index + 1;
+    while (next < chars.length && !MOUTH_PAUSE.test(chars[next]!) && next * TYPE_CHAR_MS < start + duration) next++;
+    let end = start + duration;
+    if (next < chars.length && MOUTH_PAUSE.test(chars[next]!)) end = Math.min(end, next * TYPE_CHAR_MS);
+    if (end <= start) end = start + MOUTH_STEP_MS;
+    pulses.push({ start, end, peak });
+    index = next;
+  }
+  return pulses;
+}
+
+function pulseAt(pulse: MouthPulse, now: number): number {
+  if (pulse.peak <= 0) return 0;
+  const dur = pulse.end - pulse.start;
+  const local = now - pulse.start;
+  if (local <= 0 || local >= dur) return 0;
+  const travel = MOUTH_STEP_MS * pulse.peak;
+  let attack = Math.min(travel, dur * 0.46);
+  let release = Math.min(travel, dur * 0.46);
+  if (attack + release > dur && attack + release > 0) {
+    const scale = dur / (attack + release);
+    attack *= scale;
+    release *= scale;
+  }
+  if (local < attack) return pulse.peak * mouthSmooth(local / Math.max(1, attack));
+  if (local > dur - release) return pulse.peak * mouthSmooth((dur - local) / Math.max(1, release));
+  const hold = (local - attack) / Math.max(1, dur - attack - release);
+  const dip = (1 - Math.sin(hold * Math.PI * 2)) * 0.035;
+  return pulse.peak - dip;
+}
+
+/**
+ * Mouth chain at this moment. 0 is closed. 1 is the mildest plate.
+ * 2 is the next plate, and so on. Values between integers are blends,
+ * so a wide syllable passes through every milder plate on the way up and back down.
+ */
+export function mouthChain(args: {
+  speaking: boolean;
+  elapsedMs: number;
+  text: string;
+  shapeCount: number;
+  seed: number;
+}): number {
+  if (!args.speaking || args.shapeCount <= 0 || args.elapsedMs < 0) return 0;
+  for (const pulse of mouthPulses(args.text, args.seed, args.shapeCount)) {
+    if (args.elapsedMs < pulse.start || args.elapsedMs >= pulse.end) continue;
+    return pulseAt(pulse, args.elapsedMs);
+  }
+  return 0;
+}
+
+/** Move at most one chain step per `msPerUnit`, so a jump cannot skip a mouth shape. */
+export function approachChain(current: number, target: number, dtMs: number, msPerUnit = MOUTH_STEP_MS): number {
+  if (dtMs <= 0 || msPerUnit <= 0) return current;
+  const maxStep = dtMs / msPerUnit;
+  const delta = target - current;
+  if (Math.abs(delta) <= maxStep) return target;
+  return current + Math.sign(delta) * maxStep;
+}
+
+/** Split a chain position into closed-base and talk-plate weights. The weights sum to 1. */
+export function weightsFromChain(position: number, shapeCount: number): { closed: number; talks: number[] } {
+  const talks = Array.from({ length: Math.max(0, shapeCount) }, () => 0);
+  if (shapeCount <= 0 || position <= 0) return { closed: 1, talks };
+  const place = Math.min(shapeCount, position);
+  const lower = Math.floor(place);
+  const frac = place - lower;
+  let closed = 0;
+  const give = (slot: number, weight: number) => {
+    if (weight <= 0) return;
+    if (slot <= 0) closed += weight;
+    else talks[slot - 1] += weight;
+  };
+  if (frac === 0) give(lower, 1);
+  else {
+    give(lower, 1 - frac);
+    give(lower + 1, frac);
+  }
+  return { closed, talks };
 }

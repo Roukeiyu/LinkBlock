@@ -2,9 +2,11 @@ import { LEVELS, levelById } from '../levels';
 import type { RewardId } from '../rewards';
 import { presentFormLine } from './appearance';
 import { resolveStandeeDiffs, scenePlate, spokenCutout } from './art';
+import { breathInhale } from './breath';
+import { createStandeeRenderer } from './figure';
 import {
-  breathTiming, isActivelySpeaking, isBlinking, mouthOpen, portraitSeed, revealedCount, standeeFrame,
-  typewriterParts, type SpeakerSide, type StandeeFrame,
+  approachChain, breathTiming, isActivelySpeaking, isBlinking, mouthChain, portraitSeed, revealedCount,
+  weightsFromChain, typewriterParts, type BreathTiming, type SpeakerSide, type StandeeFrame,
 } from './standee';
 import type { CharacterForm } from './form';
 import {
@@ -135,8 +137,10 @@ export function mountStory(hooks: StoryHooks) {
   const bg = document.querySelector<HTMLImageElement>('#avg-bg')!;
   const figure = document.querySelector<HTMLImageElement>('#avg-figure')!;
   const motion = document.querySelector<HTMLElement>('.avg-figure-motion')!;
+  const speak = document.querySelector<HTMLElement>('.avg-figure-speak')!;
   const talkFigure = document.querySelector<HTMLImageElement>('#avg-figure-talk')!;
   const blinkFigure = document.querySelector<HTMLImageElement>('#avg-figure-blink')!;
+  const renderer = createStandeeRenderer({ motion, speak, base: figure });
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const autoButton = document.querySelector<HTMLButtonElement>('#avg-auto')!;
   const skipAllButton = document.querySelector<HTMLButtonElement>('#avg-skip-all')!;
@@ -172,6 +176,10 @@ export function mountStory(hooks: StoryHooks) {
   let typedShown = '';
   let typedRest = '';
   let standeeLine: { token: string; text: string; side: SpeakerSide; file: string | null; started: number } | null = null;
+  let breathClock: BreathTiming | null = null;
+  let mouthPos = 0;
+  let blinkMix = 0;
+  let lastStandeeNow = 0;
 
   for (const image of [talkFigure, blinkFigure]) {
     image.addEventListener('load', () => { if (image.naturalWidth > 0) image.classList.add('is-ready'); });
@@ -448,18 +456,22 @@ export function mountStory(hooks: StoryHooks) {
   }
 
   function applyBreath(file: string | null, side: SpeakerSide) {
-    if (!file) return;
+    if (!file) {
+      breathClock = null;
+      delete motion.dataset.breath;
+      return;
+    }
     const timing = breathTiming(file, side);
-    const stamp = `${timing.durationMs}:${timing.delayMs}:${timing.mirror ? 1 : 0}`;
+    breathClock = timing;
+    const stamp = `${timing.durationMs}:${timing.delayMs}`;
     if (motion.dataset.breath === stamp) return;
     motion.dataset.breath = stamp;
-    motion.style.setProperty('--avg-breath-duration', `${timing.durationMs}ms`);
-    motion.style.setProperty('--avg-breath-delay', `${timing.delayMs}ms`);
-    motion.classList.toggle('is-mirror', timing.mirror);
   }
 
   function stepStandee(now: number) {
     if (!standeeLine) return;
+    const dt = lastStandeeNow ? Math.min(64, Math.max(0, now - lastStandeeNow)) : 16;
+    lastStandeeNow = now;
     const reduced = reducedMotion.matches;
     const elapsed = now - standeeLine.started;
     const length = Array.from(standeeLine.text).length;
@@ -472,17 +484,28 @@ export function mountStory(hooks: StoryHooks) {
     });
     if (!textHidden && !gating) paintTyped(standeeLine.text, shown);
     motion.classList.toggle('is-speaking', speaking);
-    const diffs = standeeLine.file ? resolveStandeeDiffs(standeeLine.file) : { talk: null, blink: null };
-    const revealed = typewriterParts(standeeLine.text, shown).typed;
-    const frame = standeeFrame({
-      reducedMotion: reduced || gating,
-      speaking,
-      mouthOpen: mouthOpen({ speaking, elapsedMs: elapsed, revealedText: revealed }),
-      blink: standeeLine.file ? isBlinking(now, portraitSeed(standeeLine.file)) : false,
-      hasTalk: Boolean(diffs.talk) && talkFigure.classList.contains('is-ready'),
-      hasBlink: Boolean(diffs.blink) && blinkFigure.classList.contains('is-ready'),
+    const diffs = standeeLine.file ? resolveStandeeDiffs(standeeLine.file) : { talk: null, talks: [], blink: null };
+    const shapeCount = diffs.talks.length;
+    const seed = standeeLine.file ? portraitSeed(standeeLine.file) : 0;
+    const mouthTarget = !reduced && speaking && shapeCount > 0 && renderer.talksReady
+      ? mouthChain({ speaking: true, elapsedMs: elapsed, text: standeeLine.text, shapeCount, seed })
+      : 0;
+    mouthPos = shapeCount === 0 || reduced ? 0 : approachChain(mouthPos, mouthTarget, dt);
+    const blinkTarget = !reduced && !speaking && Boolean(diffs.blink) && renderer.blinkReady && isBlinking(now, seed) ? 1 : 0;
+    blinkMix = reduced ? 0 : approachChain(blinkMix, blinkTarget, dt, 50);
+    const shaped = weightsFromChain(mouthPos, shapeCount);
+    const mouthScale = 1 - blinkMix;
+    const frame: StandeeFrame = blinkMix > 0.55 && mouthPos < 0.35 ? 'blink' : mouthPos > 0.28 ? 'talk' : 'base';
+    showStandeeFrame(reduced ? 'base' : frame);
+    const inhale = reduced || !breathClock ? 0 : breathInhale(now, breathClock);
+    motion.dataset.inhale = inhale.toFixed(3);
+    motion.dataset.mouth = mouthPos.toFixed(3);
+    renderer.draw({
+      inhale,
+      closed: shaped.closed * mouthScale,
+      talks: shaped.talks.map(weight => weight * mouthScale),
+      blink: blinkMix,
     });
-    showStandeeFrame(frame);
   }
 
   function ensureStandeeLoop() {
@@ -511,9 +534,10 @@ export function mountStory(hooks: StoryHooks) {
       standeeLine.file = next.file;
     }
     applyBreath(next.file, next.side);
-    const diffs = next.file ? resolveStandeeDiffs(next.file) : { talk: null, blink: null };
+    const diffs = next.file ? resolveStandeeDiffs(next.file) : { talk: null, talks: [] as string[], blink: null };
     setDiff(talkFigure, diffs.talk);
     setDiff(blinkFigure, diffs.blink);
+    renderer.setPlates(diffs.talks, diffs.blink, hooks.asset);
     stepStandee(performance.now());
     ensureStandeeLoop();
   }
@@ -525,9 +549,13 @@ export function mountStory(hooks: StoryHooks) {
     typedShown = '';
     typedRest = '';
     motion.classList.remove('is-speaking');
+    mouthPos = 0;
+    blinkMix = 0;
+    lastStandeeNow = 0;
     showStandeeFrame('base');
     setDiff(talkFigure, null);
     setDiff(blinkFigure, null);
+    renderer.release();
   }
 
   function setImage(image: HTMLImageElement, file: string | null, alt: string) {

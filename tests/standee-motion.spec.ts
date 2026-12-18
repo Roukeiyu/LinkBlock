@@ -1,5 +1,54 @@
 import { expect, test, type Page } from '@playwright/test';
 
+function opaqueWidth(data: number[], y0: number, y1: number, w: number) {
+  let left = w;
+  let right = -1;
+  for (let y = y0; y < y1; y++) {
+    for (let x = 0; x < w; x++) {
+      if ((data[(y * w + x) * 4 + 3] ?? 0) <= 40) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+    }
+  }
+  return right < left ? 0 : right - left;
+}
+
+/** Compare a low inhale with a high one. The chest moves; the feet stay put; the head moves less. */
+async function sampleBreath(page: Page) {
+  const shots: { inhale: number; data: number[]; w: number; h: number }[] = [];
+  for (let i = 0; i < 12; i++) {
+    const shot = await page.evaluate(() => {
+      const canvas = document.querySelector('.avg-figure-canvas') as HTMLCanvasElement | null;
+      const motion = document.querySelector('.avg-figure-motion') as HTMLElement;
+      if (!canvas || canvas.width < 2) return null;
+      const w = 120;
+      const h = 160;
+      const copy = document.createElement('canvas');
+      copy.width = w;
+      copy.height = h;
+      const context = copy.getContext('2d', { willReadFrequently: true });
+      if (!context) return null;
+      context.drawImage(canvas, 0, 0, w, h);
+      return { inhale: Number(motion.dataset.inhale ?? '0'), data: Array.from(context.getImageData(0, 0, w, h).data), w, h };
+    });
+    if (shot) shots.push(shot);
+    await page.waitForTimeout(180);
+  }
+  expect(shots.length).toBeGreaterThan(8);
+  const low = shots.reduce((best, shot) => shot.inhale < best.inhale ? shot : best);
+  const high = shots.reduce((best, shot) => shot.inhale > best.inhale ? shot : best);
+  expect(high.inhale - low.inhale).toBeGreaterThan(0.28);
+  const width = (shot: { data: number[]; h: number; w: number }, y0: number, y1: number) => opaqueWidth(shot.data, y0, y1, shot.w);
+  const bottom = { low: width(low, low.h - 14, low.h - 2), high: width(high, high.h - 14, high.h - 2) };
+  const chest = { low: width(low, Math.round(low.h * 0.36), Math.round(low.h * 0.5)), high: width(high, Math.round(high.h * 0.36), Math.round(high.h * 0.5)) };
+  const head = { low: width(low, Math.round(low.h * 0.08), Math.round(low.h * 0.18)), high: width(high, Math.round(high.h * 0.08), Math.round(high.h * 0.18)) };
+  return {
+    bottom: high.inhale >= low.inhale ? bottom.high - bottom.low : bottom.low - bottom.high,
+    chest: chest.high - chest.low,
+    head: Math.abs(head.high - head.low),
+  };
+}
+
 async function openStory(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
@@ -11,7 +60,7 @@ async function openStory(page: Page) {
 test('standees breathe from the feet, speak only while a line is revealing, and do not fetch missing diffs', async ({ page }) => {
   const diffRequests: string[] = [];
   page.on('request', request => {
-    if (/-(?:talk|blink)\.webp/.test(request.url())) diffRequests.push(request.url());
+    if (/-(?:talk(?:-[a-z0-9]+)?|blink)\.webp/.test(request.url())) diffRequests.push(request.url());
   });
   await openStory(page);
   const advance = page.locator('#avg-advance');
@@ -78,41 +127,72 @@ test('standees breathe from the feet, speak only while a line is revealing, and 
   expect(idleFrame === 'base' || idleFrame === 'blink').toBe(true);
 
   const motion = page.locator('.avg-figure-motion');
-  const origin = await motion.evaluate(element => {
+  await expect(motion).toHaveAttribute('data-renderer', 'webgl');
+  const posed = await motion.evaluate(element => {
     const style = getComputedStyle(element);
-    const [x, y] = style.transformOrigin.split(' ').map(value => Number.parseFloat(value));
-    const rect = element.getBoundingClientRect();
-    return { x, y, width: rect.width, height: rect.height, name: style.animationName };
+    return { name: style.animationName, transform: style.transform };
   });
-  expect(origin.name).toBe('avg-breathe');
-  expect(Math.abs(origin.x - origin.width / 2)).toBeLessThan(2);
-  expect(Math.abs(origin.y - origin.height)).toBeLessThan(2);
-  const poses = new Set<string>();
-  for (let i = 0; i < 6; i++) {
-    poses.add(await motion.evaluate(element => getComputedStyle(element).transform));
-    await page.waitForTimeout(160);
-  }
-  expect(poses.size).toBeGreaterThan(1);
+  expect(posed.name).toBe('none');
+  expect(posed.transform === 'none' || posed.transform === 'matrix(1, 0, 0, 1, 0, 0)').toBe(true);
 
   const slot = await page.locator('#avg-figure-slot').boundingBox();
   const stage = await page.locator('#avg-stage').boundingBox();
   expect(slot!.x + slot!.width / 2).toBeLessThan(stage!.x + stage!.width * 0.5);
+  await page.locator('#avg-stage').screenshot({ path: '/opt/cursor/artifacts/lukan-breath.png' });
+  const breath = await sampleBreath(page);
+  expect(Math.abs(breath.bottom)).toBeLessThanOrEqual(1);
+  expect(breath.chest).toBeGreaterThan(0);
+  expect(breath.head).toBeLessThanOrEqual(Math.max(1, breath.chest));
 
-  let mirrored = false;
-  for (let i = 0; i < 12 && !mirrored; i++) {
+  let player = false;
+  for (let i = 0; i < 12 && !player; i++) {
     await advance.click();
-    mirrored = await page.evaluate(() => {
+    player = await page.evaluate(() => {
       const speaker = document.querySelector('#avg-speaker') as HTMLElement;
       const figure = document.querySelector('#avg-figure') as HTMLImageElement;
-      const motion = document.querySelector('.avg-figure-motion') as HTMLElement;
+      const panel = document.querySelector('.avg-panel') as HTMLElement;
       const name = speaker.hidden ? '' : speaker.textContent ?? '';
-      return name === '我' && (figure.currentSrc || figure.src).includes('protagonist.webp') && motion.classList.contains('is-mirror');
+      return name === '我' && panel.classList.contains('is-player') && (figure.currentSrc || figure.src).includes('protagonist.webp');
     });
   }
-  expect(mirrored).toBe(true);
-  await expect(motion).toHaveCSS('animation-name', 'avg-breathe-mirror');
+  expect(player).toBe(true);
+  const playerBox = await page.locator('#avg-figure-slot').boundingBox();
+  const playerStage = await page.locator('#avg-stage').boundingBox();
+  expect(playerBox!.x + playerBox!.width / 2).toBeGreaterThan(playerStage!.x + playerStage!.width * 0.5);
+  await page.locator('#avg-stage').screenshot({ path: '/opt/cursor/artifacts/player-standee-right.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const phone = await page.evaluate(() => {
+    const slot = document.querySelector('#avg-figure-slot') as HTMLElement;
+    const rect = slot.getBoundingClientRect();
+    const stage = document.querySelector('#avg-stage')!.getBoundingClientRect();
+    const controls = document.querySelector('.avg-controls')!.getBoundingClientRect();
+    const style = getComputedStyle(slot);
+    const tx = style.transform.startsWith('matrix(') ? Number(style.transform.split(',')[4]) : 0;
+    return {
+      right: style.right,
+      left: style.left,
+      tx,
+      seenLeft: Math.max(rect.left, stage.left),
+      seenRight: Math.min(rect.right, stage.right),
+      stageLeft: stage.left,
+      stageRight: stage.right,
+      controlsTop: controls.top,
+      stageBottom: stage.bottom,
+    };
+  });
+  expect(phone.right).toBe('0px');
+  expect(Number.parseFloat(phone.left)).toBeLessThan(0);
+  expect(phone.tx).toBeGreaterThan(0);
+  expect(phone.seenRight).toBeGreaterThan(phone.seenLeft);
+  expect(phone.stageRight - phone.seenRight).toBeLessThan(28);
+  expect(phone.controlsTop).toBeLessThan(phone.stageBottom);
+  await page.locator('#avg-stage').screenshot({ path: '/opt/cursor/artifacts/player-standee-right-mobile.png' });
   const requested = [...new Set(diffRequests.map(url => url.split('/').pop()))].sort();
-  expect(requested).toEqual(['1-human-blink.webp?v=avg-diff-1', '1-human-talk.webp?v=avg-diff-1']);
+  expect(requested).toEqual([
+    '1-human-blink.webp?v=avg-diff-1',
+    '1-human-talk-half.webp?v=avg-diff-1',
+    '1-human-talk.webp?v=avg-diff-1',
+  ]);
 
   const beforeReview = diffRequests.length;
   const review = await page.goto('/review/rewards.html');
@@ -151,7 +231,7 @@ test('reduced motion keeps the standee still and shows the line at once', async 
 test('卢坎 swaps base, talk, and blink without moving the frame', async ({ page }) => {
   const failed: string[] = [];
   page.on('response', response => {
-    if (/1-human-(?:talk|blink)\.webp/.test(response.url()) && response.status() >= 400) {
+    if (/1-human-(?:talk(?:-[a-z0-9]+)?|blink)\.webp/.test(response.url()) && response.status() >= 400) {
       failed.push(`${response.status()} ${response.url()}`);
     }
   });
@@ -204,26 +284,21 @@ test('卢坎 swaps base, talk, and blink without moving the frame', async ({ pag
   const atTalk = await measure();
   await slot.screenshot({ path: '/opt/cursor/artifacts/lukan-talk.png' });
 
-  const seen = new Set<string>();
-  const started = Date.now();
-  while (Date.now() - started < 12000 && !(seen.has('base') && seen.has('blink'))) {
-    const current = await frame.getAttribute('data-frame');
-    const box = await measure();
-    expect(Math.abs(box.x - atTalk.x)).toBeLessThan(1);
-    expect(Math.abs(box.y - atTalk.y)).toBeLessThan(1);
-    expect(Math.abs(box.w - atTalk.w)).toBeLessThan(1);
-    expect(Math.abs(box.h - atTalk.h)).toBeLessThan(1);
-    if (current === 'base' && !seen.has('base')) {
-      await slot.screenshot({ path: '/opt/cursor/artifacts/lukan-base.png' });
-      seen.add('base');
-    }
-    if (current === 'blink' && !seen.has('blink')) {
-      await slot.screenshot({ path: '/opt/cursor/artifacts/lukan-blink.png' });
-      seen.add('blink');
-    }
-    await page.waitForTimeout(30);
-  }
-  expect([...seen].sort()).toEqual(['base', 'blink']);
+  await expect.poll(() => frame.getAttribute('data-frame'), { timeout: 15000 }).toBe('base');
+  const atBase = await measure();
+  expect(Math.abs(atBase.x - atTalk.x)).toBeLessThan(1);
+  expect(Math.abs(atBase.y - atTalk.y)).toBeLessThan(1);
+  expect(Math.abs(atBase.w - atTalk.w)).toBeLessThan(1);
+  expect(Math.abs(atBase.h - atTalk.h)).toBeLessThan(1);
+  await slot.screenshot({ path: '/opt/cursor/artifacts/lukan-base.png' });
+  // A blink period is at most 6.5s, so the next close falls inside this wait.
+  await expect.poll(() => frame.getAttribute('data-frame'), { timeout: 8000, intervals: [16] }).toBe('blink');
+  const atBlink = await measure();
+  expect(Math.abs(atBlink.x - atTalk.x)).toBeLessThan(1);
+  expect(Math.abs(atBlink.y - atTalk.y)).toBeLessThan(1);
+  expect(Math.abs(atBlink.w - atTalk.w)).toBeLessThan(1);
+  expect(Math.abs(atBlink.h - atTalk.h)).toBeLessThan(1);
+  await slot.screenshot({ path: '/opt/cursor/artifacts/lukan-blink.png' });
 
   const layers = await page.evaluate(() => {
     const figure = document.querySelector('#avg-figure') as HTMLImageElement;

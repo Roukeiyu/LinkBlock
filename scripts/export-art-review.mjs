@@ -103,14 +103,16 @@ for (const form of ['human', 'monster']) {
     copyFileSync(source, resolve(expressionPublic, `${stem}.webp`));
   }
 }
-// Mouth-open and blink diffs are optional. A portrait without one is not an error.
+// Mouth-shape and blink diffs are optional. A portrait without one is not an error.
+// Names: `<key>-talk.webp`, `<key>-talk-<shape>.webp`, `<key>-blink.webp`.
 // They share the expression canvas so a swap cannot move the standee.
+const standeeDiffName = /-(?:talk(?:-[a-z0-9]+)?|blink)\.webp$/;
 for (const name of readdirSync(expressionPublic)) {
-  if (!/-(?:talk|blink)\.webp$/.test(name)) continue;
+  if (!standeeDiffName.test(name)) continue;
   if (!existsSync(resolve(root, 'art/review/expressions', name))) unlinkSync(resolve(expressionPublic, name));
 }
 for (const name of readdirSync(resolve(root, 'art/review/expressions'))) {
-  if (!/-(?:talk|blink)\.webp$/.test(name)) continue;
+  if (!standeeDiffName.test(name)) continue;
   const source = resolve(root, 'art/review/expressions', name);
   const meta = await sharp(source).metadata();
   if (meta.width !== 864 || meta.height !== 1152 || !meta.hasAlpha) {
