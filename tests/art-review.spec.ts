@@ -1349,6 +1349,11 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
   await expect(page.locator('nav a[aria-current="page"]')).toHaveText('卢坎动态');
   await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
   await expect(page.locator('#status')).not.toContainText('失败');
+  expect(await page.evaluate(() => (window as unknown as { __rigPose: () => { renderer: string } }).__rigPose().renderer)).toBe('WebGL');
+  await expect(page.locator('#tail')).toHaveValue('16');
+  await expect(page.locator('#tail')).toHaveAttribute('max', '36');
+  await expect(page.locator('#tail-out')).toHaveText('16.0°');
+  expect(await page.locator('.actions button').evaluateAll(nodes => nodes.map(node => node.id))).toEqual(['talk', 'blink-once', 'twitch', 'tail-flick', 'pause']);
   const stage = page.locator('#stage');
   await expect(stage).toBeVisible();
   const painted = await stage.evaluate((canvas: HTMLCanvasElement) => {
@@ -1369,9 +1374,18 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
 
   await page.getByRole('button', { name: '悲伤 / 失落（飞机耳）' }).click();
   await expect.poll(() => page.evaluate(() => {
-    const pose = (window as unknown as { __rigPose: () => { earBaseL: number, earBaseR: number, tailBias: number, separation: number } }).__rigPose();
-    return { earL: pose.earBaseL < -30, earR: pose.earBaseR > 30, tail: pose.tailBias < -8, separation: pose.separation < 0.05 };
-  })).toEqual({ earL: true, earR: true, tail: true, separation: true });
+    const pose = (window as unknown as { __rigPose: () => { earBaseL: number, earBaseR: number, tailBias: number, tailOmega: number, tailAmp: number, separation: number } }).__rigPose();
+    const probe = (window as unknown as { __tailProbe: () => { anchor: number, near: number, root: number } }).__tailProbe();
+    return {
+      earL: pose.earBaseL < -30,
+      earR: pose.earBaseR > 30,
+      tail: pose.tailBias < -16,
+      slow: pose.tailOmega < 1.05 && pose.tailOmega > 0.7,
+      small: pose.tailAmp < 0.35,
+      separation: pose.separation < 0.05,
+      anchor: probe.root < 0.75 && probe.near < 4 && probe.anchor < 4,
+    };
+  })).toEqual({ earL: true, earR: true, tail: true, slow: true, small: true, separation: true, anchor: true });
 
   await page.locator('#tilt').fill('14');
   await expect(page.locator('#tilt-out')).toHaveText('14.0°');
@@ -1386,9 +1400,45 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
 
   await page.getByRole('button', { name: '开心（活跃摇尾）' }).click();
   await expect.poll(() => page.evaluate(() => {
-    const pose = (window as unknown as { __rigPose: () => { tailBias: number, separation: number, happy: number } }).__rigPose();
-    return { tail: pose.tailBias > 4, happy: pose.happy > 0.8, separation: pose.separation < 0.05 };
-  })).toEqual({ tail: true, happy: true, separation: true });
+    const pose = (window as unknown as { __rigPose: () => { tailBias: number, tailOmega: number, tailAmp: number, separation: number, happy: number } }).__rigPose();
+    const probe = (window as unknown as { __tailProbe: () => { anchor: number, near: number, root: number, tipY: number, tipX: number, rootX: number, rootY: number, len: number } }).__tailProbe();
+    return {
+      tail: pose.tailBias > 12,
+      fast: pose.tailOmega > 6.4,
+      wide: pose.tailAmp > 1.45,
+      happy: pose.happy > 0.9,
+      separation: pose.separation < 0.05,
+      anchor: probe.root < 0.75 && probe.near < 4 && probe.anchor < 4,
+      tip: probe.tipY > 880 && probe.tipX < 530 && probe.len > 350,
+      rootAtHip: Math.hypot(probe.rootX - 541, probe.rootY - 531) < 2,
+    };
+  })).toEqual({ tail: true, fast: true, wide: true, happy: true, separation: true, anchor: true, tip: true, rootAtHip: true });
+
+  await page.locator('#tail').fill('36');
+  await expect(page.locator('#tail-out')).toHaveText('36.0°');
+  const extremes = await page.evaluate(async () => {
+    const sleep = () => new Promise(requestAnimationFrame);
+    const read = () => {
+      const probe = (window as unknown as { __tailProbe: () => { anchor: number, near: number, root: number } }).__tailProbe();
+      return Math.max(probe.anchor, probe.near, probe.root);
+    };
+    let worst = 0;
+    for (let i = 0; i < 70; i++) {
+      await sleep();
+      worst = Math.max(worst, read());
+    }
+    (document.querySelector('#tail-flick') as HTMLButtonElement).click();
+    let sawFlick = false;
+    for (let i = 0; i < 80; i++) {
+      await sleep();
+      worst = Math.max(worst, read());
+      const spring = (window as unknown as { __rigPose: () => { tailSpring: number } }).__rigPose().tailSpring;
+      if (Math.abs(spring) > 0.12) sawFlick = true;
+    }
+    return { worst, sawFlick };
+  });
+  expect(extremes.sawFlick).toBe(true);
+  expect(extremes.worst).toBeLessThan(4);
 
   await page.getByRole('button', { name: '说话口型' }).click();
   await expect(page.getByRole('button', { name: '说话口型' })).toHaveAttribute('aria-pressed', 'true');
@@ -1400,6 +1450,8 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
   await expect(page.getByRole('button', { name: '平时（立耳）' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: '说话口型' })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#airplane')).toHaveValue('42');
+  await expect(page.locator('#tail')).toHaveValue('16');
+  await expect(page.locator('#tail-out')).toHaveText('16.0°');
 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

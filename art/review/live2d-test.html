@@ -50,7 +50,7 @@ summary::-webkit-details-marker{display:none}
 <header>
   <p>封林 / 美术审阅</p>
   <h1>卢坎魔物版</h1>
-  <p>五层伪 Live2D 预览。尾巴在身体后面摆，胸口单独起伏；双耳画在头后面，并和头、口型、眨眼锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
+  <p>五层伪 Live2D 预览。尾巴在身体后面沿尾根分段弯曲，尖端会滞后甩动；胸口单独起伏；双耳画在头后面，并和头、口型、眨眼锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
   <nav aria-label="审阅">
     <a href="rewards.html">奖励图片</a>
     <a href="enemies.html">Boss / 小怪 / 玩家</a>
@@ -74,14 +74,15 @@ summary::-webkit-details-marker{display:none}
         <button type="button" data-mood="sad" aria-pressed="false">悲伤 / 失落（飞机耳）</button>
         <button type="button" data-mood="happy" aria-pressed="false">开心（活跃摇尾）</button>
       </div>
-      <p id="mood-note">立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上。</p>
+      <p id="mood-note">立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢而明显地左右摆。</p>
     </section>
     <section>
       <h2>动作</h2>
       <div class="actions">
         <button type="button" id="talk" aria-pressed="false">说话口型</button>
-        <button type="button" id="twitch">抖一下耳朵</button>
         <button type="button" id="blink-once">眨眼</button>
+        <button type="button" id="twitch">抖一下耳朵</button>
+        <button type="button" id="tail-flick">甩一下尾巴</button>
         <button type="button" id="pause" aria-pressed="false">暂停</button>
       </div>
     </section>
@@ -93,8 +94,8 @@ summary::-webkit-details-marker{display:none}
       <label class="slider">歪头幅度 <output id="tilt-out">3.8°</output>
         <input id="tilt" type="range" min="0" max="14" step="0.1" value="3.8">
       </label>
-      <label class="slider">摇尾幅度 <output id="tail-out">10°</output>
-        <input id="tail" type="range" min="0" max="28" step="0.5" value="10">
+      <label class="slider">摇尾幅度 <output id="tail-out">16.0°</output>
+        <input id="tail" type="range" min="0" max="36" step="0.5" value="16">
       </label>
       <label class="slider">呼吸幅度 <output id="breath-out">1.00</output>
         <input id="breath" type="range" min="0" max="2" step="0.05" value="1">
@@ -124,11 +125,13 @@ const outputs = {
   breath: document.querySelector('#breath-out'),
 };
 const NOTES = {
-  idle: '立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上。',
-  sad: '双耳向外摊成飞机耳，头稍低下，尾巴放慢下垂。',
-  happy: '尾巴摆得更欢，耳朵仍立着，偶尔多抖一下。',
+  idle: '立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢而明显地左右摆。',
+  sad: '双耳向外摊成飞机耳，头稍低下，尾巴低垂收拢，只有尖端在慢慢晃。',
+  happy: '尾巴扬起，快速大幅摇摆，尖端带着弹性甩动；耳朵仍立着，偶尔多抖一下。',
 };
-const DEFAULTS = { airplane: 42, tilt: 3.8, tail: 10, breath: 1 };
+const DEFAULTS = { airplane: 42, tilt: 3.8, tail: 16, breath: 1 };
+const TAIL_COLS = 24;
+const TAIL_ROWS = 36;
 
 const BREATH = { chestX: 0.538, chestY: 0.34, liftPx: 26, bulge: 0.2 };
 const SEAM = { x: 0.52, y: 0.214 };
@@ -189,6 +192,184 @@ function deform(x, y, amount, amp) {
   };
 }
 
+function tailSwing(t) {
+  return smoothstep(t / 0.25) * smoothstep((t - 0.02) / 0.04);
+}
+function tailBendAngle(t, pose) {
+  const swing = tailSwing(t);
+  let angle = pose.tailRot * swing;
+  angle += Math.pow(t, 1.5) * Math.sin(pose.tailPhase - 1.15 * t) * pose.tailWhip;
+  angle += smoothstep((t - 0.7) / 0.3) * Math.sin(pose.tailPhase - 2.2 * t) * pose.tailCurl;
+  angle += pose.tailLag * Math.pow(t, 1.45) * swing;
+  return angle;
+}
+function buildTailField(image, rootX, rootY) {
+  const scratch = document.createElement('canvas');
+  scratch.width = W;
+  scratch.height = H;
+  const ctx = scratch.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('无法读取尾巴贴图');
+  ctx.drawImage(image, 0, 0, W, H);
+  const data = ctx.getImageData(0, 0, W, H).data;
+  const rowX = new Float64Array(H);
+  const rowN = new Uint32Array(H);
+  let maxY = Math.round(rootY);
+  let farR = 1;
+  let tipX = rootX;
+  let tipY = rootY;
+  for (let y = 0; y < H; y++) {
+    let sx = 0;
+    let n = 0;
+    const row = y * W * 4;
+    for (let x = 0; x < W; x++) {
+      if (data[row + x * 4 + 3] <= 24) continue;
+      sx += x;
+      n += 1;
+      const r = Math.hypot(x - rootX, y - rootY);
+      if (r > farR) { farR = r; tipX = x; tipY = y; }
+    }
+    rowN[y] = n;
+    if (n) {
+      rowX[y] = sx / n;
+      if (y > maxY) maxY = y;
+    }
+  }
+  const raw = [{ x: rootX, y: rootY }];
+  const y0 = Math.round(rootY);
+  for (let y = y0 + 4; y <= maxY; y += 4) {
+    let sx = 0;
+    let sw = 0;
+    for (let yy = y - 2; yy <= y + 2; yy++) {
+      if (yy >= 0 && yy < H && rowN[yy]) { sx += rowX[yy]; sw += 1; }
+    }
+    if (sw) raw.push({ x: sx / sw, y });
+  }
+  if (raw.length < 2) throw new Error('尾巴贴图是空的');
+  for (let pass = 0; pass < 2; pass++) {
+    const xs = raw.map(point => point.x);
+    for (let i = 1; i < raw.length - 1; i++) raw[i].x = (xs[i - 1] + xs[i] * 2 + xs[i + 1]) / 4;
+  }
+  raw[0].x = rootX;
+  raw[0].y = rootY;
+  let arc = 0;
+  raw[0].arc = 0;
+  raw[0].t = 0;
+  for (let i = 1; i < raw.length; i++) {
+    arc += Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y);
+    raw[i].arc = arc;
+  }
+  const len = arc || 1;
+  for (const point of raw) point.t = point.arc / len;
+  return { pts: raw, len, rootX, rootY, tipX, tipY, farR };
+}
+function bindTailVertex(x, y, field) {
+  const pts = field.pts;
+  const last = pts.length - 1;
+  if (y <= pts[0].y + 0.01) return { i: 0, u: 0, ox: 0, oy: 0, t: 0, pin: true, x, y };
+  if (y >= pts[last].y) {
+    const tip = pts[last];
+    return { i: last - 1, u: 1, ox: x - tip.x, oy: y - tip.y, t: 1, pin: false, x, y };
+  }
+  let lo = 0;
+  let hi = last - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid + 1].y < y) lo = mid + 1;
+    else hi = mid;
+  }
+  const i = lo;
+  const y0 = pts[i].y;
+  const y1 = pts[i + 1].y;
+  const u = y1 === y0 ? 0 : (y - y0) / (y1 - y0);
+  const sx = pts[i].x + (pts[i + 1].x - pts[i].x) * u;
+  const sy = pts[i].y + (pts[i + 1].y - pts[i].y) * u;
+  const t = pts[i].t + (pts[i + 1].t - pts[i].t) * u;
+  return { i, u, ox: x - sx, oy: y - sy, t, pin: false, x, y };
+}
+function placeTailVertex(binding, pose, integrated) {
+  if (binding.pin) return { x: binding.x, y: binding.y };
+  const i = binding.i;
+  const u = binding.u;
+  const px = integrated[i * 2] + (integrated[(i + 1) * 2] - integrated[i * 2]) * u;
+  const py = integrated[i * 2 + 1] + (integrated[(i + 1) * 2 + 1] - integrated[i * 2 + 1]) * u;
+  const angle = tailBendAngle(binding.t, pose);
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return {
+    x: px + c * binding.ox - s * binding.oy,
+    y: py + s * binding.ox + c * binding.oy + pose.tailBounce * Math.pow(binding.t, 1.7),
+  };
+}
+function initTailDeform(cols, rows) {
+  const count = (cols + 1) * (rows + 1);
+  tailDeformed = new Float32Array(count * 2);
+  tailBind = new Array(count);
+  let index = 0;
+  for (let y = 0; y <= rows; y++) {
+    for (let x = 0; x <= cols; x++) {
+      const px = (x / cols) * W;
+      const py = (y / rows) * H;
+      tailBind[index] = bindTailVertex(px, py, tailField);
+      tailDeformed[index * 2] = px;
+      tailDeformed[index * 2 + 1] = py;
+      index += 1;
+    }
+  }
+  tailInteg = new Float32Array(tailField.pts.length * 2);
+}
+function deformTail(pose) {
+  if (!tailField || !tailBind || !tailDeformed || !tailInteg) return;
+  const pts = tailField.pts;
+  tailInteg[0] = pts[0].x;
+  tailInteg[1] = pts[0].y;
+  for (let i = 1; i < pts.length; i++) {
+    const t = (pts[i - 1].t + pts[i].t) * 0.5;
+    const angle = tailBendAngle(t, pose);
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const dx = pts[i].x - pts[i - 1].x;
+    const dy = pts[i].y - pts[i - 1].y;
+    tailInteg[i * 2] = tailInteg[(i - 1) * 2] + c * dx - s * dy;
+    tailInteg[i * 2 + 1] = tailInteg[(i - 1) * 2 + 1] + s * dx + c * dy;
+  }
+  let anchor = 0;
+  for (let index = 0; index < tailBind.length; index++) {
+    const binding = tailBind[index];
+    const point = placeTailVertex(binding, pose, tailInteg);
+    tailDeformed[index * 2] = point.x;
+    tailDeformed[index * 2 + 1] = point.y;
+    if ((binding.pin || binding.t < 0.05) && Math.hypot(binding.ox, binding.oy) < 90) {
+      const moved = Math.hypot(point.x - binding.x, point.y - binding.y);
+      if (moved > anchor) anchor = moved;
+    }
+  }
+  const samples = [
+    [tailField.rootX, tailField.rootY],
+    [tailField.rootX, tailField.rootY + 8],
+    [tailField.rootX - 24, tailField.rootY + 10],
+    [tailField.rootX + 32, tailField.rootY + 10],
+    [tailField.rootX - 18, tailField.rootY + 16],
+    [tailField.rootX + 36, tailField.rootY + 16],
+  ];
+  let near = 0;
+  let root = 0;
+  for (let s = 0; s < samples.length; s++) {
+    const binding = bindTailVertex(samples[s][0], samples[s][1], tailField);
+    const point = placeTailVertex(binding, pose, tailInteg);
+    const moved = Math.hypot(point.x - samples[s][0], point.y - samples[s][1]);
+    if (s === 0) root = moved;
+    if (moved > near) near = moved;
+  }
+  latestProbe = {
+    anchor, near, root,
+    len: tailField.len,
+    tipX: tailField.tipX,
+    tipY: tailField.tipY,
+    rootX: tailField.rootX,
+    rootY: tailField.rootY,
+  };
+}
+
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let mood = 'idle';
 let talking = false;
@@ -199,6 +380,16 @@ let breathPhase = 0;
 let phaseA = 0;
 let phaseB = 1.2;
 let tailPhase = 0;
+const tailSpring = { x: 0, v: 0 };
+const tailTipSpring = { x: 0, v: 0 };
+let tailHold = null;
+let tailField = null;
+let tailBind = null;
+let tailDeformed = null;
+let tailInteg = null;
+let latestProbe = { anchor: 0, near: 0, root: 0, len: 0, tipX: 0, tipY: 0, rootX: 0, rootY: 0 };
+let shownTailOmega = 2.4;
+let shownTailAmp = 1;
 let followLift = 0;
 let blinkT = -1;
 let blinkAlpha = 0;
@@ -249,6 +440,28 @@ function stepSpring(spring, dt) {
   spring.x += spring.v * dt;
   if (spring.x > 0.55) { spring.x = 0.55; if (spring.v > 0) spring.v = 0; }
   if (spring.x < -0.55) { spring.x = -0.55; if (spring.v < 0) spring.v = 0; }
+}
+function stepTailSpring(dt) {
+  if (tailHold) {
+    tailSpring.x = tailHold.x;
+    tailSpring.v = 0;
+    tailTipSpring.x = tailHold.tip;
+    tailTipSpring.v = 0;
+    return;
+  }
+  const omega = 10.2;
+  const zeta = 0.34;
+  const accel = -omega * omega * tailSpring.x - 2 * zeta * omega * tailSpring.v;
+  tailSpring.v += accel * dt;
+  tailSpring.x += tailSpring.v * dt;
+  const limit = 0.85;
+  if (tailSpring.x > limit) { tailSpring.x = limit; if (tailSpring.v > 0) tailSpring.v *= -0.2; }
+  if (tailSpring.x < -limit) { tailSpring.x = -limit; if (tailSpring.v < 0) tailSpring.v *= -0.2; }
+  const tipOmega = 6.1;
+  const tipZeta = 0.46;
+  const tipAccel = tipOmega * tipOmega * (tailSpring.x - tailTipSpring.x) - 2 * tipZeta * tipOmega * tailTipSpring.v;
+  tailTipSpring.v += tipAccel * dt;
+  tailTipSpring.x += tailTipSpring.v * dt;
 }
 function triggerBlink(doubleBlink) {
   blinkT = 0;
@@ -316,12 +529,21 @@ function update(frameDt, motionDt) {
   const headRot = sway * (tiltAmp * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
   const droopY = 8 * sadBlend;
 
-  const omega = 2.05 + happyBlend * 4.6 + sadBlend * (0.95 - 2.05);
+  const omega = 2.4 + happyBlend * 4.4 - sadBlend * 1.55;
+  const ampScale = 1 + happyBlend * 0.55 - sadBlend * 0.72;
+  shownTailOmega = omega;
+  shownTailAmp = ampScale;
   tailPhase += omega * motionDt;
-  tailBias = -15 * sadBlend + 7 * happyBlend;
-  const ampScale = 0.75 + happyBlend * 0.85 - sadBlend * 0.38;
-  const wag = Math.sin(tailPhase) * 0.8 + Math.sin(tailPhase * 2 + 0.55) * 0.2;
-  const tailRot = (tailBias + wag * num(tailInput) * ampScale + (breath - 0.5) * 2.4 * breathAmp) * Math.PI / 180;
+  tailBias = -18 * sadBlend + 14 * happyBlend;
+  stepTailSpring(frameDt);
+  const ampDeg = num(tailInput) * ampScale;
+  const wag = (Math.sin(tailPhase) * 0.8 + Math.sin(tailPhase * 2 + 0.55) * 0.2) / 0.95;
+  const tailBase = (tailBias + wag * ampDeg + (breath - 0.5) * 2 * breathAmp) * Math.PI / 180;
+  const tailRot = tailBase + tailSpring.x;
+  const tailWhip = (ampDeg * (0.78 + 0.24 * happyBlend) + 2.6 * sadBlend) * Math.PI / 180;
+  const tailCurl = (3.8 + 6 * happyBlend + 1.4 * sadBlend) * Math.PI / 180;
+  const tailBounce = happyBlend * Math.sin(tailPhase * 2.05) * 11;
+  const tailLag = tailTipSpring.x - tailSpring.x;
 
   if (motionDt > 0) {
     twitchClock += motionDt;
@@ -349,7 +571,7 @@ function update(frameDt, motionDt) {
   const earScaleY = 1 - 0.08 * sadBlend;
   const leftRot = (-airplane * sadBlend) * Math.PI / 180 + earL.x;
   const rightRot = (airplane * sadBlend) * Math.PI / 180 + earR.x;
-  return { breath, breathAmp, headDy, headRot, droop, droopY, tailRot, leftRot, rightRot, earScaleX, earScaleY, mouth: mouth.slice(), blink: blinkAlpha };
+  return { breath, breathAmp, headDy, headRot, droop, droopY, tailRot, tailPhase, tailWhip, tailCurl, tailBounce, tailLag, leftRot, rightRot, earScaleX, earScaleY, mouth: mouth.slice(), blink: blinkAlpha };
 }
 
 function loadImage(url) {
@@ -486,6 +708,7 @@ void main() {
   }
   const quad = mesh(1, 1);
   const body = mesh(24, 36);
+  const tailMesh = mesh(TAIL_COLS, TAIL_ROWS);
   const identity = Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
   function viewMatrix() {
     const fbW = stage.width, fbH = stage.height;
@@ -520,7 +743,6 @@ void main() {
       const [headPx, headPy] = pivots.head;
       const [earLx, earLy] = pivots.earL;
       const [earRx, earRy] = pivots.earR;
-      const [tailPx, tailPy] = pivots.tail;
       let k = 0;
       for (let y = 0; y <= body.rows; y++) {
         for (let x = 0; x <= body.cols; x++) {
@@ -535,7 +757,12 @@ void main() {
       const headM = mul(translated(0, pose.headDy + pose.droopY), around(headPx, headPy, pose.headRot, 1, 1));
       const earLM = mul(headM, around(earLx, earLy, pose.leftRot, pose.earScaleX, pose.earScaleY));
       const earRM = mul(headM, around(earRx, earRy, pose.rightRot, pose.earScaleX, pose.earScaleY));
-      const tailM = around(tailPx, tailPy, pose.tailRot, 1, 1);
+      deformTail(pose);
+      if (tailDeformed && tailDeformed.length === tailMesh.pos.length) {
+        tailMesh.pos.set(tailDeformed);
+        gl.bindBuffer(gl.ARRAY_BUFFER, tailMesh.posBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, tailMesh.pos);
+      }
       const earOnHead = transformPoint(headM, earLx, earLy);
       const earOnSelf = transformPoint(earLM, earLx, earLy);
       separation = Math.hypot(earOnHead[0] - earOnSelf[0], earOnHead[1] - earOnSelf[1]);
@@ -545,7 +772,7 @@ void main() {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      drawSingle(tex.tail, quad, mul(view, tailM));
+      drawSingle(tex.tail, tailMesh, view);
       drawSingle(tex.body, body, mul(view, identity));
       drawSingle(tex.earL, quad, mul(view, earLM));
       drawSingle(tex.earR, quad, mul(view, earRM));
@@ -618,6 +845,7 @@ function createCanvas2D(images) {
       const [earLx, earLy] = pivots.earL;
       const [earRx, earRy] = pivots.earR;
       const [tailPx, tailPy] = pivots.tail;
+      deformTail(pose);
       const headM = mul(translated(0, pose.headDy + pose.droopY), around(headPx, headPy, pose.headRot, 1, 1));
       const earLM = mul(headM, around(earLx, earLy, pose.leftRot, pose.earScaleX, pose.earScaleY));
       const earRM = mul(headM, around(earRx, earRy, pose.rightRot, pose.earScaleX, pose.earScaleY));
@@ -700,6 +928,8 @@ try {
     if (image.naturalWidth !== W || image.naturalHeight !== H) throw new Error(`${name} 尺寸与画布不一致`);
     images[key] = image;
   }));
+  tailField = buildTailField(images.tail, pivots.tail[0], pivots.tail[1]);
+  initTailDeform(TAIL_COLS, TAIL_ROWS);
   resize();
   let renderer = null;
   try { renderer = createWebGL(images); } catch { renderer = null; }
@@ -741,6 +971,10 @@ try {
         earBaseL: -num(airplaneInput) * sadBlend,
         earBaseR: num(airplaneInput) * sadBlend,
         tailBias,
+        tailOmega: shownTailOmega,
+        tailAmp: shownTailAmp,
+        tailSpring: tailSpring.x,
+        tailTip: tailTipSpring.x,
         separation,
         talking,
         paused,
@@ -778,6 +1012,10 @@ try {
     earL.v -= 14;
     earR.v += 14;
   });
+  document.querySelector('#tail-flick').addEventListener('click', () => {
+    tailHold = null;
+    tailSpring.v -= 13.2;
+  });
   document.querySelector('#blink-once').addEventListener('click', () => triggerBlink(false));
   pauseButton.addEventListener('click', () => { paused = !paused; syncPause(); });
   document.querySelector('#reset').addEventListener('click', () => {
@@ -789,6 +1027,8 @@ try {
     tailInput.value = String(DEFAULTS.tail);
     breathInput.value = String(DEFAULTS.breath);
     earL.x = earL.v = earR.x = earR.v = 0;
+    tailHold = null;
+    tailSpring.x = tailSpring.v = tailTipSpring.x = tailTipSpring.v = 0;
     blinkT = -1;
     blinkAlpha = 0;
     mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
@@ -798,6 +1038,18 @@ try {
     syncPause();
   });
   for (const input of [airplaneInput, tiltInput, tailInput, breathInput]) input.addEventListener('input', syncOutputs);
+  window.__tailProbe = () => latestProbe;
+  window.__rigDebug = {
+    pose(next) {
+      if (!next) return;
+      if (next.mood) { mood = next.mood; syncMood(); }
+      if (next.phase != null) tailPhase = Number(next.phase);
+      if (next.tail != null) { tailInput.value = String(next.tail); syncOutputs(); }
+      if (next.pause != null) { paused = !!next.pause; syncPause(); }
+      if (next.spring != null) tailHold = { x: Number(next.spring), tip: Number(next.tip ?? next.spring) };
+      else if (next.release) tailHold = null;
+    },
+  };
   reducedMotion.addEventListener?.('change', () => {
     if (reducedMotion.matches) { paused = true; syncPause(); }
   });
