@@ -50,7 +50,7 @@ summary::-webkit-details-marker{display:none}
 <header>
   <p>封林 / 美术审阅</p>
   <h1>卢坎魔物版</h1>
-  <p>五层伪 Live2D 预览。尾巴在身体后面摆，胸口单独起伏；头、口型、眨眼和双耳锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
+  <p>五层伪 Live2D 预览。尾巴在身体后面摆，胸口单独起伏；双耳画在头后面，并和头、口型、眨眼锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
   <nav aria-label="审阅">
     <a href="rewards.html">奖励图片</a>
     <a href="enemies.html">Boss / 小怪 / 玩家</a>
@@ -101,7 +101,7 @@ summary::-webkit-details-marker{display:none}
       </label>
       <button type="button" id="reset">重置默认</button>
     </details>
-    <p class="layers">层次：尾巴 → 身体 → 头 / 口型 / 眨眼 → 左耳 → 右耳</p>
+    <p class="layers">层次：尾巴 → 身体 → 左耳 → 右耳 → 头 / 口型 / 眨眼</p>
   </aside>
 </main>
 <script type="module">
@@ -547,6 +547,8 @@ void main() {
       gl.clear(gl.COLOR_BUFFER_BIT);
       drawSingle(tex.tail, quad, mul(view, tailM));
       drawSingle(tex.body, body, mul(view, identity));
+      drawSingle(tex.earL, quad, mul(view, earLM));
+      drawSingle(tex.earR, quad, mul(view, earRM));
       gl.useProgram(head);
       gl.uniformMatrix3fv(gl.getUniformLocation(head, 'u_mvp'), false, mul(view, headM));
       gl.uniform2f(gl.getUniformLocation(head, 'u_fb'), stage.width, stage.height);
@@ -560,8 +562,6 @@ void main() {
       }
       bindMesh(quad);
       gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
-      drawSingle(tex.earL, quad, mul(view, earLM));
-      drawSingle(tex.earR, quad, mul(view, earRM));
     },
   };
 }
@@ -637,10 +637,10 @@ function createCanvas2D(images) {
       paint(faceCtx, images.blink, headM, pose.blink);
       paint(sceneCtx, images.tail, tailM, 1);
       drawBody(pose.breath, pose.breathAmp);
-      sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
-      sceneCtx.drawImage(face, 0, 0);
       paint(sceneCtx, images.earL, earLM, 1);
       paint(sceneCtx, images.earR, earRM, 1);
+      sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+      sceneCtx.drawImage(face, 0, 0);
       const fbW = stage.width, fbH = stage.height;
       const s = Math.min(fbW / W, fbH / H) * 0.98;
       const ox = (fbW - W * s) / 2;
