@@ -1306,3 +1306,91 @@ test('BGM tab lists menu, combat, and the four AVG stems', async ({ page }) => {
   await page.goto('/review/enemies.html');
   await expect(page.locator('nav a[href="music.html"]')).toHaveText('背景音乐');
 });
+
+test('lukan rig masters stay byte-identical in the review publish', () => {
+  const names = [
+    '1-monster-body.webp',
+    '1-monster-ear-left.webp',
+    '1-monster-ear-right.webp',
+    '1-monster-head-blink.webp',
+    '1-monster-head-talk-half.webp',
+    '1-monster-head-talk.webp',
+    '1-monster-head.webp',
+    '1-monster-tail.webp',
+    'rig-meta.json',
+  ];
+  const art = resolve('art/review/rigs/1-monster');
+  const published = resolve('public/review/rigs/1-monster');
+  expect(readdirSync(art).sort()).toEqual(names);
+  expect(readdirSync(published).sort()).toEqual(names);
+  const digest = (folder: string, name: string) => createHash('sha256').update(readFileSync(resolve(folder, name))).digest('hex');
+  for (const name of names) expect(digest(published, name)).toBe(digest(art, name));
+  expect(readFileSync(resolve('public/review/live2d-test.html'), 'utf8')).toBe(readFileSync(resolve('art/review/live2d-test.html'), 'utf8'));
+});
+
+test('lukan live2d preview is one click from review and renders', async ({ page }) => {
+  const errors: string[] = [];
+  let watch = false;
+  page.on('pageerror', error => { if (watch) errors.push(error.message); });
+  page.on('console', message => {
+    if (!watch || message.type() !== 'error') return;
+    if (message.location().url.includes('favicon.ico')) return;
+    errors.push(message.text());
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const name of ['rewards', 'enemies', 'music']) {
+    await page.goto(`/review/${name}.html`);
+    await expect(page.locator('nav a[href="live2d-test.html"]')).toHaveText('卢坎动态');
+  }
+  await page.goto('/review/rewards.html');
+  watch = true;
+  await page.locator('nav a[href="live2d-test.html"]').click();
+  await expect(page).toHaveURL(/\/review\/live2d-test\.html$/);
+  await expect(page.locator('nav a[aria-current="page"]')).toHaveText('卢坎动态');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await expect(page.locator('#status')).not.toContainText('失败');
+  const stage = page.locator('#stage');
+  await expect(stage).toBeVisible();
+  const painted = await stage.evaluate((canvas: HTMLCanvasElement) => {
+    const probe = document.createElement('canvas');
+    probe.width = canvas.width;
+    probe.height = canvas.height;
+    const context = probe.getContext('2d');
+    if (!context) return { pixels: 0, width: canvas.width, height: canvas.height };
+    context.drawImage(canvas, 0, 0);
+    const data = context.getImageData(0, 0, probe.width, probe.height).data;
+    let pixels = 0;
+    for (let i = 3; i < data.length; i += 16) if (data[i] > 16) pixels++;
+    return { pixels, width: canvas.width, height: canvas.height };
+  });
+  expect(painted.width).toBeGreaterThan(100);
+  expect(painted.height).toBeGreaterThan(100);
+  expect(painted.pixels).toBeGreaterThan(200);
+
+  await page.getByRole('button', { name: '悲伤 / 失落（飞机耳）' }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const pose = (window as unknown as { __rigPose: () => { earBaseL: number, earBaseR: number, tailBias: number, separation: number } }).__rigPose();
+    return { earL: pose.earBaseL < -30, earR: pose.earBaseR > 30, tail: pose.tailBias < -8, separation: pose.separation < 0.05 };
+  })).toEqual({ earL: true, earR: true, tail: true, separation: true });
+
+  await page.getByRole('button', { name: '开心（活跃摇尾）' }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const pose = (window as unknown as { __rigPose: () => { tailBias: number, separation: number, happy: number } }).__rigPose();
+    return { tail: pose.tailBias > 4, happy: pose.happy > 0.8, separation: pose.separation < 0.05 };
+  })).toEqual({ tail: true, happy: true, separation: true });
+
+  await page.getByRole('button', { name: '说话口型' }).click();
+  await expect(page.getByRole('button', { name: '说话口型' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '抖一下耳朵' }).click();
+  await page.getByRole('button', { name: '眨眼' }).click();
+  await page.getByRole('button', { name: '暂停' }).click();
+  await expect(page.getByRole('button', { name: '继续' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '重置默认' }).click();
+  await expect(page.getByRole('button', { name: '平时（立耳）' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: '说话口型' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#airplane')).toHaveValue('42');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});

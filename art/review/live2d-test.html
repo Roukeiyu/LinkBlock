@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>封林 · 卢坎魔物版</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:#19191d;color:#eee8dd;font:15px/1.65 system-ui,sans-serif}
+header,main{max-width:1180px;margin:auto;padding:28px}
+header{padding-bottom:8px}
+h1{font-size:clamp(25px,3vw,34px);letter-spacing:.05em;margin:4px 0 10px}
+p{margin:6px 0;color:#bfb8ac}
+a{color:#ebcb8e;text-decoration:none}
+nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}
+nav a[aria-current="page"]{color:#fff2d5;box-shadow:inset 0 -2px 0 #bd9b61;padding-bottom:2px}
+button,summary{font:inherit;border:1px solid #645a48;background:#2c2924;color:#f0e7d9;border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover,nav a:hover,summary:hover{color:#fff2d5}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid #f4cd7c;outline-offset:4px}
+button[aria-pressed="true"]{background:#584024;border-color:#bd9b61;color:#fff0cf}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start;padding-top:0}
+.stage-wrap{position:relative;display:flex;justify-content:center;align-items:center;background-color:#12141a;background-image:linear-gradient(45deg,#1c1e26 25%,transparent 25%),linear-gradient(-45deg,#1c1e26 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1c1e26 75%),linear-gradient(-45deg,transparent 75%,#1c1e26 75%);background-size:28px 28px;background-position:0 0,0 14px,14px -14px,-14px 0;border:1px solid #3a3740;border-radius:12px;overflow:hidden;min-width:0}
+canvas{width:min(100%,calc((100dvh - 220px)*864/1152));height:auto;aspect-ratio:864/1152;display:block;background:transparent;touch-action:none}
+#hud{position:absolute;right:10px;bottom:8px;margin:0;color:#8e8b94;font:11px/1.4 ui-monospace,monospace;pointer-events:none}
+#status{margin:8px 2px 0;min-height:1.4em;color:#d9c7a8}
+.panel{background:#232329;border:1px solid #3a3740;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h2{margin:0;font-size:15px;letter-spacing:.04em;color:#f0e7d9}
+.mood,.actions{display:grid;gap:8px}
+.actions{grid-template-columns:1fr 1fr}
+.mood button,.actions button{min-height:44px;text-align:center;touch-action:manipulation}
+#mood-note{margin:0;color:#c3b292;font-size:13px}
+details{border:1px solid #3a3740;border-radius:8px;padding:8px 10px;background:#1d1d22}
+summary{list-style:none;border:0;background:transparent;padding:4px 2px}
+summary::-webkit-details-marker{display:none}
+.slider{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin:12px 0 0;color:#ddd3c2}
+.slider input{grid-column:1/-1;width:100%;accent-color:#bd9b61}
+.slider output{color:#ebcb8e;font-variant-numeric:tabular-nums}
+#reset{width:100%;margin-top:8px}
+.layers{margin:0;color:#8e8b94;font:11px/1.5 ui-monospace,monospace}
+@media(max-width:800px){
+  header,main{padding:18px 14px}
+  .layout{grid-template-columns:1fr}
+  canvas{width:min(100%,calc(70dvh*864/1152))}
+}
+</style>
+</head>
+<body>
+<header>
+  <p>封林 / 美术审阅</p>
+  <h1>卢坎魔物版</h1>
+  <p>五层伪 Live2D 预览。尾巴在身体后面摆，胸口单独起伏；头、口型、眨眼和双耳锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
+  <nav aria-label="审阅">
+    <a href="rewards.html">奖励图片</a>
+    <a href="enemies.html">Boss / 小怪 / 玩家</a>
+    <a href="music.html">背景音乐</a>
+    <a href="live2d-test.html" aria-current="page">卢坎动态</a>
+  </nav>
+</header>
+<main class="layout">
+  <div>
+    <div class="stage-wrap">
+      <canvas id="stage" width="864" height="1152" aria-label="卢坎魔物版分层动画"></canvas>
+      <p id="hud" aria-hidden="true"></p>
+    </div>
+    <p id="status" role="status">正在加载卢坎分层…</p>
+  </div>
+  <aside class="panel">
+    <section>
+      <h2>心情</h2>
+      <div class="mood" role="group" aria-label="心情">
+        <button type="button" data-mood="idle" aria-pressed="true">平时（立耳）</button>
+        <button type="button" data-mood="sad" aria-pressed="false">悲伤 / 失落（飞机耳）</button>
+        <button type="button" data-mood="happy" aria-pressed="false">开心（活跃摇尾）</button>
+      </div>
+      <p id="mood-note">立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上。</p>
+    </section>
+    <section>
+      <h2>动作</h2>
+      <div class="actions">
+        <button type="button" id="talk" aria-pressed="false">说话口型</button>
+        <button type="button" id="twitch">抖一下耳朵</button>
+        <button type="button" id="blink-once">眨眼</button>
+        <button type="button" id="pause" aria-pressed="false">暂停</button>
+      </div>
+    </section>
+    <details open>
+      <summary>幅度调节</summary>
+      <label class="slider">飞机耳角度 <output id="airplane-out">42°</output>
+        <input id="airplane" type="range" min="24" max="64" step="1" value="42">
+      </label>
+      <label class="slider">歪头幅度 <output id="tilt-out">3.8°</output>
+        <input id="tilt" type="range" min="0" max="14" step="0.1" value="3.8">
+      </label>
+      <label class="slider">摇尾幅度 <output id="tail-out">10°</output>
+        <input id="tail" type="range" min="0" max="28" step="0.5" value="10">
+      </label>
+      <label class="slider">呼吸幅度 <output id="breath-out">1.00</output>
+        <input id="breath" type="range" min="0" max="2" step="0.05" value="1">
+      </label>
+      <button type="button" id="reset">重置默认</button>
+    </details>
+    <p class="layers">层次：尾巴 → 身体 → 头 / 口型 / 眨眼 → 左耳 → 右耳</p>
+  </aside>
+</main>
+<script type="module">
+const GL_ATTRS = { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' };
+let stage = document.querySelector('#stage');
+const statusEl = document.querySelector('#status');
+const hud = document.querySelector('#hud');
+const moodNote = document.querySelector('#mood-note');
+const moodButtons = [...document.querySelectorAll('[data-mood]')];
+const talkButton = document.querySelector('#talk');
+const pauseButton = document.querySelector('#pause');
+const airplaneInput = document.querySelector('#airplane');
+const tiltInput = document.querySelector('#tilt');
+const tailInput = document.querySelector('#tail');
+const breathInput = document.querySelector('#breath');
+const outputs = {
+  airplane: document.querySelector('#airplane-out'),
+  tilt: document.querySelector('#tilt-out'),
+  tail: document.querySelector('#tail-out'),
+  breath: document.querySelector('#breath-out'),
+};
+const NOTES = {
+  idle: '立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上。',
+  sad: '双耳向外摊成飞机耳，头稍低下，尾巴放慢下垂。',
+  happy: '尾巴摆得更欢，耳朵仍立着，偶尔多抖一下。',
+};
+const DEFAULTS = { airplane: 42, tilt: 3.8, tail: 10, breath: 1 };
+
+const BREATH = { chestX: 0.538, chestY: 0.34, liftPx: 26, bulge: 0.2 };
+const SEAM = { x: 0.52, y: 0.214 };
+
+function smoothstep(t) {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+}
+function damp(current, target, dt, lambda) {
+  return current + (target - current) * (1 - Math.exp(-lambda * dt));
+}
+function mul(a, b) {
+  const out = new Float32Array(9);
+  for (let col = 0; col < 3; col++) {
+    for (let row = 0; row < 3; row++) {
+      out[col * 3 + row] =
+        a[row] * b[col * 3] +
+        a[3 + row] * b[col * 3 + 1] +
+        a[6 + row] * b[col * 3 + 2];
+    }
+  }
+  return out;
+}
+function translated(x, y) {
+  return Float32Array.of(1, 0, 0, 0, 1, 0, x, y, 1);
+}
+function rotated(rad) {
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return Float32Array.of(c, s, 0, -s, c, 0, 0, 0, 1);
+}
+function scaled(sx, sy) {
+  return Float32Array.of(sx, 0, 0, 0, sy, 0, 0, 0, 1);
+}
+function around(px, py, rot, sx, sy) {
+  return mul(translated(px, py), mul(rotated(rot), mul(scaled(sx, sy), translated(-px, -py))));
+}
+function transformPoint(m, x, y) {
+  return [m[0] * x + m[3] * y + m[6], m[1] * x + m[4] * y + m[7]];
+}
+
+let W = 864, H = 1152;
+function deform(x, y, amount, amp) {
+  const cx = BREATH.chestX * W;
+  const cy = BREATH.chestY * H;
+  const dx = (x - cx) / (W * 0.2);
+  const dy = (y - cy) / (H * 0.105);
+  const bulge = Math.exp(-(dx * dx + dy * dy));
+  const ux = (x - 0.52 * W) / (W * 0.3);
+  const uy = (y - 0.33 * H) / (H * 0.16);
+  const upper = Math.exp(-(ux * ux + uy * uy));
+  const fade = smoothstep((0.6 * H - y) / (0.2 * H));
+  const k = amount * amp;
+  const liftW = (bulge * 0.75 + upper * 0.42) * fade;
+  const bulgeW = bulge * fade;
+  return {
+    x: x + (x - cx) * bulgeW * k * BREATH.bulge,
+    y: y - liftW * k * BREATH.liftPx,
+  };
+}
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let mood = 'idle';
+let talking = false;
+let paused = reducedMotion.matches;
+let sadBlend = 0;
+let happyBlend = 0;
+let breathPhase = 0;
+let phaseA = 0;
+let phaseB = 1.2;
+let tailPhase = 0;
+let followLift = 0;
+let blinkT = -1;
+let blinkAlpha = 0;
+let blinkDouble = false;
+let blinkClock = 0;
+let blinkNext = 2.2;
+let twitchClock = 0;
+let twitchNext = 1.1;
+let talkFrom = 0;
+let talkTo = 1;
+let talkU = 0;
+let talkDur = 0.12;
+let talkSeq = 0;
+const mouth = [1, 0, 0];
+const earL = { x: 0, v: 0 };
+const earR = { x: 0, v: 0 };
+const SYLLABLES = [1, 2, 1, 0, 2, 1, 2, 1, 0, 1, 2, 0];
+let separation = 0;
+let tailBias = 0;
+let shownBreath = 0;
+let rendererName = '';
+let fps = 0;
+
+function num(input) { return Number(input.value); }
+function syncOutputs() {
+  outputs.airplane.textContent = `${Math.round(num(airplaneInput))}°`;
+  outputs.tilt.textContent = `${num(tiltInput).toFixed(1)}°`;
+  outputs.tail.textContent = `${num(tailInput).toFixed(1)}°`;
+  outputs.breath.textContent = num(breathInput).toFixed(2);
+}
+function syncMood() {
+  for (const button of moodButtons) button.setAttribute('aria-pressed', String(button.dataset.mood === mood));
+  moodNote.textContent = NOTES[mood];
+}
+function syncTalk() {
+  talkButton.setAttribute('aria-pressed', String(talking));
+}
+function syncPause() {
+  pauseButton.textContent = paused ? '继续' : '暂停';
+  pauseButton.setAttribute('aria-pressed', String(paused));
+  pauseButton.setAttribute('aria-label', paused ? '继续' : '暂停');
+}
+function stepSpring(spring, dt) {
+  const omega = 16;
+  const zeta = 0.7;
+  const accel = -omega * omega * spring.x - 2 * zeta * omega * spring.v;
+  spring.v += accel * dt;
+  spring.x += spring.v * dt;
+  if (spring.x > 0.55) { spring.x = 0.55; if (spring.v > 0) spring.v = 0; }
+  if (spring.x < -0.55) { spring.x = -0.55; if (spring.v < 0) spring.v = 0; }
+}
+function triggerBlink(doubleBlink) {
+  blinkT = 0;
+  blinkDouble = doubleBlink;
+}
+function advanceBlink(dt, allowAuto) {
+  if (blinkT < 0 && allowAuto) {
+    blinkClock += dt;
+    if (blinkClock >= blinkNext) {
+      triggerBlink(Math.random() < 0.22);
+      blinkClock = 0;
+      blinkNext = 2.5 + Math.random() * 3.6;
+    }
+  }
+  if (blinkT < 0) { blinkAlpha = 0; return; }
+  blinkT += dt;
+  const close = 0.07, hold = 0.045, open = 0.11, total = close + hold + open;
+  if (blinkT >= total) {
+    if (blinkDouble) { blinkDouble = false; blinkT = 0; }
+    else { blinkT = -1; blinkAlpha = 0; return; }
+  }
+  const t = blinkT;
+  if (t < close) blinkAlpha = smoothstep(t / close);
+  else if (t < close + hold) blinkAlpha = 1;
+  else blinkAlpha = 1 - smoothstep((t - close - hold) / open);
+}
+function advanceTalk(dt) {
+  talkU += dt / talkDur;
+  if (talkU < 1) return;
+  talkFrom = talkTo;
+  talkTo = SYLLABLES[talkSeq % SYLLABLES.length];
+  talkSeq += 1;
+  talkU = 0;
+  talkDur = 0.08 + Math.random() * 0.14;
+  if (Math.random() < 0.18) talkDur += 0.09;
+}
+function mouthTarget() {
+  if (!talking) return [1, 0, 0];
+  const eased = smoothstep(Math.min(1, talkU));
+  const weights = [0, 0, 0];
+  weights[talkFrom] += 1 - eased;
+  weights[talkTo] += eased;
+  return weights;
+}
+
+function update(frameDt, motionDt) {
+  sadBlend = damp(sadBlend, mood === 'sad' ? 1 : 0, frameDt, 5.5);
+  happyBlend = damp(happyBlend, mood === 'happy' ? 1 : 0, frameDt, 5.5);
+  breathPhase += motionDt * (Math.PI * 2 / 3.55);
+  phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
+  phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
+  const breath = 0.5 - 0.5 * Math.cos(breathPhase);
+  shownBreath = breath;
+  const breathAmp = num(breathInput);
+  const tiltAmp = num(tiltInput);
+  const airplane = num(airplaneInput);
+  const seamY = SEAM.y * H;
+  const seam = deform(SEAM.x * W, seamY, breath, breathAmp);
+  const lift = Math.max(0, seamY - seam.y);
+  followLift = paused ? lift : damp(followLift, lift, frameDt, 7);
+  const headDy = -followLift * (1 + 0.05 * (1 - sadBlend));
+  const sway = Math.sin(phaseA) * 0.72 + Math.sin(phaseB) * 0.28;
+  const droop = (7 * Math.PI / 180) * sadBlend * (tiltAmp / DEFAULTS.tilt);
+  const nod = Math.sin(breathPhase - 0.55) * (1.15 * Math.PI / 180) * breathAmp;
+  const headRot = sway * (tiltAmp * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
+  const droopY = 8 * sadBlend * (tiltAmp / DEFAULTS.tilt);
+
+  const omega = 2.05 + happyBlend * 4.6 + sadBlend * (0.95 - 2.05);
+  tailPhase += omega * motionDt;
+  tailBias = -15 * sadBlend + 7 * happyBlend;
+  const ampScale = 0.75 + happyBlend * 0.85 - sadBlend * 0.38;
+  const wag = Math.sin(tailPhase) * 0.8 + Math.sin(tailPhase * 2 + 0.55) * 0.2;
+  const tailRot = (tailBias + wag * num(tailInput) * ampScale + (breath - 0.5) * 2.4 * breathAmp) * Math.PI / 180;
+
+  if (motionDt > 0) {
+    twitchClock += motionDt;
+    if (twitchClock >= twitchNext) {
+      twitchClock = 0;
+      twitchNext = 1.15 + Math.random() * 2.6;
+      const power = (7.5 + Math.random() * 6.5) * (1 - sadBlend * 0.45);
+      const sign = Math.random() < 0.5 ? -1 : 1;
+      const roll = Math.random();
+      if (roll < 0.4) earL.v += sign * power;
+      else if (roll < 0.8) earR.v += sign * power;
+      else { earL.v += sign * power * 0.8; earR.v -= sign * power * 0.8; }
+    }
+    if (talking) advanceTalk(motionDt);
+  }
+  stepSpring(earL, frameDt);
+  stepSpring(earR, frameDt);
+  advanceBlink(frameDt, motionDt > 0);
+  const targetMouth = mouthTarget();
+  for (let i = 0; i < 3; i++) mouth[i] = damp(mouth[i], targetMouth[i], frameDt, talking ? 20 : 12);
+  const mouthSum = mouth[0] + mouth[1] + mouth[2];
+  if (mouthSum > 0.0001) for (let i = 0; i < 3; i++) mouth[i] /= mouthSum;
+
+  const earScaleX = 1 + 0.055 * sadBlend;
+  const earScaleY = 1 - 0.08 * sadBlend;
+  const leftRot = (-airplane * sadBlend) * Math.PI / 180 + earL.x;
+  const rightRot = (airplane * sadBlend) * Math.PI / 180 + earR.x;
+  return { breath, breathAmp, headDy, headRot, droopY, tailRot, leftRot, rightRot, earScaleX, earScaleY, mouth: mouth.slice(), blink: blinkAlpha };
+}
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(url));
+    image.src = url;
+  });
+}
+
+function compile(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(shader) || 'shader';
+    gl.deleteShader(shader);
+    throw new Error(log);
+  }
+  return shader;
+}
+
+function createWebGL(images) {
+  const gl = stage.getContext('webgl', GL_ATTRS);
+  if (!gl) return null;
+  const vsSource = `
+attribute vec2 a_pos;
+attribute vec2 a_uv;
+uniform mat3 u_mvp;
+uniform vec2 u_fb;
+varying vec2 v_uv;
+void main() {
+  vec3 q = u_mvp * vec3(a_pos, 1.0);
+  gl_Position = vec4(q.x / u_fb.x * 2.0 - 1.0, 1.0 - q.y / u_fb.y * 2.0, 0.0, 1.0);
+  v_uv = a_uv;
+}`;
+  const singleSource = `
+precision mediump float;
+uniform sampler2D u_tex;
+uniform float u_alpha;
+varying vec2 v_uv;
+void main() {
+  gl_FragColor = texture2D(u_tex, v_uv) * u_alpha;
+}`;
+  const headSource = `
+precision mediump float;
+uniform sampler2D u_base;
+uniform sampler2D u_half;
+uniform sampler2D u_talk;
+uniform sampler2D u_blink;
+uniform vec4 u_w;
+varying vec2 v_uv;
+void main() {
+  vec4 face = texture2D(u_base, v_uv) * u_w.x + texture2D(u_half, v_uv) * u_w.y + texture2D(u_talk, v_uv) * u_w.z;
+  vec4 blink = texture2D(u_blink, v_uv) * u_w.w;
+  gl_FragColor = blink + face * (1.0 - blink.a);
+}`;
+  function program(fragment) {
+    const program = gl.createProgram();
+    const vs = compile(gl, gl.VERTEX_SHADER, vsSource);
+    const fs = compile(gl, gl.FRAGMENT_SHADER, fragment);
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.bindAttribLocation(program, 0, 'a_pos');
+    gl.bindAttribLocation(program, 1, 'a_uv');
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || 'link');
+    return program;
+  }
+  const single = program(singleSource);
+  const head = program(headSource);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  function upload(image) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    return texture;
+  }
+  const tex = {
+    tail: upload(images.tail),
+    body: upload(images.body),
+    head: upload(images.head),
+    half: upload(images.half),
+    talk: upload(images.talk),
+    blink: upload(images.blink),
+    earL: upload(images.earL),
+    earR: upload(images.earR),
+  };
+  function mesh(cols, rows) {
+    const nx = cols + 1;
+    const count = (cols + 1) * (rows + 1);
+    const pos = new Float32Array(count * 2);
+    const uv = new Float32Array(count * 2);
+    let k = 0;
+    for (let y = 0; y <= rows; y++) {
+      for (let x = 0; x <= cols; x++) {
+        const px = (x / cols) * W;
+        const py = (y / rows) * H;
+        pos[k] = px;
+        pos[k + 1] = py;
+        uv[k] = px / W;
+        uv[k + 1] = 1 - py / H;
+        k += 2;
+      }
+    }
+    const idx = new Uint16Array(cols * rows * 6);
+    let i = 0;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const a = y * nx + x;
+        const b = a + 1;
+        const c = a + nx;
+        const d = c + 1;
+        idx[i++] = a; idx[i++] = c; idx[i++] = b;
+        idx[i++] = b; idx[i++] = c; idx[i++] = d;
+      }
+    }
+    const posBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+    const uvBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+    const idxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    return { pos, posBuf, uvBuf, idxBuf, count: idx.length, cols, rows };
+  }
+  const quad = mesh(1, 1);
+  const body = mesh(24, 36);
+  const identity = Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+  function viewMatrix() {
+    const fbW = stage.width, fbH = stage.height;
+    const s = Math.min(fbW / W, fbH / H) * 0.98;
+    const ox = (fbW - W * s) / 2;
+    const oy = (fbH - H * s) / 2;
+    return Float32Array.of(s, 0, 0, 0, s, 0, ox, oy, 1);
+  }
+  function bindMesh(mesh) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.uvBuf);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
+  }
+  function drawSingle(texture, mesh, mvp) {
+    gl.useProgram(single);
+    gl.uniformMatrix3fv(gl.getUniformLocation(single, 'u_mvp'), false, mvp);
+    gl.uniform2f(gl.getUniformLocation(single, 'u_fb'), stage.width, stage.height);
+    gl.uniform1f(gl.getUniformLocation(single, 'u_alpha'), 1);
+    gl.uniform1i(gl.getUniformLocation(single, 'u_tex'), 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    bindMesh(mesh);
+    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
+  return {
+    name: 'WebGL',
+    draw(pose, pivots) {
+      const [headPx, headPy] = pivots.head;
+      const [earLx, earLy] = pivots.earL;
+      const [earRx, earRy] = pivots.earR;
+      const [tailPx, tailPy] = pivots.tail;
+      let k = 0;
+      for (let y = 0; y <= body.rows; y++) {
+        for (let x = 0; x <= body.cols; x++) {
+          const point = deform((x / body.cols) * W, (y / body.rows) * H, pose.breath, pose.breathAmp);
+          body.pos[k++] = point.x;
+          body.pos[k++] = point.y;
+        }
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, body.posBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, body.pos);
+      const view = viewMatrix();
+      const headM = mul(translated(0, pose.headDy + pose.droopY), around(headPx, headPy, pose.headRot, 1, 1));
+      const earLM = mul(headM, around(earLx, earLy, pose.leftRot, pose.earScaleX, pose.earScaleY));
+      const earRM = mul(headM, around(earRx, earRy, pose.rightRot, pose.earScaleX, pose.earScaleY));
+      const tailM = around(tailPx, tailPy, pose.tailRot, 1, 1);
+      const earOnHead = transformPoint(headM, earLx, earLy);
+      const earOnSelf = transformPoint(earLM, earLx, earLy);
+      separation = Math.hypot(earOnHead[0] - earOnSelf[0], earOnHead[1] - earOnSelf[1]);
+      gl.viewport(0, 0, stage.width, stage.height);
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      drawSingle(tex.tail, quad, mul(view, tailM));
+      drawSingle(tex.body, body, mul(view, identity));
+      gl.useProgram(head);
+      gl.uniformMatrix3fv(gl.getUniformLocation(head, 'u_mvp'), false, mul(view, headM));
+      gl.uniform2f(gl.getUniformLocation(head, 'u_fb'), stage.width, stage.height);
+      gl.uniform4f(gl.getUniformLocation(head, 'u_w'), pose.mouth[0], pose.mouth[1], pose.mouth[2], pose.blink);
+      const headTex = [tex.head, tex.half, tex.talk, tex.blink];
+      const names = ['u_base', 'u_half', 'u_talk', 'u_blink'];
+      for (let i = 0; i < 4; i++) {
+        gl.uniform1i(gl.getUniformLocation(head, names[i]), i);
+        gl.activeTexture(gl.TEXTURE0 + i);
+        gl.bindTexture(gl.TEXTURE_2D, headTex[i]);
+      }
+      bindMesh(quad);
+      gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
+      drawSingle(tex.earL, quad, mul(view, earLM));
+      drawSingle(tex.earR, quad, mul(view, earRM));
+    },
+  };
+}
+
+function createCanvas2D(images) {
+  const scene = document.createElement('canvas');
+  scene.width = W;
+  scene.height = H;
+  const face = document.createElement('canvas');
+  face.width = W;
+  face.height = H;
+  const sceneCtx = scene.getContext('2d');
+  const faceCtx = face.getContext('2d');
+  const screen = stage.getContext('2d');
+  for (const ctx of [sceneCtx, faceCtx, screen]) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+  }
+  function paint(ctx, image, matrix, alpha) {
+    if (alpha <= 0.004) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.setTransform(matrix[0], matrix[1], matrix[3], matrix[4], matrix[6], matrix[7]);
+    ctx.drawImage(image, 0, 0, W, H);
+    ctx.restore();
+  }
+  function drawBody(amount, amp) {
+    const bands = 72;
+    const y0 = 170;
+    const span = H - y0;
+    const cx = BREATH.chestX * W;
+    for (let i = 0; i < bands; i++) {
+      const top = y0 + (span * i) / bands;
+      const bot = y0 + (span * (i + 1)) / bands;
+      const mid = (top + bot) / 2;
+      const left = deform(cx - 120, mid, amount, amp);
+      const right = deform(cx + 120, mid, amount, amp);
+      const center = deform(cx, mid, amount, amp);
+      const sx = (right.x - left.x) / 240;
+      const dy = center.y - mid;
+      sceneCtx.save();
+      sceneCtx.beginPath();
+      sceneCtx.rect(0, Math.min(top, top + dy) - 3, W, bot - top + 8);
+      sceneCtx.clip();
+      sceneCtx.setTransform(sx, 0, 0, 1, cx - sx * cx, dy);
+      sceneCtx.drawImage(images.body, 0, 0, W, H);
+      sceneCtx.restore();
+    }
+  }
+  return {
+    name: 'Canvas2D',
+    draw(pose, pivots) {
+      const [headPx, headPy] = pivots.head;
+      const [earLx, earLy] = pivots.earL;
+      const [earRx, earRy] = pivots.earR;
+      const [tailPx, tailPy] = pivots.tail;
+      const headM = mul(translated(0, pose.headDy + pose.droopY), around(headPx, headPy, pose.headRot, 1, 1));
+      const earLM = mul(headM, around(earLx, earLy, pose.leftRot, pose.earScaleX, pose.earScaleY));
+      const earRM = mul(headM, around(earRx, earRy, pose.rightRot, pose.earScaleX, pose.earScaleY));
+      const tailM = around(tailPx, tailPy, pose.tailRot, 1, 1);
+      const earOnHead = transformPoint(headM, earLx, earLy);
+      const earOnSelf = transformPoint(earLM, earLx, earLy);
+      separation = Math.hypot(earOnHead[0] - earOnSelf[0], earOnHead[1] - earOnSelf[1]);
+      sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+      sceneCtx.clearRect(0, 0, W, H);
+      faceCtx.setTransform(1, 0, 0, 1, 0, 0);
+      faceCtx.clearRect(0, 0, W, H);
+      faceCtx.globalCompositeOperation = 'lighter';
+      paint(faceCtx, images.head, headM, pose.mouth[0]);
+      paint(faceCtx, images.half, headM, pose.mouth[1]);
+      paint(faceCtx, images.talk, headM, pose.mouth[2]);
+      faceCtx.globalCompositeOperation = 'source-over';
+      paint(faceCtx, images.blink, headM, pose.blink);
+      paint(sceneCtx, images.tail, tailM, 1);
+      drawBody(pose.breath, pose.breathAmp);
+      sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+      sceneCtx.drawImage(face, 0, 0);
+      paint(sceneCtx, images.earL, earLM, 1);
+      paint(sceneCtx, images.earR, earRM, 1);
+      const fbW = stage.width, fbH = stage.height;
+      const s = Math.min(fbW / W, fbH / H) * 0.98;
+      const ox = (fbW - W * s) / 2;
+      const oy = (fbH - H * s) / 2;
+      screen.setTransform(1, 0, 0, 1, 0, 0);
+      screen.imageSmoothingEnabled = true;
+      screen.imageSmoothingQuality = 'high';
+      screen.clearRect(0, 0, fbW, fbH);
+      screen.setTransform(s, 0, 0, s, ox, oy);
+      screen.drawImage(scene, 0, 0);
+    },
+  };
+}
+
+function resize() {
+  const rect = stage.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const width = Math.max(2, Math.round(rect.width * dpr));
+  const height = Math.max(2, Math.round(rect.height * dpr));
+  if (stage.width !== width || stage.height !== height) {
+    stage.width = width;
+    stage.height = height;
+  }
+}
+
+try {
+  const base = 'rigs/1-monster/';
+  const meta = await fetch(base + 'rig-meta.json').then(response => {
+    if (!response.ok) throw new Error('rig-meta.json');
+    return response.json();
+  });
+  W = meta.canvas.width;
+  H = meta.canvas.height;
+  const pivotOf = key => {
+    const pivot = meta.pivots[key].pivot;
+    return [pivot[0] * W, pivot[1] * H];
+  };
+  const pivots = {
+    head: pivotOf('head'),
+    earL: pivotOf('earLeft'),
+    earR: pivotOf('earRight'),
+    tail: pivotOf('tail'),
+  };
+  const files = {
+    tail: '1-monster-tail.webp',
+    body: '1-monster-body.webp',
+    head: '1-monster-head.webp',
+    half: '1-monster-head-talk-half.webp',
+    talk: '1-monster-head-talk.webp',
+    blink: '1-monster-head-blink.webp',
+    earL: '1-monster-ear-left.webp',
+    earR: '1-monster-ear-right.webp',
+  };
+  const images = {};
+  await Promise.all(Object.entries(files).map(async ([key, name]) => {
+    const image = await loadImage(base + name);
+    if (image.naturalWidth !== W || image.naturalHeight !== H) throw new Error(`${name} 尺寸与画布不一致`);
+    images[key] = image;
+  }));
+  resize();
+  let renderer = null;
+  try { renderer = createWebGL(images); } catch { renderer = null; }
+  if (!renderer) {
+    if (stage.getContext('webgl', GL_ATTRS)) {
+      const next = document.createElement('canvas');
+      next.id = 'stage';
+      next.width = stage.width;
+      next.height = stage.height;
+      next.setAttribute('aria-label', '卢坎魔物版分层动画');
+      stage.replaceWith(next);
+      stage = next;
+    }
+    renderer = createCanvas2D(images);
+  }
+  rendererName = renderer.name;
+  const observer = new ResizeObserver(() => resize());
+  observer.observe(stage);
+  syncOutputs();
+  syncMood();
+  syncTalk();
+  syncPause();
+  statusEl.textContent = '';
+  let last = performance.now();
+  let fpsStamp = last;
+  let fpsFrames = 0;
+  const frame = now => {
+    const frameDt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const motionDt = paused ? 0 : frameDt;
+    try {
+      resize();
+      const pose = update(frameDt, motionDt);
+      renderer.draw(pose, pivots);
+      window.__rigReady = true;
+      window.__rigPose = () => ({
+        renderer: rendererName,
+        fps,
+        earBaseL: -num(airplaneInput) * sadBlend,
+        earBaseR: num(airplaneInput) * sadBlend,
+        tailBias,
+        separation,
+        talking,
+        paused,
+        sad: sadBlend,
+        happy: happyBlend,
+        blink: blinkAlpha,
+        breath: shownBreath,
+      });
+    } catch (error) {
+      statusEl.textContent = `预览绘制失败：${error && error.message ? error.message : '未知错误'}`;
+      return;
+    }
+    fpsFrames += 1;
+    if (now - fpsStamp >= 400) {
+      fps = fpsFrames * 1000 / (now - fpsStamp);
+      fpsFrames = 0;
+      fpsStamp = now;
+      hud.textContent = `${rendererName} · ${Math.round(fps)} fps`;
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  for (const button of moodButtons) {
+    button.addEventListener('click', () => { mood = button.dataset.mood; syncMood(); });
+  }
+  talkButton.addEventListener('click', () => {
+    talking = !talking;
+    if (talking) { talkFrom = 0; talkTo = 1; talkU = 0; talkSeq = 0; talkDur = 0.12; }
+    syncTalk();
+  });
+  document.querySelector('#twitch').addEventListener('click', () => {
+    earL.v -= 14;
+    earR.v += 14;
+  });
+  document.querySelector('#blink-once').addEventListener('click', () => triggerBlink(false));
+  pauseButton.addEventListener('click', () => { paused = !paused; syncPause(); });
+  document.querySelector('#reset').addEventListener('click', () => {
+    mood = 'idle';
+    talking = false;
+    paused = false;
+    airplaneInput.value = String(DEFAULTS.airplane);
+    tiltInput.value = String(DEFAULTS.tilt);
+    tailInput.value = String(DEFAULTS.tail);
+    breathInput.value = String(DEFAULTS.breath);
+    earL.x = earL.v = earR.x = earR.v = 0;
+    blinkT = -1;
+    blinkAlpha = 0;
+    mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
+    syncOutputs();
+    syncMood();
+    syncTalk();
+    syncPause();
+  });
+  for (const input of [airplaneInput, tiltInput, tailInput, breathInput]) input.addEventListener('input', syncOutputs);
+  reducedMotion.addEventListener?.('change', () => {
+    if (reducedMotion.matches) { paused = true; syncPause(); }
+  });
+} catch (error) {
+  statusEl.textContent = `预览加载失败：${error && error.message ? error.message : '未知错误'}`;
+}
+</script>
+</body>
+</html>
