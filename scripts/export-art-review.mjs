@@ -309,6 +309,14 @@ async function publishLive2dRig(folder) {
     const pivot = rig.pivots?.[key]?.pivot;
     if (!Array.isArray(pivot) || pivot.length !== 2) throw new Error(`rig-meta missing pivot ${key}`);
   }
+  const tailJoints = rig.tailBones?.joints;
+  if (!Array.isArray(tailJoints) || tailJoints.length !== 6) throw new Error('rig-meta tailBones.joints must be 6 points');
+  for (const joint of tailJoints) {
+    if (!Array.isArray(joint) || joint.length !== 2 || joint.some(value => typeof value !== 'number' || value < 0 || value > 1152)) {
+      throw new Error('rig-meta tail joint is outside the 864×1152 canvas');
+    }
+  }
+  if (!(rig.tailBones.sigma > 0)) throw new Error('rig-meta tailBones.sigma must be positive');
   copyFileSync(metaPath, resolve(destDir, 'rig-meta.json'));
   const page = resolve(root, 'art/review/live2d-test.html');
   if (!existsSync(page)) throw new Error(`missing ${page}`);

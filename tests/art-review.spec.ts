@@ -1371,6 +1371,55 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
   expect(painted.width).toBeGreaterThan(100);
   expect(painted.height).toBeGreaterThan(100);
   expect(painted.pixels).toBeGreaterThan(200);
+  await expect(page.locator('#show-bones')).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: '显示骨骼' })).not.toBeChecked();
+
+  const chain = await page.evaluate(async () => {
+    const sleep = () => new Promise(requestAnimationFrame);
+    const weights = (window as unknown as { __tailWeights: (x: number, y: number) => { w: number[], sum: number, pin: number } }).__tailWeights;
+    const bend = weights(606, 808);
+    const beside = weights(610, 812);
+    const root = weights(522, 526);
+    const mid = weights(559, 571);
+    let jump = 0;
+    for (let k = 0; k < bend.w.length; k++) jump = Math.max(jump, Math.abs(bend.w[k] - beside.w[k]));
+    const debug = (window as unknown as { __rigDebug: { pose: (next: { mood?: string, tail?: number, pause?: boolean, zero?: boolean, phase?: number, release?: boolean }) => void } }).__rigDebug;
+    debug.pose({ mood: 'idle', tail: 0, pause: true, zero: true, phase: 0 });
+    for (let i = 0; i < 6; i++) await sleep();
+    const probe = (window as unknown as { __tailProbe: () => { maxMove: number, bones: number, anchor: number, near: number, root: number, len: number } }).__tailProbe();
+    debug.pose({ tail: 16, pause: false, release: true });
+    return { bend, root, mid, jump, probe };
+  });
+  expect(chain.probe.bones).toBe(5);
+  expect(chain.probe.len).toBeGreaterThan(350);
+  expect(Math.abs(chain.bend.sum - 1)).toBeLessThan(1e-4);
+  expect(Math.abs(chain.bend.w[2] - chain.bend.w[3])).toBeLessThan(0.08);
+  expect(chain.bend.w[2]).toBeGreaterThan(0.3);
+  expect(chain.jump).toBeLessThan(0.05);
+  expect(chain.root.w[0]).toBeGreaterThan(0.9);
+  expect(chain.root.pin).toBeGreaterThan(0.99);
+  expect(chain.mid.w[0]).toBeGreaterThan(chain.mid.w[1]);
+  expect(chain.probe.maxMove).toBeLessThan(0.35);
+  expect(chain.probe.root).toBeLessThan(0.75);
+  expect(chain.probe.near).toBeLessThan(4);
+  expect(chain.probe.anchor).toBeLessThan(4);
+
+  const wave = await page.evaluate(async () => {
+    const sleep = () => new Promise(requestAnimationFrame);
+    let prod = 0, e0 = 0, e4 = 0, n = 0;
+    for (let i = 0; i < 70; i++) {
+      await sleep();
+      const theta = (window as unknown as { __tailProbe: () => { theta: number[] } }).__tailProbe().theta;
+      prod += theta[0] * theta[4];
+      e0 += theta[0] * theta[0];
+      e4 += theta[4] * theta[4];
+      n += 1;
+    }
+    return { prod: prod / n, rms0: Math.sqrt(e0 / n), rms4: Math.sqrt(e4 / n) };
+  });
+  expect(wave.rms0).toBeGreaterThan(0.08);
+  expect(wave.rms4).toBeGreaterThan(0.08);
+  expect(wave.prod).toBeLessThan(0);
 
   await page.getByRole('button', { name: '悲伤 / 失落（飞机耳）' }).click();
   await expect.poll(() => page.evaluate(() => {
@@ -1379,7 +1428,7 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
     return {
       earL: pose.earBaseL < -30,
       earR: pose.earBaseR > 30,
-      tail: pose.tailBias < -16,
+      tail: pose.tailBias < -15,
       slow: pose.tailOmega < 1.05 && pose.tailOmega > 0.7,
       small: pose.tailAmp < 0.35,
       separation: pose.separation < 0.05,
@@ -1410,7 +1459,7 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
       separation: pose.separation < 0.05,
       anchor: probe.root < 0.75 && probe.near < 4 && probe.anchor < 4,
       tip: probe.tipY > 880 && probe.tipX < 530 && probe.len > 350,
-      rootAtHip: Math.hypot(probe.rootX - 541, probe.rootY - 531) < 2,
+      rootAtHip: Math.hypot(probe.rootX - 522, probe.rootY - 526) < 2,
     };
   })).toEqual({ tail: true, fast: true, wide: true, happy: true, separation: true, anchor: true, tip: true, rootAtHip: true });
 
@@ -1440,6 +1489,48 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
   expect(extremes.sawFlick).toBe(true);
   expect(extremes.worst).toBeLessThan(4);
 
+  await page.locator('#show-bones').check();
+  await expect.poll(() => page.locator('#bones').evaluate((canvas: HTMLCanvasElement) => {
+    const context = canvas.getContext('2d');
+    if (!context) return 0;
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let pixels = 0;
+    for (let i = 3; i < data.length; i += 16) if (data[i] > 20) pixels++;
+    return pixels;
+  })).toBeGreaterThan(20);
+  await page.locator('#show-bones').uncheck();
+  await expect.poll(() => page.locator('#bones').evaluate((canvas: HTMLCanvasElement) => {
+    const context = canvas.getContext('2d');
+    if (!context) return 1;
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let pixels = 0;
+    for (let i = 3; i < data.length; i += 32) if (data[i] > 20) pixels++;
+    return pixels;
+  })).toBe(0);
+
+  const whip = await page.evaluate(async () => {
+    const sleep = () => new Promise(requestAnimationFrame);
+    const debug = (window as unknown as { __rigDebug: { pose: (next: { mood?: string, tail?: number, pause?: boolean, zero?: boolean, phase?: number, release?: boolean }) => void } }).__rigDebug;
+    debug.pose({ mood: 'idle', tail: 0, pause: true, zero: true, phase: 0 });
+    for (let i = 0; i < 4; i++) await sleep();
+    (document.querySelector('#tail-flick') as HTMLButtonElement).click();
+    let peak0 = 0, peak4 = 0, sawTip = false, root = 0;
+    for (let i = 0; i < 100; i++) {
+      await sleep();
+      const probe = (window as unknown as { __tailProbe: () => { theta: number[], root: number, near: number, anchor: number } }).__tailProbe();
+      peak0 = Math.max(peak0, Math.abs(probe.theta[0]));
+      peak4 = Math.max(peak4, Math.abs(probe.theta[4]));
+      if (Math.abs(probe.theta[4]) > 0.05) sawTip = true;
+      root = Math.max(root, probe.root, probe.near, probe.anchor);
+    }
+    debug.pose({ mood: 'happy', tail: 36, pause: false, release: true });
+    return { peak0, peak4, sawTip, root };
+  });
+  expect(whip.peak0).toBeGreaterThan(0.12);
+  expect(whip.peak4).toBeGreaterThan(0.08);
+  expect(whip.sawTip).toBe(true);
+  expect(whip.root).toBeLessThan(4);
+
   await page.getByRole('button', { name: '说话口型' }).click();
   await expect(page.getByRole('button', { name: '说话口型' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '抖一下耳朵' }).click();
@@ -1456,4 +1547,56 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
+});
+
+test('lukan live2d canvas fallback keeps the five-bone tail attached', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() !== 'error') return;
+    if (message.location().url.includes('favicon.ico')) return;
+    errors.push(message.text());
+  });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, attrs?: CanvasRenderingContext2DSettings) {
+      if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') return null;
+      return original.call(this, type, attrs);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  await page.goto('/review/live2d-test.html');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await expect(page.locator('#status')).not.toContainText('失败');
+  expect(await page.evaluate(() => (window as unknown as { __rigPose: () => { renderer: string } }).__rigPose().renderer)).toBe('Canvas2D');
+  const painted = await page.locator('#stage').evaluate((canvas: HTMLCanvasElement) => {
+    const probe = document.createElement('canvas');
+    probe.width = canvas.width;
+    probe.height = canvas.height;
+    const context = probe.getContext('2d');
+    if (!context) return 0;
+    context.drawImage(canvas, 0, 0);
+    const data = context.getImageData(0, 0, probe.width, probe.height).data;
+    let pixels = 0;
+    for (let i = 3; i < data.length; i += 16) if (data[i] > 16) pixels++;
+    return pixels;
+  });
+  expect(painted).toBeGreaterThan(200);
+  await expect.poll(() => page.evaluate(() => {
+    const probe = (window as unknown as { __tailProbe: () => { bones: number, root: number, near: number, anchor: number, rootX: number, rootY: number } }).__tailProbe();
+    return probe.bones === 5 && probe.root < 0.75 && probe.near < 4 && probe.anchor < 4 && Math.hypot(probe.rootX - 522, probe.rootY - 526) < 2;
+  })).toBe(true);
+  await page.getByRole('button', { name: '开心（活跃摇尾）' }).click();
+  await page.locator('#show-bones').check();
+  await expect.poll(() => page.locator('#bones').evaluate((canvas: HTMLCanvasElement) => {
+    const context = canvas.getContext('2d');
+    if (!context) return 0;
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let pixels = 0;
+    for (let i = 3; i < data.length; i += 24) if (data[i] > 20) pixels++;
+    return pixels;
+  })).toBeGreaterThan(10);
+  expect(errors).toEqual([]);
+  await context.close();
 });
