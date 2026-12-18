@@ -5,11 +5,31 @@
   },
   "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
   "zOrder": [
-    "tail",
-    "body",
-    "head",
-    "ear-left",
-    "ear-right"
+    {
+      "z": 0,
+      "id": "tail",
+      "file": "1-monster-tail.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "1-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "earLeft",
+      "file": "1-monster-ear-left.webp"
+    },
+    {
+      "z": 3,
+      "id": "earRight",
+      "file": "1-monster-ear-right.webp"
+    },
+    {
+      "z": 4,
+      "id": "head",
+      "file": "1-monster-head.webp"
+    }
   ],
   "earNaming": "'left wolf ear.png' is the ear on the viewer's left (image x≈307-362); 'right wolf ear.png' is the ear on the viewer's right (image x≈395-457). ear-left = viewer's left, ear-right = viewer's right.",
   "headLayerNote": "1-monster-head = split face layer composited over 1-monster-mane-fill (the neck/shoulder mane ring that neither the head nor the body split layer contained, taken from the master). head-split-only and mane-fill are saved separately.",
@@ -119,8 +139,8 @@
     },
     "earLeft": {
       "pivot": [
-        0.3819,
-        0.1085
+        0.4005,
+        0.0972
       ],
       "tip": [
         0.3634,
@@ -128,8 +148,8 @@
       ],
       "note": "base where viewer's left ear attaches to the skull",
       "pivotPx": [
-        330,
-        125
+        346,
+        112
       ],
       "tipPx": [
         314,
@@ -138,8 +158,8 @@
     },
     "earRight": {
       "pivot": [
-        0.5081,
-        0.0851
+        0.4838,
+        0.0833
       ],
       "tip": [
         0.4873,
@@ -147,8 +167,8 @@
       ],
       "note": "base where viewer's right ear attaches to the skull",
       "pivotPx": [
-        439,
-        98
+        418,
+        96
       ],
       "tipPx": [
         421,
