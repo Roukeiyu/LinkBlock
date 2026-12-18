@@ -29,7 +29,7 @@ test('menu grid navigation and native audio controls work with the keyboard', as
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#menu-levels')).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#menu-gallery')).toBeFocused();
+  await expect(page.locator('#menu-story')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#menu-settings')).toBeFocused();
   await page.keyboard.press('Enter');
@@ -46,10 +46,10 @@ test('menu grid navigation and native audio controls work with the keyboard', as
   await page.locator('#menu-settings').click();
   await expect(page.locator('#menu-settings-panel')).toBeHidden();
   await page.keyboard.press('ArrowUp');
-  await expect(page.locator('#menu-gallery')).toBeFocused();
+  await expect(page.locator('#menu-story')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#gallery')).toBeVisible();
-  await page.locator('#gallery-close').click();
+  await expect(page.locator('#story')).toBeVisible();
+  await page.locator('#story-close').click();
   await page.locator('#menu-start').focus();
   await page.keyboard.press('Enter');
   await dismissAvgIfOpen(page);
@@ -79,25 +79,31 @@ test('small portrait menu keeps every entry reachable when settings expand', asy
   await expect(page.locator('#state-label')).toHaveText('选择起点');
 });
 
-test('story takes the guide slot, and attribute points sit beside start only after level 8', async ({ page }) => {
+test('story sits beside level select, and attribute points sit beside start only after level 8', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await expect(page.locator('#title-screen')).not.toContainText('关卡攻略');
   await expect(page.getByRole('button', { name: '关卡攻略' })).toHaveCount(0);
   const levels = await page.locator('#menu-levels').boundingBox();
   const story = await page.locator('#menu-story').boundingBox();
+  const gallery = await page.locator('#menu-gallery').boundingBox();
   const settings = await page.locator('#menu-settings').boundingBox();
-  expect(story!.y).toBeGreaterThan(levels!.y + 8);
-  expect(Math.abs(story!.x - levels!.x)).toBeLessThan(4);
-  expect(settings!.x).toBeGreaterThan(story!.x + 8);
-  expect(Math.abs(settings!.y - story!.y)).toBeLessThan(4);
+  expect(Math.abs(story!.y - levels!.y)).toBeLessThan(4);
+  expect(story!.x).toBeGreaterThan(levels!.x + 8);
+  expect(gallery!.y).toBeGreaterThan(levels!.y + 8);
+  expect(Math.abs(gallery!.x - levels!.x)).toBeLessThan(4);
+  expect(settings!.x).toBeGreaterThan(gallery!.x + 8);
+  expect(Math.abs(settings!.y - gallery!.y)).toBeLessThan(4);
   await page.locator('#menu-levels').focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.locator('#menu-story')).toBeFocused();
   await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#menu-story')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#menu-settings')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#menu-story')).toBeFocused();
+  await expect(page.locator('#menu-gallery')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#menu-levels')).toBeFocused();
+  await page.locator('#menu-story').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#story')).toBeVisible();
   await page.locator('#story-close').click();

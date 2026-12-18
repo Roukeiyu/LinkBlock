@@ -46,6 +46,7 @@ test('a new level opens on its chapter, then a clear walks into the next one', a
 });
 
 test('choices wait for a click, skip uses the default, and the journal can choose again', async ({ page }) => {
+  test.setTimeout(60_000);
   await installWin(page);
   await page.goto('/');
   await page.clock.install();

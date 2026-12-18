@@ -14,10 +14,12 @@ describe('chest breathing field', () => {
     const left = chestShift(0, 0.66, 1);
     const right = chestShift(1, 0.66, 1);
     const mid = chestShift(0.5, 0.66, 1);
-    expect(left.x).toBeLessThan(-0.01);
+    expect(CHEST_SPREAD).toBe(0.0096);
+    expect(CHEST_LIFT).toBe(0.0042);
+    expect(left.x).toBeCloseTo(-0.0096, 5);
     expect(right.x).toBeCloseTo(-left.x, 5);
     expect(mid.x).toBe(0);
-    expect(left.y).toBeGreaterThan(0.005);
+    expect(left.y).toBeCloseTo(0.0042, 5);
     expect(right.y).toBeCloseTo(left.y, 5);
     expect(mid.y).toBeCloseTo(left.y, 5);
     expect(Math.abs(left.x)).toBeLessThanOrEqual(CHEST_SPREAD + 1e-6);

@@ -1,10 +1,10 @@
 import type { BreathTiming } from './standee';
 
 /** Horizontal chest spread, as a fraction of image width, at a full inhale. */
-export const CHEST_SPREAD = 0.016;
+export const CHEST_SPREAD = 0.0096;
 
 /** Vertical chest lift, as a fraction of image height, at a full inhale. */
-export const CHEST_LIFT = 0.007;
+export const CHEST_LIFT = 0.0042;
 
 /** Extra canvas on each side so the chest can expand without clipping the alpha edge. */
 export const BREATH_PAD_X = 0.04;

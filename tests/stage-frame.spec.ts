@@ -61,7 +61,7 @@ test('desktop windows letterbox or pillarbox a 16:9 shell without stretching the
     for (let i = 0; i < 16 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
     await expect(figure).toBeVisible();
     const figureBox = await box(page, '#avg-figure-slot');
-    expect(figureBox.x + figureBox.width / 2, `${viewport.width}x${viewport.height}`).toBeLessThan(stage.x + stage.width * 0.45);
+    near(figureBox.x + figureBox.width / 2, stage.x + stage.width / 2, 8);
     near(figureBox.y, stage.y, 8);
     expect(figureBox.y + figureBox.height, `${viewport.width}x${viewport.height}`).toBeGreaterThan(stage.y + stage.height);
     const readable = await page.evaluate(() => {
@@ -124,7 +124,7 @@ test('portrait phones cover-crop the AVG and still show the background when dial
   for (let i = 0; i < 16 && await figure.evaluate((image: HTMLImageElement) => image.hidden); i++) await page.locator('#avg-advance').click();
   await expect(figure).toBeVisible();
   const figureBox = await box(page, '#avg-figure-slot');
-  expect(figureBox.x + figureBox.width / 2).toBeLessThan(stage.x + stage.width * 0.48);
+  near(figureBox.x + figureBox.width / 2, stage.x + stage.width / 2, 8);
   await page.locator('#avg-hide').click();
   await expect(page.locator('.avg-dock')).toHaveCSS('visibility', 'hidden');
   const hiddenBg = await box(page, '#avg-bg');
@@ -317,23 +317,33 @@ test('spoken lines use a wood plaque and narration keeps the torn parchment', as
     expect(Math.abs(playerBand.capRight - playerBand.row.right), `${viewport.width}x${viewport.height}`).toBeLessThan(2);
     expect(playerBand.name.left, `${viewport.width}x${viewport.height}`).toBeGreaterThan(playerBand.row.left + 24);
     expect(playerBand.textTop, `${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(playerBand.row.bottom - 1);
-    const figure = await page.locator('#avg-figure-slot').evaluate(element => {
+    const figure = await page.locator('#avg-player-slot').evaluate(element => {
       const rect = element.getBoundingClientRect();
       const stage = document.querySelector('#avg-stage')!.getBoundingClientRect();
-      const image = document.querySelector('#avg-figure') as HTMLImageElement;
+      const image = document.querySelector('#avg-player') as HTMLImageElement;
+      const npc = document.querySelector('#avg-figure-slot') as HTMLElement;
+      const npcImage = document.querySelector('#avg-figure') as HTMLImageElement;
       const style = getComputedStyle(element);
       const tx = style.transform.startsWith('matrix(') ? Number(style.transform.split(',')[4]) : 0;
       return {
         mid: rect.x + rect.width / 2,
+        npcMid: npc.getBoundingClientRect().x + npc.getBoundingClientRect().width / 2,
         limit: stage.x + stage.width * 0.5,
         narrow: stage.width < 620,
         right: style.right,
         left: style.left,
         tx,
-        filter: getComputedStyle(image).filter,
+        filter: getComputedStyle(element).filter,
+        npcFilter: getComputedStyle(npc).filter,
         src: image.currentSrc || image.src,
+        npcSrc: npcImage.currentSrc || npcImage.src,
+        npcHidden: npcImage.hidden,
       };
     });
+    expect(figure.npcHidden, `${viewport.width}x${viewport.height}`).toBe(false);
+    expect(figure.npcSrc, `${viewport.width}x${viewport.height}`).toContain('1-human.webp');
+    expect(figure.npcMid, `${viewport.width}x${viewport.height}`).toBeLessThan(figure.limit);
+    expect(figure.npcFilter, `${viewport.width}x${viewport.height}`).toContain('brightness');
     if (figure.narrow) {
       expect(figure.right, `${viewport.width}x${viewport.height}`).toBe('0px');
       expect(Number.parseFloat(figure.left), `${viewport.width}x${viewport.height}`).toBeLessThan(0);
