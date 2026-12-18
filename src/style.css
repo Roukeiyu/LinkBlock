@@ -537,23 +537,28 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 @media(max-width:620px){.story-row{grid-template-columns:1fr}}
 .avg{position:fixed;inset:0;z-index:70;background:#070503;color:#24160c}
 .avg[hidden]{display:none}
-.avg-stage{position:absolute;inset:0;overflow:hidden;cursor:pointer}
+.avg-stage{position:absolute;inset:0;z-index:1;overflow:hidden;cursor:pointer}
 .avg-plate{position:absolute;inset:0}
 #avg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
-/* NPC speech and narration keep the level plate on the left.
-   While 「我」 or the protagonist speaks, the protagonist stands on the right, with the name plaque.
+/* Before 「我」 enters, the NPC stands in the center. Once both are in the scene the NPC
+   slides to the left slot and the player stands on the right. A listener is dimmed, not hidden.
+   Opacity fades the entrance and the exit. Brightness dims whoever is not speaking.
    On a wide stage the figure is taller than the frame, so the legs pass behind the dialogue dock.
    Chest breathing is drawn on the canvas. The img keeps the layout box and the static fallback. */
-.avg-figure-slot{position:absolute;bottom:0;left:0;right:auto;height:100%;width:max-content;max-width:none;pointer-events:none;z-index:1}
-.avg-figure-slot:has(#avg-figure[hidden]){display:none}
-.avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{left:0;right:auto}
-.avg:has(.avg-panel.is-player) .avg-figure-slot{left:auto;right:0}
+.avg-figure-slot{position:absolute;bottom:0;left:0;right:auto;height:100%;width:max-content;max-width:none;pointer-events:none;z-index:1;opacity:0;filter:none;transition:opacity 320ms ease-out,transform 320ms ease-out,filter 320ms ease-out,left 320ms ease-out,height 320ms ease-out}
+.avg-figure-slot.is-off{visibility:hidden}
+.avg-figure-slot.is-shown{opacity:1}
+.avg-figure-slot.is-shown:not(.is-dim){z-index:2}
+.avg-figure-slot.is-dim{filter:brightness(0.55)}
+.avg-figure-slot.is-center{left:50%;right:auto;transform:translateX(-50%)}
+.avg-figure-slot.is-left{left:0;right:auto;transform:translateX(0)}
+.avg-figure-slot.is-right{left:auto;right:0;transform:translateX(0)}
 .avg-figure-motion{height:100%;width:max-content}
 .avg-figure-speak{height:100%;width:max-content;position:relative}
 .avg-figure-canvas{position:absolute;left:50%;bottom:0;z-index:2;transform:translateX(-50%);pointer-events:none;visibility:hidden;filter:drop-shadow(0 18px 22px #0006)}
 .avg-figure-motion.is-drawn .avg-figure-canvas{visibility:visible}
 .avg-figure-motion.is-drawn .avg-figure-speak img{opacity:0!important}
-#avg-figure{display:block;height:100%;width:auto;object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
+#avg-figure,#avg-player{display:block;height:100%;width:auto;object-fit:contain;object-position:bottom center;pointer-events:none;filter:drop-shadow(0 18px 22px #0006)}
 .avg-figure-diff{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;object-position:bottom center;opacity:0;pointer-events:none}
 .avg-figure-diff.is-on{opacity:1}
 .avg-figure-diff:not(.is-live){display:none}
@@ -561,6 +566,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg-untyped{color:transparent}
 @media(prefers-reduced-motion:reduce){
  .avg-figure-motion,.avg-figure-canvas{animation:none!important}
+ .avg-figure-slot{transition:none}
 }
 .avg-dock{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:0 clamp(12px,4vw,48px) calc(10px + env(safe-area-inset-bottom));background:none;pointer-events:none}
 .avg-dock>*{pointer-events:auto}
@@ -642,7 +648,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
    Legs continue behind the box. The stage does not cut the body in the open background, and the ears stay on screen. */
 @media(min-width:621px) and (min-height:561px),(orientation:landscape) and (max-height:560px){
  .avg-figure-slot{top:0;bottom:auto;height:128%;width:max-content;max-width:none;overflow:visible}
- #avg-figure{width:auto;height:100%;object-fit:contain;object-position:top center}
+ #avg-figure,#avg-player{width:auto;height:100%;object-fit:contain;object-position:top center}
  .avg-figure-diff{object-position:top center}
  /* Cutouts with extra empty canvas sit lower than level 1 at the shared 128%.
     Scale and shift only those plates so the head and the dialogue crossing match. */
@@ -676,9 +682,11 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
    NPC and narration stay toward the left. 「我」 shifts toward the right, with the cloak's outer edge still on screen. */
 @media(max-width:620px) and (orientation:portrait){
  .avg-figure-slot{height:94%;max-width:168%}
- /* The plate is wider than the phone. Shift until the outer opaque edge stays on screen. */
- .avg:has(.avg-panel.is-npc) .avg-figure-slot,.avg:has(.avg-panel.is-narration) .avg-figure-slot{transform:translateX(-24%)}
- .avg:has(.avg-panel.is-player) .avg-figure-slot{left:auto;right:0;transform:translateX(18%)}
+ /* The plate is wider than the phone. A solo NPC stays centered. A pair shifts until each outer edge stays on screen. */
+ .avg-figure-slot.is-center{left:50%;right:auto;transform:translateX(-50%)}
+ .avg-figure-slot.is-left{left:0;right:auto;transform:translateX(-24%)}
+ .avg-figure-slot.is-right{left:auto;right:0;transform:translateX(18%)}
+ .avg.is-pair .avg-figure-slot{height:76%}
  #avg-bg{object-fit:cover;object-position:center center}
  .avg-box{min-height:22vh;max-height:34vh}
 }

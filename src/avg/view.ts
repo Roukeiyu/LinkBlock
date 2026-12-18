@@ -1,9 +1,13 @@
 import { LEVELS, levelById } from '../levels';
 import type { RewardId } from '../rewards';
 import { presentFormLine } from './appearance';
-import { resolveStandeeDiffs, scenePlate, spokenCutout } from './art';
+import { resolveStandeeDiffs, scenePlate } from './art';
 import { breathInhale } from './breath';
-import { createStandeeRenderer } from './figure';
+import {
+  resolveFade, settleFade, stageCast, STANDEE_FADE_MS, type FadePhase, type StandeeAnchor,
+} from './cast';
+import { createStandeeRenderer, type StandeeRenderer } from './figure';
+import { lineVoice, speechSide } from './speaker';
 import {
   approachChain, breathTiming, isActivelySpeaking, isBlinking, mouthChain, portraitSeed, revealedCount,
   weightsFromChain, typewriterParts, type BreathTiming, type SpeakerSide, type StandeeFrame,
@@ -18,25 +22,13 @@ import { planVictory, type VictoryPlan } from './loop';
 import { rollPlayerName } from './names';
 import { presentLine, substituteProtagonist } from './present';
 import { sceneMusicStem } from './music';
-import { chapterById, CHAPTERS, PROTAGONIST } from './story';
-import type { AvgLine, SceneKind } from './script';
+import { chapterById, CHAPTERS } from './story';
+import { linesOf, type AvgLine, type SceneKind } from './script';
 import { hasSeen, markSeen, normalizePlayerName, protagonistName, readAvg, writeAvg, type AvgSave } from './storage';
 
+export { lineVoice, speechSide };
+
 const book = bookFromChapters(CHAPTERS);
-
-/** Narration is an omitted speaker or 旁白. Any other name is spoken dialogue. */
-export function lineVoice(speaker: string | undefined): 'speech' | 'narration' {
-  const name = speaker?.trim();
-  return name && name !== '旁白' ? 'speech' : 'narration';
-}
-
-/** 「我」 and the protagonist's name are the player. Every other speaker is an NPC. */
-export function speechSide(speaker: string | undefined, playerName: string): 'narration' | 'player' | 'npc' {
-  if (lineVoice(speaker) !== 'speech') return 'narration';
-  const name = speaker?.trim() ?? '';
-  if (name === '我' || name === PROTAGONIST || name === playerName.trim()) return 'player';
-  return 'npc';
-}
 
 const JOURNAL_KINDS: readonly SceneKind[] = ['opening', 'main', 'extra', 'reward'];
 
@@ -135,12 +127,6 @@ export function mountStory(hooks: StoryHooks) {
   const text = document.querySelector<HTMLElement>('#avg-text')!;
   const meta = document.querySelector<HTMLElement>('#avg-meta')!;
   const bg = document.querySelector<HTMLImageElement>('#avg-bg')!;
-  const figure = document.querySelector<HTMLImageElement>('#avg-figure')!;
-  const motion = document.querySelector<HTMLElement>('.avg-figure-motion')!;
-  const speak = document.querySelector<HTMLElement>('.avg-figure-speak')!;
-  const talkFigure = document.querySelector<HTMLImageElement>('#avg-figure-talk')!;
-  const blinkFigure = document.querySelector<HTMLImageElement>('#avg-figure-blink')!;
-  const renderer = createStandeeRenderer({ motion, speak, base: figure });
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const autoButton = document.querySelector<HTMLButtonElement>('#avg-auto')!;
   const skipAllButton = document.querySelector<HTMLButtonElement>('#avg-skip-all')!;
@@ -175,16 +161,46 @@ export function mountStory(hooks: StoryHooks) {
   let standeeRaf = 0;
   let typedShown = '';
   let typedRest = '';
-  let standeeLine: { token: string; text: string; side: SpeakerSide; file: string | null; started: number } | null = null;
-  let breathClock: BreathTiming | null = null;
-  let mouthPos = 0;
-  let blinkMix = 0;
+  let uttered: { token: string; text: string; side: SpeakerSide; started: number } | null = null;
   let lastStandeeNow = 0;
 
-  for (const image of [talkFigure, blinkFigure]) {
-    image.addEventListener('load', () => { if (image.naturalWidth > 0) image.classList.add('is-ready'); });
-    image.addEventListener('error', () => { image.classList.remove('is-ready', 'is-on'); });
+  interface FigureActor {
+    side: Exclude<SpeakerSide, 'narration'>;
+    slot: HTMLElement;
+    motion: HTMLElement;
+    base: HTMLImageElement;
+    talk: HTMLImageElement;
+    blink: HTMLImageElement;
+    renderer: StandeeRenderer;
+    phase: FadePhase;
+    fadeTimer: number;
+    plate: string | null;
+    breath: BreathTiming | null;
+    mouthPos: number;
+    blinkMix: number;
   }
+
+  function makeActor(side: FigureActor['side'], slotId: string, baseId: string, talkId: string, blinkId: string): FigureActor {
+    const slot = document.querySelector<HTMLElement>(slotId)!;
+    const motion = slot.querySelector<HTMLElement>('.avg-figure-motion')!;
+    const speak = slot.querySelector<HTMLElement>('.avg-figure-speak')!;
+    const base = document.querySelector<HTMLImageElement>(baseId)!;
+    const talk = document.querySelector<HTMLImageElement>(talkId)!;
+    const blink = document.querySelector<HTMLImageElement>(blinkId)!;
+    for (const image of [talk, blink]) {
+      image.addEventListener('load', () => { if (image.naturalWidth > 0) image.classList.add('is-ready'); });
+      image.addEventListener('error', () => { image.classList.remove('is-ready', 'is-on'); });
+    }
+    return {
+      side, slot, motion, base, talk, blink,
+      renderer: createStandeeRenderer({ motion, speak, base }),
+      phase: 'off', fadeTimer: 0, plate: null, breath: null, mouthPos: 0, blinkMix: 0,
+    };
+  }
+
+  const npcActor = makeActor('npc', '#avg-figure-slot', '#avg-figure', '#avg-figure-talk', '#avg-figure-blink');
+  const playerActor = makeActor('player', '#avg-player-slot', '#avg-player', '#avg-player-talk', '#avg-player-blink');
+  const actors = [npcActor, playerActor];
 
   const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
@@ -364,10 +380,18 @@ export function mountStory(hooks: StoryHooks) {
     const voice = lineVoice(spoken.speaker);
     const speech = voice === 'speech';
     const side = speechSide(spoken.speaker, activeName);
-    const figureFile = spokenCutout(plate.cutout, side);
-    setImage(figure, figureFile, figureFile ? (side === 'player' ? spoken.speaker ?? activeName : chapter.name) : '');
-    if (side !== 'player' && formedLine.expression) figure.dataset.expression = formedLine.expression;
-    else delete figure.dataset.expression;
+    const cast = stageCast({
+      levelId: view.ref.levelId,
+      kind: view.ref.kind,
+      form: hooks.characterForm(),
+      playerName: activeName,
+      lines: linesOf(chapter, view.ref.kind),
+      lineIndex: view.lineIndex,
+      reply: state.reply,
+      picks: state.picks,
+    });
+    if (cast.side !== 'player' && formedLine.expression) npcActor.base.dataset.expression = formedLine.expression;
+    else delete npcActor.base.dataset.expression;
     speaker.hidden = asking || !speech;
     speaker.textContent = speech ? spoken.speaker ?? '' : '';
     panel.classList.toggle('is-speech', speech);
@@ -378,11 +402,11 @@ export function mountStory(hooks: StoryHooks) {
     advanceButton.dataset.side = side;
     advanceButton.setAttribute('aria-roledescription', speech ? '对白' : '旁白');
     nameField.hidden = !asking;
-    syncStandee({
+    syncCast(cast, chapter.name, spoken.speaker ?? activeName);
+    syncUtterance({
       token: `${view.ref.levelId}:${view.ref.kind}:${view.lineIndex}:${state.reply ?? 'prompt'}`,
       text: spoken.text,
       side,
-      file: figureFile,
     });
     const count = view.sceneCount > 1 ? ` · ${view.sceneIndex + 1}/${view.sceneCount}` : '';
     meta.textContent = `${level.title} · ${KIND_LABEL[view.ref.kind]}${count}`;
@@ -430,13 +454,101 @@ export function mountStory(hooks: StoryHooks) {
     if (image.complete && image.naturalWidth > 0) image.classList.add('is-ready');
   }
 
-  function showStandeeFrame(frame: StandeeFrame) {
-    const talkOn = frame === 'talk' && talkFigure.classList.contains('is-ready');
-    const blinkOn = frame === 'blink' && blinkFigure.classList.contains('is-ready');
-    talkFigure.classList.toggle('is-on', talkOn);
-    blinkFigure.classList.toggle('is-on', blinkOn);
+  function showStandeeFrame(actor: FigureActor, frame: StandeeFrame) {
+    const talkOn = frame === 'talk' && actor.talk.classList.contains('is-ready');
+    const blinkOn = frame === 'blink' && actor.blink.classList.contains('is-ready');
+    actor.talk.classList.toggle('is-on', talkOn);
+    actor.blink.classList.toggle('is-on', blinkOn);
     const visible = talkOn ? 'talk' : blinkOn ? 'blink' : 'base';
-    if (motion.dataset.frame !== visible) motion.dataset.frame = visible;
+    if (actor.motion.dataset.frame !== visible) actor.motion.dataset.frame = visible;
+  }
+
+  function placeAnchor(slot: HTMLElement, anchor: StandeeAnchor) {
+    slot.dataset.anchor = anchor;
+    slot.classList.toggle('is-center', anchor === 'center');
+    slot.classList.toggle('is-left', anchor === 'left');
+    slot.classList.toggle('is-right', anchor === 'right');
+  }
+
+  function clearPlate(actor: FigureActor) {
+    actor.plate = null;
+    actor.breath = null;
+    actor.mouthPos = 0;
+    actor.blinkMix = 0;
+    delete actor.motion.dataset.breath;
+    setImage(actor.base, null, '');
+    setDiff(actor.talk, null);
+    setDiff(actor.blink, null);
+    showStandeeFrame(actor, 'base');
+  }
+
+  function applyPhase(actor: FigureActor, next: FadePhase) {
+    const previous = actor.phase;
+    if (previous === next) return;
+    actor.phase = next;
+    actor.slot.dataset.fade = next;
+    actor.slot.classList.toggle('is-off', next === 'off');
+    actor.slot.classList.toggle('is-present', next !== 'off');
+    actor.slot.toggleAttribute('aria-hidden', next === 'off');
+    if (next === 'on') actor.slot.classList.add('is-shown');
+    if (next === 'off' || next === 'leaving') actor.slot.classList.remove('is-shown');
+    if (next === 'entering') {
+      actor.slot.classList.remove('is-shown');
+      if (reducedMotion.matches) actor.slot.classList.add('is-shown');
+      else {
+        void actor.slot.offsetWidth;
+        window.requestAnimationFrame(() => {
+          if (actor.phase === 'entering' || actor.phase === 'on') actor.slot.classList.add('is-shown');
+        });
+      }
+    }
+    window.clearTimeout(actor.fadeTimer);
+    actor.fadeTimer = 0;
+    if (!reducedMotion.matches && (next === 'entering' || next === 'leaving')) {
+      actor.fadeTimer = window.setTimeout(() => {
+        actor.fadeTimer = 0;
+        if (actor.phase !== next) return;
+        applyPhase(actor, settleFade(next));
+      }, STANDEE_FADE_MS + 40);
+    }
+    if (next === 'off') clearPlate(actor);
+  }
+
+  function rememberBreath(actor: FigureActor) {
+    if (!actor.plate || actor.phase === 'off') return;
+    const timing = breathTiming(actor.plate, actor.side);
+    actor.breath = timing;
+    const stamp = `${timing.durationMs}:${timing.delayMs}`;
+    if (actor.motion.dataset.breath === stamp) return;
+    actor.motion.dataset.breath = stamp;
+  }
+
+  function syncDiffs(actor: FigureActor) {
+    const diffs = actor.plate && actor.phase !== 'off'
+      ? resolveStandeeDiffs(actor.plate)
+      : { talk: null, talks: [] as string[], blink: null };
+    setDiff(actor.talk, diffs.talk);
+    setDiff(actor.blink, diffs.blink);
+    if (actor.phase !== 'off') actor.renderer.setPlates(diffs.talks, diffs.blink, hooks.asset);
+  }
+
+  function syncActor(actor: FigureActor, member: { present: boolean; file: string | null; anchor: StandeeAnchor; lit: boolean }, alt: string) {
+    placeAnchor(actor.slot, member.anchor);
+    if (member.present) actor.slot.classList.toggle('is-dim', !member.lit);
+    if (member.file) actor.plate = member.file;
+    const next = resolveFade(actor.phase, member.present, reducedMotion.matches);
+    if (next !== 'off' && actor.plate) setImage(actor.base, actor.plate, alt);
+    if (next !== actor.phase) applyPhase(actor, next);
+    else if (next === 'off') clearPlate(actor);
+    else actor.slot.dataset.fade = actor.phase;
+    rememberBreath(actor);
+    syncDiffs(actor);
+  }
+
+  function syncCast(cast: ReturnType<typeof stageCast>, npcAlt: string, playerAlt: string) {
+    syncActor(npcActor, cast.npc, npcAlt);
+    syncActor(playerActor, cast.player, playerAlt);
+    root.classList.toggle('is-pair', cast.npc.present && cast.player.present);
   }
 
   function paintTyped(full: string, shown: number) {
@@ -455,57 +567,55 @@ export function mountStory(hooks: StoryHooks) {
     text.append(pending);
   }
 
-  function applyBreath(file: string | null, side: SpeakerSide) {
-    if (!file) {
-      breathClock = null;
-      delete motion.dataset.breath;
+  function stepActor(actor: FigureActor, now: number, dt: number, speaking: boolean, elapsed: number, line: string) {
+    if (actor.phase === 'off' || !actor.plate) {
+      actor.motion.classList.remove('is-speaking');
       return;
     }
-    const timing = breathTiming(file, side);
-    breathClock = timing;
-    const stamp = `${timing.durationMs}:${timing.delayMs}`;
-    if (motion.dataset.breath === stamp) return;
-    motion.dataset.breath = stamp;
-  }
-
-  function stepStandee(now: number) {
-    if (!standeeLine) return;
-    const dt = lastStandeeNow ? Math.min(64, Math.max(0, now - lastStandeeNow)) : 16;
-    lastStandeeNow = now;
     const reduced = reducedMotion.matches;
-    const elapsed = now - standeeLine.started;
-    const length = Array.from(standeeLine.text).length;
-    const shown = revealedCount(standeeLine.text, elapsed, reduced);
-    const speaking = !textHidden && !gating && isActivelySpeaking({
-      side: standeeLine.side,
-      shown,
-      textLength: length,
-      reducedMotion: reduced,
-    });
-    if (!textHidden && !gating) paintTyped(standeeLine.text, shown);
-    motion.classList.toggle('is-speaking', speaking);
-    const diffs = standeeLine.file ? resolveStandeeDiffs(standeeLine.file) : { talk: null, talks: [], blink: null };
+    actor.motion.classList.toggle('is-speaking', speaking);
+    const diffs = resolveStandeeDiffs(actor.plate);
     const shapeCount = diffs.talks.length;
-    const seed = standeeLine.file ? portraitSeed(standeeLine.file) : 0;
-    const mouthTarget = !reduced && speaking && shapeCount > 0 && renderer.talksReady
-      ? mouthChain({ speaking: true, elapsedMs: elapsed, text: standeeLine.text, shapeCount, seed })
+    const seed = portraitSeed(actor.plate);
+    const mouthTarget = !reduced && speaking && shapeCount > 0 && actor.renderer.talksReady
+      ? mouthChain({ speaking: true, elapsedMs: elapsed, text: line, shapeCount, seed })
       : 0;
-    mouthPos = shapeCount === 0 || reduced ? 0 : approachChain(mouthPos, mouthTarget, dt);
-    const blinkTarget = !reduced && !speaking && Boolean(diffs.blink) && renderer.blinkReady && isBlinking(now, seed) ? 1 : 0;
-    blinkMix = reduced ? 0 : approachChain(blinkMix, blinkTarget, dt, 50);
-    const shaped = weightsFromChain(mouthPos, shapeCount);
-    const mouthScale = 1 - blinkMix;
-    const frame: StandeeFrame = blinkMix > 0.55 && mouthPos < 0.35 ? 'blink' : mouthPos > 0.28 ? 'talk' : 'base';
-    showStandeeFrame(reduced ? 'base' : frame);
-    const inhale = reduced || !breathClock ? 0 : breathInhale(now, breathClock);
-    motion.dataset.inhale = inhale.toFixed(3);
-    motion.dataset.mouth = mouthPos.toFixed(3);
-    renderer.draw({
+    actor.mouthPos = shapeCount === 0 || reduced ? 0 : approachChain(actor.mouthPos, mouthTarget, dt);
+    const blinkTarget = !reduced && !speaking && Boolean(diffs.blink) && actor.renderer.blinkReady && isBlinking(now, seed) ? 1 : 0;
+    actor.blinkMix = reduced ? 0 : approachChain(actor.blinkMix, blinkTarget, dt, 50);
+    const shaped = weightsFromChain(actor.mouthPos, shapeCount);
+    const mouthScale = 1 - actor.blinkMix;
+    const frame: StandeeFrame = actor.blinkMix > 0.55 && actor.mouthPos < 0.35 ? 'blink' : actor.mouthPos > 0.28 ? 'talk' : 'base';
+    showStandeeFrame(actor, reduced ? 'base' : frame);
+    const inhale = reduced || !actor.breath ? 0 : breathInhale(now, actor.breath);
+    actor.motion.dataset.inhale = inhale.toFixed(3);
+    actor.motion.dataset.mouth = actor.mouthPos.toFixed(3);
+    actor.renderer.draw({
       inhale,
       closed: shaped.closed * mouthScale,
       talks: shaped.talks.map(weight => weight * mouthScale),
-      blink: blinkMix,
+      blink: actor.blinkMix,
     });
+  }
+
+  function stepActors(now: number) {
+    const dt = lastStandeeNow ? Math.min(64, Math.max(0, now - lastStandeeNow)) : 16;
+    lastStandeeNow = now;
+    const reduced = reducedMotion.matches;
+    let speakingSide: SpeakerSide = 'narration';
+    let elapsed = 0;
+    let line = '';
+    if (uttered) {
+      elapsed = now - uttered.started;
+      line = uttered.text;
+      const length = Array.from(uttered.text).length;
+      const shown = revealedCount(uttered.text, elapsed, reduced);
+      if (!textHidden && !gating) paintTyped(uttered.text, shown);
+      if (!textHidden && !gating && isActivelySpeaking({
+        side: uttered.side, shown, textLength: length, reducedMotion: reduced,
+      })) speakingSide = uttered.side;
+    }
+    for (const actor of actors) stepActor(actor, now, dt, speakingSide === actor.side, elapsed, line);
   }
 
   function ensureStandeeLoop() {
@@ -517,45 +627,46 @@ export function mountStory(hooks: StoryHooks) {
     standeeRaf = 0;
     if (!state || root.hidden) return;
     if (gating) {
-      motion.classList.remove('is-speaking');
-      showStandeeFrame('base');
-    } else stepStandee(now);
+      for (const actor of actors) {
+        actor.motion.classList.remove('is-speaking');
+        showStandeeFrame(actor, 'base');
+      }
+    } else stepActors(now);
     standeeRaf = window.requestAnimationFrame(onStandeeFrame);
   }
 
-  function syncStandee(next: { token: string; text: string; side: SpeakerSide; file: string | null }) {
-    if (!standeeLine || standeeLine.token !== next.token) {
-      standeeLine = { ...next, started: performance.now() };
+  function syncUtterance(next: { token: string; text: string; side: SpeakerSide }) {
+    if (!uttered || uttered.token !== next.token) {
+      uttered = { ...next, started: performance.now() };
       typedShown = '\0';
       typedRest = '\0';
     } else {
-      standeeLine.text = next.text;
-      standeeLine.side = next.side;
-      standeeLine.file = next.file;
+      uttered.text = next.text;
+      uttered.side = next.side;
     }
-    applyBreath(next.file, next.side);
-    const diffs = next.file ? resolveStandeeDiffs(next.file) : { talk: null, talks: [] as string[], blink: null };
-    setDiff(talkFigure, diffs.talk);
-    setDiff(blinkFigure, diffs.blink);
-    renderer.setPlates(diffs.talks, diffs.blink, hooks.asset);
-    stepStandee(performance.now());
+    stepActors(performance.now());
     ensureStandeeLoop();
   }
 
   function stopStandee() {
     if (standeeRaf) window.cancelAnimationFrame(standeeRaf);
     standeeRaf = 0;
-    standeeLine = null;
+    uttered = null;
     typedShown = '';
     typedRest = '';
-    motion.classList.remove('is-speaking');
-    mouthPos = 0;
-    blinkMix = 0;
     lastStandeeNow = 0;
-    showStandeeFrame('base');
-    setDiff(talkFigure, null);
-    setDiff(blinkFigure, null);
-    renderer.release();
+    root.classList.remove('is-pair');
+    for (const actor of actors) {
+      window.clearTimeout(actor.fadeTimer);
+      actor.fadeTimer = 0;
+      actor.phase = 'off';
+      actor.motion.classList.remove('is-speaking', 'is-drawn');
+      actor.slot.classList.remove('is-shown', 'is-present', 'is-dim');
+      actor.slot.classList.add('is-off');
+      actor.slot.dataset.fade = 'off';
+      clearPlate(actor);
+      actor.renderer.release();
+    }
   }
 
   function setImage(image: HTMLImageElement, file: string | null, alt: string) {
@@ -603,7 +714,7 @@ export function mountStory(hooks: StoryHooks) {
     hideButton.setAttribute('aria-pressed', String(hidden));
     if (hidden) stopAuto();
     else schedule();
-    if (standeeLine) stepStandee(performance.now());
+    if (uttered) stepActors(performance.now());
   }
 
   function escapeHtml(value: string) {
