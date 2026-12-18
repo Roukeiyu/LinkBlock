@@ -219,7 +219,7 @@ function bgmEntry({ stem, title, kicker, group }) {
 }
 
 function reviewTabLinks(current) {
-  return [['rewards.html', '奖励图片', 'rewards'], ['enemies.html', 'Boss / 小怪 / 玩家', 'enemies'], ['music.html', '背景音乐', 'music']]
+  return [['rewards.html', '奖励图片', 'rewards'], ['enemies.html', 'Boss / 小怪 / 玩家', 'enemies'], ['music.html', '背景音乐', 'music'], ['live2d-test.html', '卢坎动态', 'live2d']]
     .map(([href, label, id]) => `<a href="${href}"${id === current ? ' aria-current="page"' : ''}>${label}</a>`).join('');
 }
 
@@ -279,7 +279,44 @@ function writeMusicReview(folder) {
   console.log(`${output}: menu 1, combat ${LEVELS.length}, avg ${avg.length}, ${Buffer.byteLength(html)} bytes`);
 }
 
+const LUKAN_RIG_FILES = [
+  '1-monster-tail.webp',
+  '1-monster-body.webp',
+  '1-monster-head.webp',
+  '1-monster-ear-left.webp',
+  '1-monster-ear-right.webp',
+  '1-monster-head-talk-half.webp',
+  '1-monster-head-talk.webp',
+  '1-monster-head-blink.webp',
+];
+
+async function publishLive2dRig(folder) {
+  const sourceDir = resolve(root, 'art/review/rigs/1-monster');
+  const destDir = resolve(folder, 'rigs/1-monster');
+  mkdirSync(destDir, { recursive: true });
+  for (const name of LUKAN_RIG_FILES) {
+    const source = resolve(sourceDir, name);
+    const meta = await sharp(source).metadata();
+    if (meta.width !== 864 || meta.height !== 1152 || !meta.hasAlpha) {
+      throw new Error(`${source} is ${meta.width}×${meta.height} alpha=${meta.hasAlpha}; expected 864×1152 with alpha`);
+    }
+    copyFileSync(source, resolve(destDir, name));
+  }
+  const metaPath = resolve(sourceDir, 'rig-meta.json');
+  const rig = JSON.parse(readFileSync(metaPath, 'utf8'));
+  if (rig.canvas?.width !== 864 || rig.canvas?.height !== 1152) throw new Error('rig-meta canvas must be 864×1152');
+  for (const key of ['head', 'earLeft', 'earRight', 'tail']) {
+    const pivot = rig.pivots?.[key]?.pivot;
+    if (!Array.isArray(pivot) || pivot.length !== 2) throw new Error(`rig-meta missing pivot ${key}`);
+  }
+  copyFileSync(metaPath, resolve(destDir, 'rig-meta.json'));
+  const page = resolve(root, 'art/review/live2d-test.html');
+  if (!existsSync(page)) throw new Error(`missing ${page}`);
+  copyFileSync(page, resolve(folder, 'live2d-test.html'));
+}
+
 for (const { folder, offline } of destinations) {
+  await publishLive2dRig(folder);
   for (const kind of ['rewards', 'enemies']) {
   const sources = {};
   function ref(file) {

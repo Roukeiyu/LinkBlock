@@ -1,0 +1,178 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    "tail",
+    "body",
+    "head",
+    "ear-left",
+    "ear-right"
+  ],
+  "earNaming": "'left wolf ear.png' is the ear on the viewer's left (image x≈307-362); 'right wolf ear.png' is the ear on the viewer's right (image x≈395-457). ear-left = viewer's left, ear-right = viewer's right.",
+  "headLayerNote": "1-monster-head = split face layer composited over 1-monster-mane-fill (the neck/shoulder mane ring that neither the head nor the body split layer contained, taken from the master). head-split-only and mane-fill are saved separately.",
+  "alignment": {
+    "tail": {
+      "scale": 0.451624,
+      "rotationDeg": -0.304,
+      "tx": 365.169,
+      "ty": 450.479,
+      "matrix": [
+        [
+          0.451618,
+          0.002396,
+          365.169
+        ],
+        [
+          -0.002396,
+          0.451618,
+          450.479
+        ]
+      ]
+    },
+    "body": {
+      "scale": 0.924386,
+      "rotationDeg": -0.003,
+      "tx": 55.979,
+      "ty": 26.983,
+      "matrix": [
+        [
+          0.924386,
+          4.1e-05,
+          55.979
+        ],
+        [
+          -4.1e-05,
+          0.924386,
+          26.983
+        ]
+      ]
+    },
+    "head": {
+      "scale": 0.249991,
+      "rotationDeg": 0.0,
+      "tx": 271.623,
+      "ty": 21.619,
+      "matrix": [
+        [
+          0.249991,
+          -0.0,
+          271.623
+        ],
+        [
+          0.0,
+          0.249991,
+          21.619
+        ]
+      ]
+    },
+    "ear-left": {
+      "scale": 0.228525,
+      "rotationDeg": 0.04,
+      "tx": 204.695,
+      "ty": -0.438,
+      "matrix": [
+        [
+          0.228525,
+          -0.000159,
+          204.695
+        ],
+        [
+          0.000159,
+          0.228525,
+          -0.438
+        ]
+      ]
+    },
+    "ear-right": {
+      "scale": 0.214172,
+      "rotationDeg": -0.09,
+      "tx": 297.541,
+      "ty": -0.187,
+      "matrix": [
+        [
+          0.214172,
+          0.000338,
+          297.541
+        ],
+        [
+          -0.000338,
+          0.214172,
+          -0.187
+        ]
+      ]
+    }
+  },
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4537,
+        0.1944
+      ],
+      "note": "neck joint just under the chin / base of skull",
+      "pivotPx": [
+        392,
+        224
+      ]
+    },
+    "earLeft": {
+      "pivot": [
+        0.3819,
+        0.1085
+      ],
+      "tip": [
+        0.3634,
+        0.0469
+      ],
+      "note": "base where viewer's left ear attaches to the skull",
+      "pivotPx": [
+        330,
+        125
+      ],
+      "tipPx": [
+        314,
+        54
+      ]
+    },
+    "earRight": {
+      "pivot": [
+        0.5081,
+        0.0851
+      ],
+      "tip": [
+        0.4873,
+        0.0191
+      ],
+      "note": "base where viewer's right ear attaches to the skull",
+      "pivotPx": [
+        439,
+        98
+      ],
+      "tipPx": [
+        421,
+        22
+      ]
+    },
+    "tail": {
+      "pivot": [
+        0.6262,
+        0.4609
+      ],
+      "tip": [
+        0.5394,
+        0.8099
+      ],
+      "note": "tail root at the top of the tail layer, tucked behind the hip/thigh",
+      "pivotPx": [
+        541,
+        531
+      ],
+      "tipPx": [
+        466,
+        933
+      ]
+    }
+  }
+}
