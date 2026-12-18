@@ -18,8 +18,8 @@ async function sampleBreath(page: Page) {
   const shots: { inhale: number; data: number[]; w: number; h: number }[] = [];
   for (let i = 0; i < 12; i++) {
     const shot = await page.evaluate(() => {
-      const canvas = document.querySelector('.avg-figure-canvas') as HTMLCanvasElement | null;
-      const motion = document.querySelector('.avg-figure-motion') as HTMLElement;
+      const canvas = document.querySelector('#avg-figure-slot .avg-figure-canvas') as HTMLCanvasElement | null;
+      const motion = document.querySelector('#avg-figure-slot .avg-figure-motion') as HTMLElement;
       if (!canvas || canvas.width < 2) return null;
       const w = 120;
       const h = 160;
@@ -70,7 +70,7 @@ test('standees breathe from the feet, speak only while a line is revealing, and 
     const shot = await page.evaluate(() => {
       const figure = document.querySelector('#avg-figure') as HTMLImageElement;
       const speaker = document.querySelector('#avg-speaker') as HTMLElement;
-      const motion = document.querySelector('.avg-figure-motion') as HTMLElement;
+      const motion = document.querySelector('#avg-figure-slot .avg-figure-motion') as HTMLElement;
       return {
         hidden: figure.hidden,
         speaker: speaker.hidden ? '' : speaker.textContent ?? '',
@@ -92,7 +92,7 @@ test('standees breathe from the feet, speak only while a line is revealing, and 
     const shot = await page.evaluate(() => {
       const text = document.querySelector('#avg-text')!;
       const speaker = document.querySelector('#avg-speaker') as HTMLElement;
-      const motion = document.querySelector('.avg-figure-motion') as HTMLElement;
+      const motion = document.querySelector('#avg-figure-slot .avg-figure-motion') as HTMLElement;
       const figure = document.querySelector('#avg-figure') as HTMLImageElement;
       return {
         speaker: speaker.hidden ? '' : speaker.textContent ?? '',
@@ -118,15 +118,15 @@ test('standees breathe from the feet, speak only while a line is revealing, and 
   expect(line.length).toBeGreaterThanOrEqual(12);
 
   const boxAtStart = await page.locator('#avg-text').boundingBox();
-  await expect(page.locator('.avg-figure-motion')).not.toHaveClass(/is-speaking/, { timeout: 8000 });
+  await expect(page.locator('#avg-figure-slot .avg-figure-motion')).not.toHaveClass(/is-speaking/, { timeout: 8000 });
   await expect(page.locator('#avg-text .avg-untyped')).toHaveCount(0);
   await expect(page.locator('#avg-text')).toHaveText(line);
   const boxAtEnd = await page.locator('#avg-text').boundingBox();
   expect(boxAtEnd!.height).toBeCloseTo(boxAtStart!.height, 0);
-  const idleFrame = await page.locator('.avg-figure-motion').getAttribute('data-frame');
+  const idleFrame = await page.locator('#avg-figure-slot .avg-figure-motion').getAttribute('data-frame');
   expect(idleFrame === 'base' || idleFrame === 'blink').toBe(true);
 
-  const motion = page.locator('.avg-figure-motion');
+  const motion = page.locator('#avg-figure-slot .avg-figure-motion');
   await expect(motion).toHaveAttribute('data-renderer', 'webgl');
   const posed = await motion.evaluate(element => {
     const style = getComputedStyle(element);
@@ -137,7 +137,7 @@ test('standees breathe from the feet, speak only while a line is revealing, and 
 
   const slot = await page.locator('#avg-figure-slot').boundingBox();
   const stage = await page.locator('#avg-stage').boundingBox();
-  expect(slot!.x + slot!.width / 2).toBeLessThan(stage!.x + stage!.width * 0.5);
+  expect(Math.abs(slot!.x + slot!.width / 2 - (stage!.x + stage!.width / 2))).toBeLessThan(12);
   await page.locator('#avg-stage').screenshot({ path: '/opt/cursor/artifacts/lukan-breath.png' });
   const breath = await sampleBreath(page);
   expect(Math.abs(breath.bottom)).toBeLessThanOrEqual(1);
@@ -149,20 +149,24 @@ test('standees breathe from the feet, speak only while a line is revealing, and 
     await advance.click();
     player = await page.evaluate(() => {
       const speaker = document.querySelector('#avg-speaker') as HTMLElement;
-      const figure = document.querySelector('#avg-figure') as HTMLImageElement;
+      const figure = document.querySelector('#avg-player') as HTMLImageElement;
       const panel = document.querySelector('.avg-panel') as HTMLElement;
       const name = speaker.hidden ? '' : speaker.textContent ?? '';
       return name === '我' && panel.classList.contains('is-player') && (figure.currentSrc || figure.src).includes('protagonist.webp');
     });
   }
   expect(player).toBe(true);
-  const playerBox = await page.locator('#avg-figure-slot').boundingBox();
+  const playerBox = await page.locator('#avg-player-slot').boundingBox();
   const playerStage = await page.locator('#avg-stage').boundingBox();
   expect(playerBox!.x + playerBox!.width / 2).toBeGreaterThan(playerStage!.x + playerStage!.width * 0.5);
   await page.locator('#avg-stage').screenshot({ path: '/opt/cursor/artifacts/player-standee-right.png' });
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.locator('#avg-player-slot').evaluate(element => {
+    const transform = getComputedStyle(element).transform;
+    return transform.startsWith('matrix(') ? Number(transform.split(',')[4]) : 0;
+  })).toBeGreaterThan(0);
   const phone = await page.evaluate(() => {
-    const slot = document.querySelector('#avg-figure-slot') as HTMLElement;
+    const slot = document.querySelector('#avg-player-slot') as HTMLElement;
     const rect = slot.getBoundingClientRect();
     const stage = document.querySelector('#avg-stage')!.getBoundingClientRect();
     const controls = document.querySelector('.avg-controls')!.getBoundingClientRect();
@@ -211,7 +215,7 @@ test('reduced motion keeps the standee still and shows the line at once', async 
     checked = await page.evaluate(() => {
       const speaker = document.querySelector('#avg-speaker') as HTMLElement;
       const text = document.querySelector('#avg-text')!;
-      const motion = document.querySelector('.avg-figure-motion') as HTMLElement;
+      const motion = document.querySelector('#avg-figure-slot .avg-figure-motion') as HTMLElement;
       const style = getComputedStyle(motion);
       const name = speaker.hidden ? '' : speaker.textContent ?? '';
       if (name !== '卢坎' || (text.textContent ?? '').length < 8) return false;
@@ -237,7 +241,7 @@ test('卢坎 swaps base, talk, and blink without moving the frame', async ({ pag
   });
   await openStory(page);
   const advance = page.locator('#avg-advance');
-  const frame = page.locator('.avg-figure-motion');
+  const frame = page.locator('#avg-figure-slot .avg-figure-motion');
   const slot = page.locator('#avg-figure-slot');
 
   for (let i = 0; i < 10; i++) {
@@ -315,4 +319,154 @@ test('卢坎 swaps base, talk, and blink without moving the frame', async ({ pag
   expect(layers.src).toContain('/1-human.webp');
   expect(layers.src).not.toMatch(/1-human-(?:talk|blink)/);
   expect(failed).toEqual([]);
+});
+
+async function standeeState(page: Page) {
+  return page.evaluate(() => {
+    const stage = document.querySelector('#avg-stage')!.getBoundingClientRect();
+    const read = (id: string) => {
+      const slot = document.querySelector(id) as HTMLElement;
+      const image = slot.querySelector('img') as HTMLImageElement;
+      const motion = slot.querySelector('.avg-figure-motion') as HTMLElement;
+      const box = slot.getBoundingClientRect();
+      const style = getComputedStyle(slot);
+      return {
+        fade: slot.dataset.fade ?? '',
+        anchor: slot.dataset.anchor ?? '',
+        dim: slot.classList.contains('is-dim'),
+        shown: slot.classList.contains('is-shown'),
+        off: slot.classList.contains('is-off'),
+        hidden: image.hidden,
+        src: image.currentSrc || image.src,
+        speaking: motion.classList.contains('is-speaking'),
+        mid: box.x + box.width / 2,
+        opacity: Number(style.opacity),
+        transition: style.transitionProperty,
+        duration: style.transitionDuration,
+        filter: style.filter,
+      };
+    };
+    const speaker = document.querySelector('#avg-speaker') as HTMLElement;
+    return {
+      stageMid: stage.x + stage.width / 2,
+      stageLeft: stage.left,
+      stageRight: stage.right,
+      speaker: speaker.hidden ? '' : speaker.textContent ?? '',
+      text: document.querySelector('#avg-text')?.textContent ?? '',
+      npc: read('#avg-figure-slot'),
+      player: read('#avg-player-slot'),
+    };
+  });
+}
+
+test('solo NPC is centered, then both stay and the listener is dimmed', async ({ page }) => {
+  await openStory(page);
+  const advance = page.locator('#avg-advance');
+
+  for (let i = 0; i < 8 && !(await standeeState(page)).text.includes('谁在路上'); i++) await advance.click();
+  await expect.poll(async () => (await standeeState(page)).npc.fade).toBe('on');
+  const solo = await standeeState(page);
+  expect(solo.npc.anchor).toBe('center');
+  expect(solo.npc.dim).toBe(false);
+  expect(solo.npc.hidden).toBe(false);
+  expect(Math.abs(solo.npc.mid - solo.stageMid)).toBeLessThan(12);
+  expect(solo.player.fade).toBe('off');
+  expect(solo.player.hidden).toBe(true);
+  expect(solo.npc.transition).toContain('opacity');
+  expect(solo.npc.transition).toContain('transform');
+  expect(solo.npc.transition).toContain('filter');
+  expect(solo.npc.duration).toContain('0.32s');
+  await page.locator('#avg-stage').screenshot({ path: '/opt/cursor/artifacts/solo-npc-center.png' });
+
+  const npcSrc = solo.npc.src;
+  let leaving = await standeeState(page);
+  for (let i = 0; i < 16 && leaving.npc.fade !== 'leaving'; i++) {
+    await page.locator('#avg-back').click();
+    leaving = await standeeState(page);
+  }
+  expect(leaving.npc.fade).toBe('leaving');
+  expect(leaving.npc.hidden).toBe(false);
+  expect(leaving.npc.src).toBe(npcSrc);
+  expect(leaving.npc.opacity).toBeGreaterThan(0);
+  await expect.poll(async () => (await standeeState(page)).npc.fade, { timeout: 2000 }).toBe('off');
+  const gone = await standeeState(page);
+  expect(gone.npc.hidden).toBe(true);
+  expect(gone.npc.off).toBe(true);
+
+  for (let i = 0; i < 8 && !(await standeeState(page)).text.includes('谁在路上'); i++) await advance.click();
+  await expect.poll(async () => (await standeeState(page)).npc.fade).toBe('on');
+
+  for (let i = 0; i < 24 && (await standeeState(page)).speaker !== '我'; i++) await advance.click();
+  const mine = await standeeState(page);
+  expect(mine.speaker).toBe('我');
+  expect(mine.npc).toMatchObject({ fade: 'on', anchor: 'left', dim: true, hidden: false });
+  expect(mine.player.fade === 'entering' || mine.player.fade === 'on').toBe(true);
+  expect(mine.player.anchor).toBe('right');
+  expect(mine.player.dim).toBe(false);
+  expect(mine.player.hidden).toBe(false);
+  expect(mine.player.src).toContain('protagonist.webp');
+  expect(mine.npc.speaking).toBe(false);
+  expect(mine.npc.filter).toContain('brightness');
+  expect(mine.player.filter).not.toContain('brightness');
+  await expect.poll(async () => {
+    const shot = await standeeState(page);
+    return shot.npc.mid < shot.stageMid - 40 && shot.player.mid > shot.stageMid + 40;
+  }).toBe(true);
+  await expect.poll(async () => (await standeeState(page)).player.fade).toBe('on');
+  await page.locator('#avg-stage').screenshot({ path: '/opt/cursor/artifacts/pair-player-speaking.png' });
+
+  await page.locator('#avg-back').click();
+  const backed = await standeeState(page);
+  expect(backed.speaker).toBe('卢坎');
+  expect(backed.player.fade).toBe('leaving');
+  expect(backed.player.hidden).toBe(false);
+  expect(backed.player.src).toContain('protagonist.webp');
+  expect(backed.npc.anchor).toBe('center');
+  expect(backed.npc.fade).toBe('on');
+  expect(backed.player.anchor).toBe('right');
+  await expect.poll(async () => (await standeeState(page)).player.fade, { timeout: 2000 }).toBe('off');
+  expect((await standeeState(page)).player.hidden).toBe(true);
+  expect(Math.abs((await standeeState(page)).npc.mid - (await standeeState(page)).stageMid)).toBeLessThan(12);
+
+  for (let i = 0; i < 12 && !(await standeeState(page)).text.includes('你的呢'); i++) await advance.click();
+  const reply = await standeeState(page);
+  expect(reply.speaker).toBe('卢坎');
+  expect(reply.npc).toMatchObject({ anchor: 'left', dim: false, fade: 'on' });
+  expect(reply.player).toMatchObject({ anchor: 'right', dim: true, hidden: false });
+  expect(reply.player.fade === 'entering' || reply.player.fade === 'on').toBe(true);
+  expect(reply.player.dim).toBe(true);
+  expect(reply.npc.dim).toBe(false);
+  await expect.poll(async () => (await standeeState(page)).npc.filter).not.toContain('brightness');
+  await expect.poll(async () => (await standeeState(page)).player.filter).toContain('brightness');
+  expect(reply.player.speaking).toBe(false);
+  await expect.poll(async () => {
+    const shot = await standeeState(page);
+    return shot.npc.mid < shot.stageMid - 40 && shot.player.mid > shot.stageMid + 40;
+  }).toBe(true);
+  await page.locator('#avg-stage').screenshot({ path: '/opt/cursor/artifacts/pair-npc-speaking.png' });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => {
+    const shot = await standeeState(page);
+    return shot.npc.mid > shot.stageLeft && shot.npc.mid < shot.stageMid
+      && shot.player.mid > shot.stageMid && shot.player.mid < shot.stageRight;
+  }, { timeout: 2000 }).toBe(true);
+  await page.locator('#avg-stage').screenshot({ path: '/opt/cursor/artifacts/pair-npc-speaking-mobile.png' });
+});
+
+test('reduced motion snaps standees in and out without a fade', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openStory(page);
+  const advance = page.locator('#avg-advance');
+  for (let i = 0; i < 8 && !(await standeeState(page)).text.includes('谁在路上'); i++) await advance.click();
+  const shown = await standeeState(page);
+  expect(shown.npc.fade).toBe('on');
+  expect(shown.npc.duration).toBe('0s');
+  expect(shown.npc.anchor).toBe('center');
+  for (let i = 0; i < 16 && (await standeeState(page)).npc.fade !== 'off'; i++) {
+    await page.locator('#avg-back').click();
+  }
+  const hidden = await standeeState(page);
+  expect(hidden.npc.fade).toBe('off');
+  expect(hidden.npc.hidden).toBe(true);
 });

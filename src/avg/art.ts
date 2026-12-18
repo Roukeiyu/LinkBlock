@@ -111,8 +111,8 @@ export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form
 }
 
 /**
- * One figure. Player speech replaces the level plate with the protagonist.
- * Narration and NPC speech keep the scene plate, including an empty shot.
+ * Player speech uses the protagonist plate. Narration and NPC speech keep the scene plate.
+ * The stage can show both plates at once; this only chooses the plate for one side.
  */
 export function spokenCutout(sceneCutout: string | null, side: 'narration' | 'player' | 'npc'): string | null {
   if (side === 'player') return PROTAGONIST_CUTOUT;

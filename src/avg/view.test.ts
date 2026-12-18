@@ -15,19 +15,23 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/\.avg-stage\{[^}]*position:absolute[^}]*inset:0/);
     expect(css).toMatch(/#avg-bg\{[^}]*object-fit:cover/);
     expect(css).toMatch(/\.avg-figure-slot\{[^}]*bottom:0/);
-    expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-player\) \.avg-figure-slot\{[^}]*left:auto[^}]*right:0/);
-    expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-npc\) \.avg-figure-slot,\.avg:has\(\.avg-panel\.is-narration\) \.avg-figure-slot\{[^}]*left:0/);
+    expect(css).toMatch(/\.avg-figure-slot\.is-right\{[^}]*left:auto[^}]*right:0/);
+    expect(css).toMatch(/\.avg-figure-slot\.is-center\{[^}]*left:50%/);
+    expect(css).toMatch(/\.avg-figure-slot\.is-left\{[^}]*left:0/);
+    expect(css).toMatch(/\.avg-figure-slot\.is-dim\{[^}]*brightness\(0\.55\)/);
+    expect(css).toMatch(/\.avg-figure-slot\{[^}]*opacity 320ms ease-out/);
     expect(css).not.toMatch(/\.avg:has\(\.avg-panel\.is-player\) #avg-figure\{[^}]*brightness/);
     expect(css).not.toMatch(/@keyframes avg-breathe/);
     expect(css).not.toMatch(/@keyframes avg-speak/);
     expect(css).not.toMatch(/animation:avg-breathe/);
     expect(css).toMatch(/\.avg-figure-canvas\{[^}]*drop-shadow\(0 18px 22px #0006\)/);
-    expect(css).toMatch(/\.avg:has\(\.avg-panel\.is-npc\) \.avg-figure-slot/);
+    expect(css).toMatch(/\.avg-figure-slot\.is-left/);
     expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\),\(orientation:landscape\) and \(max-height:560px\)\{[\s\S]*?\.avg-figure-slot\{[^}]*height:128%/);
-    expect(css).toMatch(/#avg-figure\{[^}]*object-position:top center/);
-    expect(css).toMatch(/@media\(max-width:620px\) and \(orientation:portrait\)\{[\s\S]*?\.avg:has\(\.avg-panel\.is-player\) \.avg-figure-slot\{[^}]*translateX\(18%\)/);
+    expect(css).toMatch(/#avg-figure,#avg-player\{[^}]*object-position:top center/);
+    expect(css).toMatch(/@media\(max-width:620px\) and \(orientation:portrait\)\{[\s\S]*?\.avg-figure-slot\.is-right\{[^}]*translateX\(18%\)/);
     expect(css).toMatch(/@media\(max-width:620px\) and \(orientation:portrait\)\{[\s\S]*?translateX\(-24%\)/);
     expect(css).toMatch(/@media\(prefers-reduced-motion:reduce\)\{\s*\.avg-figure-motion,\.avg-figure-canvas\{[^}]*animation:none/);
+    expect(css).toMatch(/@media\(prefers-reduced-motion:reduce\)\{[\s\S]*?\.avg-figure-slot\{[^}]*transition:none/);
     expect(css).toMatch(/\.avg-untyped\{[^}]*color:transparent/);
     expect(css).toMatch(/\.avg-dock\{[^}]*position:absolute/);
     expect(css).toMatch(/\.avg\.is-text-hidden \.avg-dock[^{]*\{[^}]*visibility:hidden/);
@@ -38,6 +42,8 @@ describe('avg stage presentation', () => {
     const html = readFileSync(new URL('../main.ts', import.meta.url), 'utf8');
     expect(html).toContain('id="avg-figure-talk"');
     expect(html).toContain('id="avg-figure-blink"');
+    expect(html).toContain('id="avg-player-slot"');
+    expect(html).toContain('id="avg-player"');
     expect(html).toContain('avg-figure-motion');
     expect(html).toMatch(/id="avg-name"[\s\S]*id="avg-name-roll"[\s\S]*<\/label>/);
     expect(html).not.toMatch(/id="menu-name/);
@@ -97,7 +103,8 @@ describe('avg stage presentation', () => {
     expect(view).toContain('mouthChain');
     expect(view).toContain('dataset.voice');
     expect(view).toContain('dataset.side');
-    expect(view).toContain('spokenCutout');
+    expect(view).toContain('stageCast');
+    expect(view).toContain('resolveFade');
   });
 
   it('shows the protagonist standee only while the player speaks', () => {
