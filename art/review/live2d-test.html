@@ -311,10 +311,10 @@ function update(frameDt, motionDt) {
   followLift = paused ? lift : damp(followLift, lift, frameDt, 7);
   const headDy = -followLift * (1 + 0.05 * (1 - sadBlend));
   const sway = Math.sin(phaseA) * 0.72 + Math.sin(phaseB) * 0.28;
-  const droop = (7 * Math.PI / 180) * sadBlend * (tiltAmp / DEFAULTS.tilt);
+  const droop = (7 * Math.PI / 180) * sadBlend;
   const nod = Math.sin(breathPhase - 0.55) * (1.15 * Math.PI / 180) * breathAmp;
   const headRot = sway * (tiltAmp * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
-  const droopY = 8 * sadBlend * (tiltAmp / DEFAULTS.tilt);
+  const droopY = 8 * sadBlend;
 
   const omega = 2.05 + happyBlend * 4.6 + sadBlend * (0.95 - 2.05);
   tailPhase += omega * motionDt;
@@ -349,7 +349,7 @@ function update(frameDt, motionDt) {
   const earScaleY = 1 - 0.08 * sadBlend;
   const leftRot = (-airplane * sadBlend) * Math.PI / 180 + earL.x;
   const rightRot = (airplane * sadBlend) * Math.PI / 180 + earR.x;
-  return { breath, breathAmp, headDy, headRot, droopY, tailRot, leftRot, rightRot, earScaleX, earScaleY, mouth: mouth.slice(), blink: blinkAlpha };
+  return { breath, breathAmp, headDy, headRot, droop, droopY, tailRot, leftRot, rightRot, earScaleX, earScaleY, mouth: mouth.slice(), blink: blinkAlpha };
 }
 
 function loadImage(url) {
@@ -746,6 +746,9 @@ try {
         paused,
         sad: sadBlend,
         happy: happyBlend,
+        droop: pose.droop,
+        droopY: pose.droopY,
+        tilt: num(tiltInput),
         blink: blinkAlpha,
         breath: shownBreath,
       });
