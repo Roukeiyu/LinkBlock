@@ -44,7 +44,7 @@ test('a save that already reached level 16 does not replay the lesson', async ({
   await page.goto('/');
   await page.locator('#menu-start').click();
   await dismissAvgIfOpen(page);
-  await expect(page.locator('#level-title')).toContainText('第十六关');
+  await expect(page.locator('#level-title')).toContainText('第十六章');
   await page.locator('#board').focus();
   await page.keyboard.press('Space');
   await expect(page.locator('#state-label')).toHaveText('探索中');

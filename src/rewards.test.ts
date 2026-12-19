@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from './engine';
 import { createEnemy } from './enemies';
-import { applyUnlocks, EMPTY_CODEX, freshUnlocks, readCodex, rewardsFor, writeCodex } from './rewards';
+import { applyUnlocks, codexForProgress, EMPTY_CODEX, freshUnlocks, readCodex, rewardsFor, writeCodex } from './rewards';
 
 const win = (lives: number, winReason: 'territory' | 'boss' = 'territory') => ({ lives, maxLives: 3, winReason });
 
@@ -50,6 +50,12 @@ describe('封林 rewards', () => {
     writeCodex(hidden.codex, storage);
     expect(rewardsFor(readCodex(storage), 2).clear).toBe(true);
     expect(rewardsFor(readCodex(storage), 3).clear).toBe(false);
+  });
+  it('restores each chapter picture from the matching stage clear', () => {
+    const restored = codexForProgress(EMPTY_CODEX, [1, 2, 4, 5, 6]);
+    expect(rewardsFor(restored, 1)).toEqual({ clear: true, ninety: true, perfect: false });
+    expect(rewardsFor(restored, 2)).toEqual({ clear: true, ninety: true, perfect: true });
+    expect(rewardsFor(codexForProgress({ clear: true, ninety: true, perfect: true }, []), 1)).toEqual(EMPTY_CODEX);
   });
   it('keeps every reward sealed until that stage earns it', () => {
     const memory = new Map<string, string>();

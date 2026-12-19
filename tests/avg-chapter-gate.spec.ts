@@ -14,7 +14,13 @@ async function installWin(page: Page) {
   });
 }
 
+async function winStage(page: Page) {
+  await page.evaluate(() => (window as unknown as { storyWin: () => void }).storyWin());
+  await page.clock.runFor(4000);
+}
+
 test('a chapter change shows a locked black card and does not rewind into the finished chapter', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 720 });
   await installWin(page);
   await page.goto('/');
@@ -24,12 +30,11 @@ test('a chapter change shows a locked black card and does not rewind into the fi
   await expect(story).toBeVisible();
   await page.locator('#avg-skip').click();
   await expect(story).toBeHidden();
-  await page.evaluate(() => (window as unknown as { storyWin: () => void }).storyWin());
-  await page.clock.runFor(4000);
+  await winStage(page);
   await expect(story).toBeVisible();
   const meta = page.locator('#avg-meta');
   const text = page.locator('#avg-text');
-  await expect(meta).toContainText('通关解封');
+  await expect(meta).toContainText('解封');
 
   const first = await text.textContent();
   await page.locator('#avg-advance').click();
@@ -39,18 +44,22 @@ test('a chapter change shows a locked black card and does not rewind into the fi
 
   await page.locator('#avg-skip').click();
   await expect(page.locator('#avg-chapter')).toBeHidden();
-  await expect(meta).toContainText('满血余韵');
-  await page.locator('#avg-back').click();
-  await expect(meta).toContainText('通关解封');
+  await expect(meta).toContainText('临别');
   await page.locator('#avg-skip').click();
-  await expect(meta).toContainText('满血余韵');
+  await expect(story).toBeHidden();
+  await winStage(page);
+  await expect(story).toBeVisible();
+  await expect(meta).toContainText('赠物');
+  await page.locator('#avg-advance').click();
+  await page.locator('#avg-back').click();
+  await expect(meta).toContainText('赠物');
   const previous = (await text.textContent()) ?? '';
 
   await page.locator('#avg-skip').click();
   const card = page.locator('#avg-chapter');
   await expect(card).toBeVisible();
   await expect(page.locator('#avg-chapter-kicker')).toHaveText('下一章');
-  await expect(page.locator('#avg-chapter-title')).toHaveText('第二关 · 沙漠神殿');
+  await expect(page.locator('#avg-chapter-title')).toHaveText('第二章 · 沙漠神殿');
   await expect(page.locator('#avg-chapter-kind')).toHaveText('初见');
   await expect(story).toHaveClass(/is-chapter-gate/);
   await expect(story).toHaveAttribute('aria-busy', 'true');
@@ -70,7 +79,7 @@ test('a chapter change shows a locked black card and does not rewind into the fi
   expect(cover.height).toBeGreaterThanOrEqual(719);
   for (const selector of CONTROLS) await expect(page.locator(selector)).toBeDisabled();
   await expect(text).toHaveText(previous);
-  await expect(meta).toContainText('满血余韵');
+  await expect(meta).toContainText('赠物');
 
   await card.click({ force: true });
   await page.locator('#avg-stage').evaluate(stage => (stage as HTMLElement).click());
@@ -95,9 +104,9 @@ test('a chapter change shows a locked black card and does not rewind into the fi
   await page.clock.runFor(CHAPTER_GATE_MS);
   await expect(card).toBeHidden();
   await expect(story).not.toHaveClass(/is-chapter-gate/);
-  await expect(meta).toContainText('第二关 · 沙漠神殿');
+  await expect(meta).toContainText('第二章 · 沙漠神殿');
   await expect(meta).toContainText('初见');
-  await expect(meta).not.toContainText('满血余韵');
+  await expect(meta).not.toContainText('赠物');
   const opening = (await text.textContent()) ?? '';
   expect(opening).not.toBe(previous);
   expect(opening.length).toBeGreaterThan(0);
@@ -120,5 +129,5 @@ test('a chapter change shows a locked black card and does not rewind into the fi
   await page.locator('#avg-back').click();
   await expect(text).toHaveText(opening);
   await expect(meta).toContainText('沙漠神殿');
-  await expect(meta).not.toContainText('通关解封');
+  await expect(meta).not.toContainText('解封');
 });
