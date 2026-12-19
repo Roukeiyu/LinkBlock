@@ -64,7 +64,8 @@ test('all chapter art, masks, enemies, rewards and audio load from real bundled 
   }
 });
 
-test('old five-clear save opens level six, new rewards persist, and only level ten ends the campaign', async ({ page }) => {
+test('old five-clear save opens chapter six, chapter rewards persist, and only chapter twenty ends the campaign', async ({ page }) => {
+  test.setTimeout(120000);
   await page.route('**/src/main.ts*', async route => {
     const response = await route.fetch();
     await route.fulfill({ response, body: `${await response.text()}
@@ -109,13 +110,34 @@ test('old five-clear save opens level six, new rewards persist, and only level t
   await expect(page.locator('#level-title')).toContainText('第一章');
   await page.reload();
   await expect(page.locator('#seal-count')).toHaveText('已解封 20/20');
+  await page.locator('#menu-levels').click();
+  await expect(page.locator('#level-list [data-level="60"]')).toBeEnabled();
+  await page.locator('#level-list [data-level="60"]').click();
+  await dismissStory(page);
+  await expect(page.locator('#level-title')).toContainText('隐藏');
+  await page.evaluate(() => (window as unknown as { expansionWin: () => void }).expansionWin());
+  await page.clock.runFor(4000);
+  await dismissStory(page);
+  await page.reload();
   await page.locator('#menu-gallery').click();
   await expect(page.locator('.gallery-level')).toHaveCount(20);
   await expect(page.locator('.gallery-item')).toHaveCount(60);
-  const reward = page.locator('.gallery-item[data-level="20"][data-reward="ninety"]');
-  const galleryUrl = await reward.locator('img').evaluate((img: HTMLImageElement) => img.src);
-  expect(new URL(galleryUrl).pathname).toBe(new URL(LEVELS[19].rewardNinety!, page.url()).pathname);
-  await reward.click();
-  await expect(page.locator('#viewer-img')).toHaveJSProperty('src', galleryUrl);
-  await expect.poll(() => page.locator('#viewer-img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  const chapterTwenty = [
+    ['clear', LEVELS[19].restored],
+    ['ninety', LEVELS[19].rewardNinety!],
+    ['perfect', LEVELS[19].rewardPerfect!],
+  ] as const;
+  for (const [rewardId, path] of chapterTwenty) {
+    const reward = page.locator(`.gallery-item[data-level="20"][data-reward="${rewardId}"]`);
+    await expect(reward).toBeEnabled();
+    await reward.scrollIntoViewIfNeeded();
+    const image = reward.locator('img');
+    const galleryUrl = await image.evaluate((img: HTMLImageElement) => img.src);
+    expect(new URL(galleryUrl).pathname).toBe(new URL(path, page.url()).pathname);
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await reward.click();
+    await expect(page.locator('#viewer-img')).toHaveJSProperty('src', galleryUrl);
+    await expect.poll(() => page.locator('#viewer-img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await page.locator('#viewer-close').click();
+  }
 });

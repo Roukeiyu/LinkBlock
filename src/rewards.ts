@@ -32,12 +32,18 @@ export function codexForProgress(codex: Codex, cleared: readonly number[]): Code
   for (const id of chapters) if (id >= 2 && validLevels.has(id)) levels[id] = { ...rewardsFor(codex, id) };
   const first = chapters.has(1) ? { ...rewardsFor(codex, 1) } : blank();
   // A stage clear is the only proof a CG was earned. Keep already stored flags
-  // when that chapter has any recorded stage clear.
-  if (chapters.has(1) && !first.clear && cleared.some(id => stageById(id).chapterId === 1 && stageById(id).slot === 'meet')) first.clear = true;
+  // when that chapter has any recorded stage clear, and restore the matching
+  // picture when that stage is already in the clear list.
+  const restore = (state: LevelRewards, chapterId: number) => {
+    for (const stageId of cleared) {
+      const stage = stageById(stageId);
+      if (stage.chapterId === chapterId) state[REWARD_FOR_SLOT[stage.slot]] = true;
+    }
+  };
+  if (chapters.has(1)) restore(first, 1);
   for (const id of chapters) {
     if (id < 2) continue;
-    const stageClears = cleared.filter(stageId => stageById(stageId).chapterId === id);
-    if (stageClears.some(stageId => stageById(stageId).slot === 'meet')) levels[id].clear = true;
+    restore(levels[id], id);
   }
   return { ...first, levels };
 }

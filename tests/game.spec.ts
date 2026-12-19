@@ -81,7 +81,7 @@ test.beforeEach(async ({ page }, info) => {
   if (!randomOpening) {
     // Fixed scene fixtures keep input/capture/effect regressions independent of
     // random hazards. Dedicated opening tests below use the unchanged real app.
-    await page.route('**/src/engine.ts', async route => {
+    await page.route('**/src/engine.ts*', async route => {
       const response = await route.fetch();
       let body = await response.text();
       // These fixed input/capture scenes are independent of random pickups;
@@ -91,7 +91,7 @@ test.beforeEach(async ({ page }, info) => {
         .replace('const region = this.opening.region;', 'const region = [{x:18,y:18},{x:30,y:18},{x:30,y:30},{x:18,y:30}];')
         .replace('this.player = openingSpawn(region, this.random);', 'this.player = {x:24,y:18};')
         .replace('advanceEnemy(body, enemyTime, this.territories, walls,', 'advanceEnemy(body, 0, this.territories, walls,');
-      else body = body.replace('options.opening ?? false', 'false').replaceAll('this.options.opening', 'false')
+      else body = body.replace('options.opening ?? false', 'false').replace(/this\.options\.opening(?!Face)/g, 'false')
         .replace('defaultBoss(this.width, this.height)', "createEnemy('boss', { x: this.width * 0.84, y: this.height * 0.76 })");
       body = body.replace('defaultEnemies(this.width, this.height, this.boss, this.random,', 'fixtureEnemies(this.width, this.height, this.boss, this.random,');
       body += "\nfunction fixtureEnemies(width, height) { return ['straight', 'orbit', 'zigzag'].flatMap((kind, row) => [0.58, 0.73, 0.88].map(x => createEnemy(kind, { x: width*x, y: height*[0.25,0.51,0.76][row] }))); }";
@@ -233,6 +233,10 @@ for (const viewport of ['desktop', 'phone']) test(`random opening has varied saf
       expect(shown).toBeGreaterThan(0);
       expect(shown).toBeLessThanOrEqual(30 + 1e-6);
     } else expect(shown).toBeCloseTo(percent, 7);
+    await expect.poll(async () => {
+      await page.clock.runFor(16);
+      return (await probe(page)).positions.length;
+    }).toBeGreaterThan(0);
     const player = (await probe(page)).player;
     expect(player.x).toBeGreaterThan(0); expect(player.y).toBeGreaterThan(0);
     const onEdge = rectangle.some((a, i) => {

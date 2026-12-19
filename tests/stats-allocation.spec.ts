@@ -57,7 +57,7 @@ test('in-run allocation is fixed, the cover can change the save, and the next ru
 
   await page.locator('#menu-start').click();
   await dismissAvgIfOpen(page);
-  await expect(page.locator('#level-title')).toContainText('第八关');
+  await expect(page.locator('#level-title')).toContainText('第八章');
   await expect(page.locator('#state-label')).toHaveText('选择起点');
   await expect.poll(() => modifiers(page)).toMatchObject({ speed: 1 + SPEED_PER_POINT, range: RANGE_PER_POINT, slay: 0 });
 

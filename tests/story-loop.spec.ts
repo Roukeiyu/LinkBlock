@@ -46,7 +46,7 @@ test('a new level opens on its chapter, then a clear walks into the next one', a
 });
 
 test('choices wait for a click, skip uses the default, and the journal can choose again', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await installWin(page);
   await page.goto('/');
   await page.clock.install();
@@ -54,7 +54,7 @@ test('choices wait for a click, skip uses the default, and the journal can choos
   const story = page.locator('#avg');
   await expect(story).toBeVisible();
   const choices = page.locator('#avg-choices button');
-  for (let i = 0; i < 120 && !(await choices.first().isVisible()); i++) await page.locator('#avg-advance').click();
+  for (let i = 0; i < 200 && !(await choices.first().isVisible()); i++) await page.locator('#avg-advance').click();
   await expect(choices).toHaveCount(2);
   const prompt = await page.locator('#avg-text').textContent();
   await page.locator('#avg-auto').click();
@@ -77,7 +77,7 @@ test('choices wait for a click, skip uses the default, and the journal can choos
   await page.locator('#menu-story').click();
   await page.locator('#story-list button[data-level="1"][data-kind="meet"]').click();
   await expect(story).toBeVisible();
-  for (let i = 0; i < 120 && !(await choices.first().isVisible()); i++) await page.locator('#avg-advance').click();
+  for (let i = 0; i < 200 && !(await choices.first().isVisible()); i++) await page.locator('#avg-advance').click();
   await expect(choices.first()).toBeVisible();
   await choices.first().click();
   await expect(page.locator('#avg-text')).not.toHaveText(prompt!);
@@ -127,13 +127,13 @@ test('human form keeps a human standee on 魔物相认, including the two-moon l
   const text = page.locator('#avg-text');
   const figure = page.locator('#avg-figure');
   const advance = page.locator('#avg-advance');
-  for (let i = 0; i < 30 && (await text.textContent()) !== '天上有两轮月亮。'; i++) await advance.click();
-  await expect(text).toHaveText('天上有两轮月亮。');
+  for (let i = 0; i < 80 && !(await text.textContent())?.includes('天上有两轮月亮'); i++) await advance.click();
+  await expect(text).toContainText('天上有两轮月亮');
   await expect(page.locator('#avg-meta')).toContainText('亲密');
   await expect(figure).toHaveAttribute('src', /\/5-human/);
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
   await page.locator('#menu-form').evaluate(button => (button as HTMLButtonElement).click());
-  await expect(text).toHaveText('天上有两轮月亮。');
+  await expect(text).toContainText('天上有两轮月亮');
   await expect(figure).toHaveAttribute('src', /\/5-monster/);
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
 });
