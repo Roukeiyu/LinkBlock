@@ -245,3 +245,18 @@ export function resolveStandeeDiffs(
     blink: registry[file]?.blink ?? null,
   };
 }
+
+/**
+ * Default monster outfit, including mood faces of that outfit.
+ * Ninety and perfect costumes stay on the single-image mesh until they have their own rig.
+ * A missing `review/rigs/<id>/rig-meta.json` falls back at draw time.
+ */
+export function resolveStandeeRig(file: string): string | null {
+  const key = portraitKey(file);
+  const match = /^(\d+)-monster(?:-mood-(?:soft|shy|warm|tense))?$/.exec(key);
+  return match ? `${match[1]}-monster` : null;
+}
+
+export function standeeRigMetaFile(id: string): string {
+  return `review/rigs/${id}/rig-meta.json`;
+}

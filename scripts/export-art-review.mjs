@@ -279,46 +279,72 @@ function writeMusicReview(folder) {
   console.log(`${output}: menu 1, combat ${LEVELS.length}, avg ${avg.length}, ${Buffer.byteLength(html)} bytes`);
 }
 
-const LUKAN_RIG_FILES = [
-  '1-monster-tail.webp',
-  '1-monster-body.webp',
-  '1-monster-crown-back.webp',
-  '1-monster-head.webp',
-  '1-monster-ear-left.webp',
-  '1-monster-ear-right.webp',
-  '1-monster-head-talk-half.webp',
-  '1-monster-head-talk.webp',
-  '1-monster-head-blink.webp',
-];
-
-async function publishLive2dRig(folder) {
-  const sourceDir = resolve(root, 'art/review/rigs/1-monster');
-  const destDir = resolve(folder, 'rigs/1-monster');
+async function publishMonsterRig(folder, id) {
+  const sourceDir = resolve(root, 'art/review/rigs', id);
+  const destDir = resolve(folder, 'rigs', id);
   mkdirSync(destDir, { recursive: true });
-  for (const name of LUKAN_RIG_FILES) {
+  const metaPath = resolve(sourceDir, 'rig-meta.json');
+  if (!existsSync(metaPath)) throw new Error(`missing ${metaPath}`);
+  const rig = JSON.parse(readFileSync(metaPath, 'utf8'));
+  const width = rig.canvas?.width;
+  const height = rig.canvas?.height;
+  if (!(width > 0) || !(height > 0)) throw new Error(`${id} rig-meta canvas is missing`);
+  if (!Array.isArray(rig.zOrder) || rig.zOrder.length === 0) throw new Error(`${id} rig-meta zOrder is missing`);
+  const files = new Set(['rig-meta.json']);
+  for (const layer of rig.zOrder) {
+    if (!layer?.file) throw new Error(`${id} rig layer is missing a file`);
+    files.add(layer.file);
+    const stem = String(layer.file).replace(/\.webp$/i, '');
+    if (layer.id === 'head') {
+      for (const extra of [`${stem}-talk-half.webp`, `${stem}-talk.webp`, `${stem}-blink.webp`]) {
+        if (existsSync(resolve(sourceDir, extra))) files.add(extra);
+      }
+    }
+  }
+  for (const name of readdirSync(sourceDir)) {
+    if (name === 'rig-meta.json' || name.endsWith('.webp')) files.add(name);
+  }
+  for (const name of files) {
+    if (name === 'rig-meta.json') continue;
     const source = resolve(sourceDir, name);
+    if (!existsSync(source)) throw new Error(`missing ${source}`);
     const meta = await sharp(source).metadata();
-    if (meta.width !== 864 || meta.height !== 1152 || !meta.hasAlpha) {
-      throw new Error(`${source} is ${meta.width}×${meta.height} alpha=${meta.hasAlpha}; expected 864×1152 with alpha`);
+    if (meta.width !== width || meta.height !== height || !meta.hasAlpha) {
+      throw new Error(`${source} is ${meta.width}×${meta.height} alpha=${meta.hasAlpha}; expected ${width}×${height} with alpha`);
     }
     copyFileSync(source, resolve(destDir, name));
   }
-  const metaPath = resolve(sourceDir, 'rig-meta.json');
-  const rig = JSON.parse(readFileSync(metaPath, 'utf8'));
-  if (rig.canvas?.width !== 864 || rig.canvas?.height !== 1152) throw new Error('rig-meta canvas must be 864×1152');
-  for (const key of ['head', 'earLeft', 'earRight', 'tail']) {
-    const pivot = rig.pivots?.[key]?.pivot;
-    if (!Array.isArray(pivot) || pivot.length !== 2) throw new Error(`rig-meta missing pivot ${key}`);
-  }
-  const tailJoints = rig.tailBones?.joints;
-  if (!Array.isArray(tailJoints) || tailJoints.length !== 6) throw new Error('rig-meta tailBones.joints must be 6 points');
-  for (const joint of tailJoints) {
-    if (!Array.isArray(joint) || joint.length !== 2 || joint.some(value => typeof value !== 'number' || value < 0 || value > 1152)) {
-      throw new Error('rig-meta tail joint is outside the 864×1152 canvas');
+  if (id === '1-monster') {
+    for (const key of ['head', 'earLeft', 'earRight', 'tail']) {
+      const pivot = rig.pivots?.[key]?.pivot;
+      if (!Array.isArray(pivot) || pivot.length !== 2) throw new Error(`rig-meta missing pivot ${key}`);
+    }
+    const tailJoints = rig.tailBones?.joints;
+    if (!Array.isArray(tailJoints) || tailJoints.length !== 6) throw new Error('rig-meta tailBones.joints must be 6 points');
+    for (const joint of tailJoints) {
+      if (!Array.isArray(joint) || joint.length !== 2 || joint.some(value => typeof value !== 'number' || value < 0 || value > 1152)) {
+        throw new Error('rig-meta tail joint is outside the 864×1152 canvas');
+      }
+    }
+    if (!(rig.tailBones.sigma > 0)) throw new Error('rig-meta tailBones.sigma must be positive');
+  } else {
+    const chains = { ...(rig.bones ?? {}), ...(rig.tailBones ? { tail: rig.tailBones } : {}) };
+    for (const [layerId, spec] of Object.entries(chains)) {
+      if (!Array.isArray(spec?.joints) || spec.joints.length < 2) throw new Error(`${id} ${layerId} needs a bone chain`);
+      if (!(spec.sigma > 0)) throw new Error(`${id} ${layerId} sigma must be positive`);
     }
   }
-  if (!(rig.tailBones.sigma > 0)) throw new Error('rig-meta tailBones.sigma must be positive');
   copyFileSync(metaPath, resolve(destDir, 'rig-meta.json'));
+}
+
+async function publishLive2dRig(folder) {
+  const rigRoot = resolve(root, 'art/review/rigs');
+  if (existsSync(rigRoot)) {
+    for (const id of readdirSync(rigRoot).sort()) {
+      if (!/^\d+-monster$/.test(id)) continue;
+      await publishMonsterRig(folder, id);
+    }
+  }
   const page = resolve(root, 'art/review/live2d-test.html');
   if (!existsSync(page)) throw new Error(`missing ${page}`);
   copyFileSync(page, resolve(folder, 'live2d-test.html'));
