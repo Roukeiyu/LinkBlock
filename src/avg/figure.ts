@@ -1,7 +1,11 @@
 import {
   BREATH_PAD_X, BREATH_PAD_Y, FULL_SPAN, chestShift, opaqueSpan, type FigureSpan,
 } from './breath';
+import { resolveStandeeRig } from './art';
 import { earField, type EarTwitchConfig, type EarTwitchPose } from './ears';
+import {
+  loadStandeeRig, mountLayeredRig, rigMoodFromExpression, type LayeredRigHandle,
+} from './rig';
 
 /** Talk plates the mesh can blend in one pass. Mild to wide. Wider lists keep the extremes. */
 const MAX_TALKS = 4;
@@ -465,23 +469,112 @@ function mountStandeeRenderer(host: {
   };
 }
 
-/** The context is created on the first portrait, not while the puzzle is on screen. */
+function currentPortrait(base: HTMLImageElement): string {
+  return base.dataset.file ?? '';
+}
+
+/**
+ * The context is created on the first portrait, not while the puzzle is on screen.
+ * A published `N-monster` rig replaces the single-image mesh; every other plate keeps that mesh.
+ */
 export function createStandeeRenderer(host: {
   motion: HTMLElement;
   speak: HTMLElement;
   base: HTMLImageElement;
 }): StandeeRenderer {
-  let inner: StandeeRenderer | null = null;
-  const ensure = () => inner ?? (inner = mountStandeeRenderer(host));
+  let mesh: StandeeRenderer | null = null;
+  let rig: LayeredRigHandle | null = null;
+  let rigId: string | null = null;
+  let rigFailed = false;
+  let loadingId: string | null = null;
+  let assetFn: ((file: string) => string) | null = null;
+  let lastTalks: readonly string[] = [];
+  let lastBlink: string | null = null;
+  let lastNow = 0;
+  const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ensureMesh = () => mesh ?? (mesh = mountStandeeRenderer(host));
+
+  function dropRig() {
+    rig?.release();
+    rig = null;
+    rigId = null;
+    rigFailed = false;
+    loadingId = null;
+    lastNow = 0;
+    delete host.motion.dataset.rig;
+  }
+
+  function beginRig(id: string) {
+    if (rigId === id && (rig || loadingId === id || rigFailed)) return;
+    dropRig();
+    rigId = id;
+    loadingId = id;
+    const asset = assetFn ?? ((file: string) => file);
+    void loadStandeeRig(id, asset).then(loaded => {
+      if (loadingId !== id || rigId !== id) return;
+      loadingId = null;
+      if (!loaded) {
+        rigFailed = true;
+        if (assetFn) ensureMesh().setPlates(lastTalks, lastBlink, assetFn);
+        return;
+      }
+      mesh?.release();
+      mesh = null;
+      const mounted = mountLayeredRig(host, loaded);
+      if (!mounted.ready) {
+        mounted.release();
+        rigFailed = true;
+        if (assetFn) ensureMesh().setPlates(lastTalks, lastBlink, assetFn);
+        return;
+      }
+      rig = mounted;
+    });
+  }
+
   return {
-    get mode() { return inner?.mode ?? 'static'; },
-    get talksReady() { return inner?.talksReady ?? false; },
-    get blinkReady() { return inner?.blinkReady ?? false; },
-    setPlates(talks, blink, asset) { ensure().setPlates(talks, blink, asset); },
-    draw(paint) { ensure().draw(paint); },
+    get mode() { return rig?.mode ?? mesh?.mode ?? 'static'; },
+    get talksReady() { return rig ? rig.talksReady || (mesh?.talksReady ?? false) : (mesh?.talksReady ?? false); },
+    get blinkReady() { return rig ? rig.blinkReady || (mesh?.blinkReady ?? false) : (mesh?.blinkReady ?? false); },
+    setPlates(talks, blink, asset) {
+      assetFn = asset;
+      lastTalks = talks;
+      lastBlink = blink;
+      const id = resolveStandeeRig(currentPortrait(host.base));
+      if (id) beginRig(id);
+      else dropRig();
+      if (!rig) ensureMesh().setPlates(talks, blink, asset);
+    },
+    draw(paint) {
+      const id = resolveStandeeRig(currentPortrait(host.base));
+      if (id && !rigFailed) {
+        if (assetFn) beginRig(id);
+        if (rig) {
+          const now = performance.now();
+          const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 0.016;
+          lastNow = now;
+          rig.draw({
+            inhale: paint.inhale,
+            closed: paint.closed,
+            talks: paint.talks,
+            blink: paint.blink,
+            earLeft: paint.earLeft ?? 0,
+            earRight: paint.earRight ?? 0,
+            mood: rigMoodFromExpression(host.base.dataset.expression),
+            reducedMotion: reducedMotion(),
+            dt,
+          }, host);
+          return;
+        }
+        host.motion.classList.remove('is-drawn');
+        return;
+      }
+      if (rig) dropRig();
+      ensureMesh().draw(paint);
+    },
     release() {
-      inner?.release();
-      inner = null;
+      dropRig();
+      mesh?.release();
+      mesh = null;
       host.motion.classList.remove('is-drawn');
     },
   };
