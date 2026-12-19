@@ -194,5 +194,26 @@
         933
       ]
     }
+  },
+  "tailBones": {
+    "sigma": 48,
+    "phaseLag": 0.75,
+    "mesh": {
+      "cols": 28,
+      "rows": 40,
+      "x0": 420,
+      "y0": 485,
+      "x1": 710,
+      "y1": 955
+    },
+    "joints": [
+      [522, 526],
+      [596, 616],
+      [638, 722],
+      [606, 808],
+      [518, 836],
+      [454, 894]
+    ],
+    "note": "Six rest-pose centerline joints in art pixels (origin top-left) forming five hierarchical bones. Joint 0 is anchored behind the hip. Each vertex blends the five bones by a Gaussian of its distance to each bone segment (sigma), then the buried root behind joint 0 stays glued so the tail cannot pull out of the hip."
   }
 }

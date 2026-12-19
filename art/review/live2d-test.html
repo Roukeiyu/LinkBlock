@@ -22,7 +22,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{o
 button[aria-pressed="true"]{background:#584024;border-color:#bd9b61;color:#fff0cf}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start;padding-top:0}
 .stage-wrap{position:relative;display:flex;justify-content:center;align-items:center;background-color:#12141a;background-image:linear-gradient(45deg,#1c1e26 25%,transparent 25%),linear-gradient(-45deg,#1c1e26 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1c1e26 75%),linear-gradient(-45deg,transparent 75%,#1c1e26 75%);background-size:28px 28px;background-position:0 0,0 14px,14px -14px,-14px 0;border:1px solid #3a3740;border-radius:12px;overflow:hidden;min-width:0}
-canvas{width:min(100%,calc((100dvh - 220px)*864/1152));height:auto;aspect-ratio:864/1152;display:block;background:transparent;touch-action:none}
+.stage-frame{position:relative;width:min(100%,calc((100dvh - 220px)*864/1152));aspect-ratio:864/1152;max-width:100%}
+.stage-frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:transparent;touch-action:none}
+#bones{pointer-events:none}
 #hud{position:absolute;right:10px;bottom:8px;margin:0;color:#8e8b94;font:11px/1.4 ui-monospace,monospace;pointer-events:none}
 #status{margin:8px 2px 0;min-height:1.4em;color:#d9c7a8}
 .panel{background:#232329;border:1px solid #3a3740;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -37,12 +39,14 @@ summary::-webkit-details-marker{display:none}
 .slider{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin:12px 0 0;color:#ddd3c2}
 .slider input{grid-column:1/-1;width:100%;accent-color:#bd9b61}
 .slider output{color:#ebcb8e;font-variant-numeric:tabular-nums}
+.check{display:flex;align-items:center;gap:8px;margin-top:4px;color:#ddd3c2;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:#bd9b61}
 #reset{width:100%;margin-top:8px}
 .layers{margin:0;color:#8e8b94;font:11px/1.5 ui-monospace,monospace}
 @media(max-width:800px){
   header,main{padding:18px 14px}
   .layout{grid-template-columns:1fr}
-  canvas{width:min(100%,calc(70dvh*864/1152))}
+  .stage-frame{width:min(100%,calc(70dvh*864/1152))}
 }
 </style>
 </head>
@@ -50,7 +54,7 @@ summary::-webkit-details-marker{display:none}
 <header>
   <p>封林 / 美术审阅</p>
   <h1>卢坎魔物版</h1>
-  <p>五层伪 Live2D 预览。尾巴在身体后面沿尾根分段弯曲，尖端会滞后甩动；胸口单独起伏；双耳画在头后面，并和头、口型、眨眼锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
+  <p>五层伪 Live2D 预览。尾巴是五节骨骼的线性混合蒙皮，弹簧从尾根一节节传到绒尖；胸口单独起伏；双耳画在头后面，并和头、口型、眨眼锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
   <nav aria-label="审阅">
     <a href="rewards.html">奖励图片</a>
     <a href="enemies.html">Boss / 小怪 / 玩家</a>
@@ -61,7 +65,10 @@ summary::-webkit-details-marker{display:none}
 <main class="layout">
   <div>
     <div class="stage-wrap">
-      <canvas id="stage" width="864" height="1152" aria-label="卢坎魔物版分层动画"></canvas>
+      <div class="stage-frame">
+        <canvas id="stage" width="864" height="1152" aria-label="卢坎魔物版分层动画"></canvas>
+        <canvas id="bones" width="864" height="1152" aria-hidden="true"></canvas>
+      </div>
       <p id="hud" aria-hidden="true"></p>
     </div>
     <p id="status" role="status">正在加载卢坎分层…</p>
@@ -74,7 +81,7 @@ summary::-webkit-details-marker{display:none}
         <button type="button" data-mood="sad" aria-pressed="false">悲伤 / 失落（飞机耳）</button>
         <button type="button" data-mood="happy" aria-pressed="false">开心（活跃摇尾）</button>
       </div>
-      <p id="mood-note">立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢而明显地左右摆。</p>
+      <p id="mood-note">立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢地走出一浪接一浪的 S 形。</p>
     </section>
     <section>
       <h2>动作</h2>
@@ -97,6 +104,7 @@ summary::-webkit-details-marker{display:none}
       <label class="slider">摇尾幅度 <output id="tail-out">16.0°</output>
         <input id="tail" type="range" min="0" max="36" step="0.5" value="16">
       </label>
+      <label class="check"><input id="show-bones" type="checkbox">显示骨骼</label>
       <label class="slider">呼吸幅度 <output id="breath-out">1.00</output>
         <input id="breath" type="range" min="0" max="2" step="0.05" value="1">
       </label>
@@ -118,6 +126,8 @@ const airplaneInput = document.querySelector('#airplane');
 const tiltInput = document.querySelector('#tilt');
 const tailInput = document.querySelector('#tail');
 const breathInput = document.querySelector('#breath');
+const boneCanvas = document.querySelector('#bones');
+const showBonesInput = document.querySelector('#show-bones');
 const outputs = {
   airplane: document.querySelector('#airplane-out'),
   tilt: document.querySelector('#tilt-out'),
@@ -125,13 +135,18 @@ const outputs = {
   breath: document.querySelector('#breath-out'),
 };
 const NOTES = {
-  idle: '立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢而明显地左右摆。',
-  sad: '双耳向外摊成飞机耳，头稍低下，尾巴低垂收拢，只有尖端在慢慢晃。',
-  happy: '尾巴扬起，快速大幅摇摆，尖端带着弹性甩动；耳朵仍立着，偶尔多抖一下。',
+  idle: '立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢地走出一浪接一浪的 S 形。',
+  sad: '双耳向外摊成飞机耳，头稍低下，尾巴低垂并向小腿后面收紧，只有绒尖在慢慢叹一下。',
+  happy: '尾巴扬起并稍稍展开，五节快速来回抽打，绒尖带着弹性追上去；耳朵仍立着，偶尔多抖一下。',
 };
 const DEFAULTS = { airplane: 42, tilt: 3.8, tail: 16, breath: 1 };
-const TAIL_COLS = 24;
-const TAIL_ROWS = 36;
+const BONE_COUNT = 5;
+const JOINT_COUNT = 6;
+let TAIL_COLS = 28;
+let TAIL_ROWS = 40;
+let TAIL_BOX = { x0: 420, y0: 485, x1: 710, y1: 955 };
+let TAIL_SIGMA = 48;
+let TAIL_LAG = 0.75;
 
 const BREATH = { chestX: 0.538, chestY: 0.34, liftPx: 26, bulge: 0.2 };
 const SEAM = { x: 0.52, y: 0.214 };
@@ -192,18 +207,103 @@ function deform(x, y, amount, amp) {
   };
 }
 
-function tailSwing(t) {
-  return smoothstep(t / 0.25) * smoothstep((t - 0.02) / 0.04);
+function buildTailChain(joints) {
+  const bones = [];
+  for (let k = 0; k < BONE_COUNT; k++) {
+    const ax = joints[k][0], ay = joints[k][1];
+    const bx = joints[k + 1][0], by = joints[k + 1][1];
+    const dx = bx - ax, dy = by - ay;
+    const len = Math.hypot(dx, dy) || 1;
+    const angle = Math.atan2(dy, dx);
+    const parent = k === 0 ? 0 : bones[k - 1].angle;
+    bones.push({
+      ax, ay, bx, by, dx, dy, len, angle,
+      localRest: angle - parent,
+      ux: dx / len,
+      uy: dy / len,
+    });
+  }
+  let len = 0;
+  for (const bone of bones) len += bone.len;
+  return { joints, bones, len };
 }
-function tailBendAngle(t, pose) {
-  const swing = tailSwing(t);
-  let angle = pose.tailRot * swing;
-  angle += Math.pow(t, 1.5) * Math.sin(pose.tailPhase - 1.15 * t) * pose.tailWhip;
-  angle += smoothstep((t - 0.7) / 0.3) * Math.sin(pose.tailPhase - 2.2 * t) * pose.tailCurl;
-  angle += pose.tailLag * Math.pow(t, 1.45) * swing;
-  return angle;
+function segmentDistance(px, py, bone) {
+  const vx = px - bone.ax, vy = py - bone.ay;
+  let t = (vx * bone.dx + vy * bone.dy) / (bone.len * bone.len);
+  if (t < 0) t = 0;
+  else if (t > 1) t = 1;
+  const qx = bone.ax + bone.dx * t;
+  const qy = bone.ay + bone.dy * t;
+  return Math.hypot(px - qx, py - qy);
 }
-function buildTailField(image, rootX, rootY) {
+function weightsAt(px, py) {
+  const bones = tailChain.bones;
+  const raw = new Float32Array(BONE_COUNT);
+  const sigma2 = TAIL_SIGMA * TAIL_SIGMA;
+  let sum = 0;
+  for (let k = 0; k < BONE_COUNT; k++) {
+    const d = segmentDistance(px, py, bones[k]);
+    const w = Math.exp(-(d * d) / (2 * sigma2));
+    raw[k] = w;
+    sum += w;
+  }
+  for (let k = 0; k < BONE_COUNT; k++) raw[k] /= sum;
+  return raw;
+}
+function rootPin(px, py) {
+  // The extended root sits behind joint 0, under the hip. Bone 0 rotates the
+  // tail that leaves the hip; this plug stays glued so it cannot counter-swing
+  // out from behind the body.
+  const bone = tailChain.bones[0];
+  const vx = px - bone.ax, vy = py - bone.ay;
+  const along = vx * bone.ux + vy * bone.uy;
+  const side = Math.hypot(vx - along * bone.ux, vy - along * bone.uy);
+  if (side > 64 || along > 10) return 0;
+  const axial = along <= 0 ? 1 : 1 - along / 10;
+  const radial = side <= 38 ? 1 : Math.max(0, 1 - (side - 38) / 26);
+  return axial * radial;
+}
+function tailVertex(col, row) {
+  const x = TAIL_BOX.x0 + (col / TAIL_COLS) * (TAIL_BOX.x1 - TAIL_BOX.x0);
+  const y = TAIL_BOX.y0 + (row / TAIL_ROWS) * (TAIL_BOX.y1 - TAIL_BOX.y0);
+  return [x, y];
+}
+function quadInk(data, x0, y0, x1, y1) {
+  const xStart = Math.max(0, Math.floor(Math.min(x0, x1)));
+  const xEnd = Math.min(W - 1, Math.ceil(Math.max(x0, x1)));
+  const yStart = Math.max(0, Math.floor(Math.min(y0, y1)));
+  const yEnd = Math.min(H - 1, Math.ceil(Math.max(y0, y1)));
+  const stepX = Math.max(1, Math.floor((xEnd - xStart) / 3));
+  const stepY = Math.max(1, Math.floor((yEnd - yStart) / 3));
+  for (let y = yStart; y <= yEnd; y += stepY) {
+    const row = y * W * 4;
+    for (let x = xStart; x <= xEnd; x += stepX) {
+      if (data[row + x * 4 + 3] > 12) return true;
+    }
+  }
+  return false;
+}
+function initTailSkin(image) {
+  const cols = TAIL_COLS, rows = TAIL_ROWS;
+  const count = (cols + 1) * (rows + 1);
+  tailRest = new Float32Array(count * 2);
+  tailWeights = new Float32Array(count * BONE_COUNT);
+  tailPin = new Float32Array(count);
+  tailDeformed = new Float32Array(count * 2);
+  let index = 0;
+  for (let row = 0; row <= rows; row++) {
+    for (let col = 0; col <= cols; col++) {
+      const [x, y] = tailVertex(col, row);
+      tailRest[index * 2] = x;
+      tailRest[index * 2 + 1] = y;
+      tailDeformed[index * 2] = x;
+      tailDeformed[index * 2 + 1] = y;
+      const w = weightsAt(x, y);
+      for (let k = 0; k < BONE_COUNT; k++) tailWeights[index * BONE_COUNT + k] = w[k];
+      tailPin[index] = rootPin(x, y);
+      index += 1;
+    }
+  }
   const scratch = document.createElement('canvas');
   scratch.width = W;
   scratch.height = H;
@@ -211,163 +311,130 @@ function buildTailField(image, rootX, rootY) {
   if (!ctx) throw new Error('无法读取尾巴贴图');
   ctx.drawImage(image, 0, 0, W, H);
   const data = ctx.getImageData(0, 0, W, H).data;
-  const rowX = new Float64Array(H);
-  const rowN = new Uint32Array(H);
-  let maxY = Math.round(rootY);
-  let farR = 1;
-  let tipX = rootX;
-  let tipY = rootY;
-  for (let y = 0; y < H; y++) {
-    let sx = 0;
-    let n = 0;
-    const row = y * W * 4;
-    for (let x = 0; x < W; x++) {
-      if (data[row + x * 4 + 3] <= 24) continue;
-      sx += x;
-      n += 1;
-      const r = Math.hypot(x - rootX, y - rootY);
-      if (r > farR) { farR = r; tipX = x; tipY = y; }
-    }
-    rowN[y] = n;
-    if (n) {
-      rowX[y] = sx / n;
-      if (y > maxY) maxY = y;
+  const ink = new Uint8Array(cols * rows);
+  const nx = cols + 1;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const a = row * nx + col;
+      const x0 = tailRest[a * 2];
+      const y0 = tailRest[a * 2 + 1];
+      const x1 = tailRest[(a + 1) * 2];
+      const y1 = tailRest[(a + nx) * 2 + 1];
+      if (quadInk(data, x0, y0, x1, y1)) ink[row * cols + col] = 1;
     }
   }
-  const raw = [{ x: rootX, y: rootY }];
-  const y0 = Math.round(rootY);
-  for (let y = y0 + 4; y <= maxY; y += 4) {
-    let sx = 0;
-    let sw = 0;
-    for (let yy = y - 2; yy <= y + 2; yy++) {
-      if (yy >= 0 && yy < H && rowN[yy]) { sx += rowX[yy]; sw += 1; }
-    }
-    if (sw) raw.push({ x: sx / sw, y });
-  }
-  if (raw.length < 2) throw new Error('尾巴贴图是空的');
-  for (let pass = 0; pass < 2; pass++) {
-    const xs = raw.map(point => point.x);
-    for (let i = 1; i < raw.length - 1; i++) raw[i].x = (xs[i - 1] + xs[i] * 2 + xs[i + 1]) / 4;
-  }
-  raw[0].x = rootX;
-  raw[0].y = rootY;
-  let arc = 0;
-  raw[0].arc = 0;
-  raw[0].t = 0;
-  for (let i = 1; i < raw.length; i++) {
-    arc += Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y);
-    raw[i].arc = arc;
-  }
-  const len = arc || 1;
-  for (const point of raw) point.t = point.arc / len;
-  return { pts: raw, len, rootX, rootY, tipX, tipY, farR };
-}
-function bindTailVertex(x, y, field) {
-  const pts = field.pts;
-  const last = pts.length - 1;
-  if (y <= pts[0].y + 0.01) return { i: 0, u: 0, ox: 0, oy: 0, t: 0, pin: true, x, y };
-  if (y >= pts[last].y) {
-    const tip = pts[last];
-    return { i: last - 1, u: 1, ox: x - tip.x, oy: y - tip.y, t: 1, pin: false, x, y };
-  }
-  let lo = 0;
-  let hi = last - 1;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (pts[mid + 1].y < y) lo = mid + 1;
-    else hi = mid;
-  }
-  const i = lo;
-  const y0 = pts[i].y;
-  const y1 = pts[i + 1].y;
-  const u = y1 === y0 ? 0 : (y - y0) / (y1 - y0);
-  const sx = pts[i].x + (pts[i + 1].x - pts[i].x) * u;
-  const sy = pts[i].y + (pts[i + 1].y - pts[i].y) * u;
-  const t = pts[i].t + (pts[i + 1].t - pts[i].t) * u;
-  return { i, u, ox: x - sx, oy: y - sy, t, pin: false, x, y };
-}
-function placeTailVertex(binding, pose, integrated) {
-  if (binding.pin) return { x: binding.x, y: binding.y };
-  const i = binding.i;
-  const u = binding.u;
-  const px = integrated[i * 2] + (integrated[(i + 1) * 2] - integrated[i * 2]) * u;
-  const py = integrated[i * 2 + 1] + (integrated[(i + 1) * 2 + 1] - integrated[i * 2 + 1]) * u;
-  const angle = tailBendAngle(binding.t, pose);
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return {
-    x: px + c * binding.ox - s * binding.oy,
-    y: py + s * binding.ox + c * binding.oy + pose.tailBounce * Math.pow(binding.t, 1.7),
-  };
-}
-function initTailDeform(cols, rows) {
-  const count = (cols + 1) * (rows + 1);
-  tailDeformed = new Float32Array(count * 2);
-  tailBind = new Array(count);
-  let index = 0;
-  for (let y = 0; y <= rows; y++) {
-    for (let x = 0; x <= cols; x++) {
-      const px = (x / cols) * W;
-      const py = (y / rows) * H;
-      tailBind[index] = bindTailVertex(px, py, tailField);
-      tailDeformed[index * 2] = px;
-      tailDeformed[index * 2 + 1] = py;
-      index += 1;
+  tailQuads = ink.slice();
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (!ink[row * cols + col]) continue;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const yy = row + dy, xx = col + dx;
+          if (yy >= 0 && xx >= 0 && yy < rows && xx < cols) tailQuads[yy * cols + xx] = 1;
+        }
+      }
     }
   }
-  tailInteg = new Float32Array(tailField.pts.length * 2);
+  tailLive = solveTail(boneTheta);
 }
-function deformTail(pose) {
-  if (!tailField || !tailBind || !tailDeformed || !tailInteg) return;
-  const pts = tailField.pts;
-  tailInteg[0] = pts[0].x;
-  tailInteg[1] = pts[0].y;
-  for (let i = 1; i < pts.length; i++) {
-    const t = (pts[i - 1].t + pts[i].t) * 0.5;
-    const angle = tailBendAngle(t, pose);
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    const dx = pts[i].x - pts[i - 1].x;
-    const dy = pts[i].y - pts[i - 1].y;
-    tailInteg[i * 2] = tailInteg[(i - 1) * 2] + c * dx - s * dy;
-    tailInteg[i * 2 + 1] = tailInteg[(i - 1) * 2 + 1] + s * dx + c * dy;
+function solveTail(theta) {
+  const bones = tailChain.bones;
+  const live = new Array(JOINT_COUNT);
+  live[0] = { x: bones[0].ax, y: bones[0].ay, angle: 0 };
+  let world = 0;
+  for (let k = 0; k < BONE_COUNT; k++) {
+    const local = bones[k].localRest + theta[k];
+    world = k === 0 ? local : world + local;
+    live[k].angle = world;
+    live[k + 1] = {
+      x: live[k].x + Math.cos(world) * bones[k].len,
+      y: live[k].y + Math.sin(world) * bones[k].len,
+      angle: 0,
+    };
   }
+  return live;
+}
+function skinPoint(px, py, weights, pin, live) {
+  const bones = tailChain.bones;
+  let x = 0, y = 0;
+  for (let k = 0; k < BONE_COUNT; k++) {
+    const w = weights[k];
+    if (w < 1e-5) continue;
+    const delta = live[k].angle - bones[k].angle;
+    const c = Math.cos(delta), s = Math.sin(delta);
+    const dx = px - bones[k].ax, dy = py - bones[k].ay;
+    x += w * (live[k].x + c * dx - s * dy);
+    y += w * (live[k].y + s * dx + c * dy);
+  }
+  if (pin > 0) {
+    x = px * pin + x * (1 - pin);
+    y = py * pin + y * (1 - pin);
+  }
+  return { x, y };
+}
+function deformTail() {
+  if (!tailChain || !tailRest) return;
+  const live = solveTail(boneTheta);
+  tailLive = live;
+  const count = tailRest.length / 2;
   let anchor = 0;
-  for (let index = 0; index < tailBind.length; index++) {
-    const binding = tailBind[index];
-    const point = placeTailVertex(binding, pose, tailInteg);
-    tailDeformed[index * 2] = point.x;
-    tailDeformed[index * 2 + 1] = point.y;
-    if ((binding.pin || binding.t < 0.05) && Math.hypot(binding.ox, binding.oy) < 90) {
-      const moved = Math.hypot(point.x - binding.x, point.y - binding.y);
-      if (moved > anchor) anchor = moved;
-    }
+  let maxMove = 0;
+  for (let i = 0; i < count; i++) {
+    const px = tailRest[i * 2], py = tailRest[i * 2 + 1];
+    const weights = tailWeights.subarray(i * BONE_COUNT, (i + 1) * BONE_COUNT);
+    const point = skinPoint(px, py, weights, tailPin[i], live);
+    tailDeformed[i * 2] = point.x;
+    tailDeformed[i * 2 + 1] = point.y;
+    const moved = Math.hypot(point.x - px, point.y - py);
+    if (moved > maxMove) maxMove = moved;
+    if (tailPin[i] >= 0.99 && moved > anchor) anchor = moved;
   }
-  const samples = [
-    [tailField.rootX, tailField.rootY],
-    [tailField.rootX, tailField.rootY + 8],
-    [tailField.rootX - 24, tailField.rootY + 10],
-    [tailField.rootX + 32, tailField.rootY + 10],
-    [tailField.rootX - 18, tailField.rootY + 16],
-    [tailField.rootX + 36, tailField.rootY + 16],
+  const plug = [
+    [tailChain.bones[0].ax, tailChain.bones[0].ay],
+    [510, 514],
+    [502, 504],
+    [496, 496],
+    [514, 500],
+    [508, 520],
   ];
   let near = 0;
-  let root = 0;
-  for (let s = 0; s < samples.length; s++) {
-    const binding = bindTailVertex(samples[s][0], samples[s][1], tailField);
-    const point = placeTailVertex(binding, pose, tailInteg);
-    const moved = Math.hypot(point.x - samples[s][0], point.y - samples[s][1]);
-    if (s === 0) root = moved;
+  let root = Math.hypot(live[0].x - tailChain.bones[0].ax, live[0].y - tailChain.bones[0].ay);
+  for (let s = 0; s < plug.length; s++) {
+    const px = plug[s][0], py = plug[s][1];
+    const point = skinPoint(px, py, weightsAt(px, py), rootPin(px, py), live);
+    const moved = Math.hypot(point.x - px, point.y - py);
     if (moved > near) near = moved;
+    if (s === 0) root = Math.max(root, moved);
   }
+  const tip = tailChain.joints[JOINT_COUNT - 1];
+  const rootJoint = tailChain.joints[0];
   latestProbe = {
-    anchor, near, root,
-    len: tailField.len,
-    tipX: tailField.tipX,
-    tipY: tailField.tipY,
-    rootX: tailField.rootX,
-    rootY: tailField.rootY,
+    anchor, near, root, maxMove,
+    len: tailChain.len,
+    tipX: tip[0],
+    tipY: tip[1],
+    rootX: rootJoint[0],
+    rootY: rootJoint[1],
+    bones: BONE_COUNT,
+    theta: Array.from(boneTheta),
+    vel: Array.from(boneVel),
+    live: live.map(joint => [joint.x, joint.y]),
   };
+}
+function configureTail(spec) {
+  if (!spec || !Array.isArray(spec.joints) || spec.joints.length !== JOINT_COUNT) throw new Error('rig-meta 缺少五节尾骨');
+  TAIL_SIGMA = spec.sigma > 0 ? spec.sigma : 48;
+  TAIL_LAG = spec.phaseLag > 0 ? spec.phaseLag : 0.75;
+  const mesh = spec.mesh || {};
+  TAIL_COLS = mesh.cols || 28;
+  TAIL_ROWS = mesh.rows || 40;
+  TAIL_BOX = {
+    x0: mesh.x0 ?? 420,
+    y0: mesh.y0 ?? 485,
+    x1: mesh.x1 ?? 710,
+    y1: mesh.y1 ?? 955,
+  };
+  tailChain = buildTailChain(spec.joints.map(joint => [Number(joint[0]), Number(joint[1])]));
 }
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -380,14 +447,20 @@ let breathPhase = 0;
 let phaseA = 0;
 let phaseB = 1.2;
 let tailPhase = 0;
-const tailSpring = { x: 0, v: 0 };
-const tailTipSpring = { x: 0, v: 0 };
 let tailHold = null;
-let tailField = null;
-let tailBind = null;
+let tailChain = null;
+let tailRest = null;
+let tailWeights = null;
+let tailPin = null;
 let tailDeformed = null;
-let tailInteg = null;
-let latestProbe = { anchor: 0, near: 0, root: 0, len: 0, tipX: 0, tipY: 0, rootX: 0, rootY: 0 };
+let tailQuads = null;
+let tailLive = null;
+const boneTheta = new Float32Array(BONE_COUNT);
+const boneVel = new Float32Array(BONE_COUNT);
+let tailTargets = new Float32Array(BONE_COUNT);
+const tailOmegaN = new Float32Array(BONE_COUNT);
+const tailZeta = new Float32Array(BONE_COUNT);
+let latestProbe = { anchor: 0, near: 0, root: 0, maxMove: 0, len: 0, tipX: 0, tipY: 0, rootX: 0, rootY: 0, bones: BONE_COUNT, theta: [0, 0, 0, 0, 0], vel: [0, 0, 0, 0, 0], live: [] };
 let shownTailOmega = 2.4;
 let shownTailAmp = 1;
 let followLift = 0;
@@ -441,27 +514,36 @@ function stepSpring(spring, dt) {
   if (spring.x > 0.55) { spring.x = 0.55; if (spring.v > 0) spring.v = 0; }
   if (spring.x < -0.55) { spring.x = -0.55; if (spring.v < 0) spring.v = 0; }
 }
-function stepTailSpring(dt) {
+function stepTailBones(dt) {
+  if (!tailChain) return;
   if (tailHold) {
-    tailSpring.x = tailHold.x;
-    tailSpring.v = 0;
-    tailTipSpring.x = tailHold.tip;
-    tailTipSpring.v = 0;
+    boneTheta[0] = tailHold.x;
+    boneVel[0] = 0;
+    boneTheta[BONE_COUNT - 1] = tailHold.tip;
+    boneVel[BONE_COUNT - 1] = 0;
     return;
   }
-  const omega = 10.2;
-  const zeta = 0.34;
-  const accel = -omega * omega * tailSpring.x - 2 * zeta * omega * tailSpring.v;
-  tailSpring.v += accel * dt;
-  tailSpring.x += tailSpring.v * dt;
-  const limit = 0.85;
-  if (tailSpring.x > limit) { tailSpring.x = limit; if (tailSpring.v > 0) tailSpring.v *= -0.2; }
-  if (tailSpring.x < -limit) { tailSpring.x = -limit; if (tailSpring.v < 0) tailSpring.v *= -0.2; }
-  const tipOmega = 6.1;
-  const tipZeta = 0.46;
-  const tipAccel = tipOmega * tipOmega * (tailSpring.x - tailTipSpring.x) - 2 * tipZeta * tipOmega * tailTipSpring.v;
-  tailTipSpring.v += tipAccel * dt;
-  tailTipSpring.x += tailTipSpring.v * dt;
+  const steps = Math.max(1, Math.ceil(dt / 0.008));
+  const h = dt / steps;
+  for (let step = 0; step < steps; step++) {
+    for (let k = 0; k < BONE_COUNT; k++) {
+      const tip = k / (BONE_COUNT - 1);
+      const omegaN = Math.max(3.2, tailOmegaN[k] || 12);
+      const zeta = tailZeta[k] || 0.5;
+      const parentErr = k === 0 ? 0 : boneTheta[k - 1] - tailTargets[k - 1];
+      const parentVel = k === 0 ? 0 : boneVel[k - 1];
+      // A hard flick makes the parent fast; only then does the chain pass that speed onward.
+      const impulse = Math.min(1, Math.abs(parentVel) / 6);
+      const eq = tailTargets[k] + parentErr * (0.24 + 0.16 * tip) * (1 + 3 * impulse);
+      const couple = (0.4 + 0.7 * tip) * omegaN * (0.2 + 1.65 * impulse);
+      const accel = omegaN * omegaN * (eq - boneTheta[k]) - 2 * zeta * omegaN * boneVel[k] + (parentVel - boneVel[k]) * couple;
+      boneVel[k] += accel * h;
+      boneTheta[k] += boneVel[k] * h;
+      const limit = 1.55;
+      if (boneTheta[k] > limit) { boneTheta[k] = limit; if (boneVel[k] > 0) boneVel[k] *= -0.12; }
+      if (boneTheta[k] < -limit) { boneTheta[k] = -limit; if (boneVel[k] < 0) boneVel[k] *= -0.12; }
+    }
+  }
 }
 function triggerBlink(doubleBlink) {
   blinkT = 0;
@@ -534,16 +616,37 @@ function update(frameDt, motionDt) {
   shownTailOmega = omega;
   shownTailAmp = ampScale;
   tailPhase += omega * motionDt;
-  tailBias = -18 * sadBlend + 14 * happyBlend;
-  stepTailSpring(frameDt);
-  const ampDeg = num(tailInput) * ampScale;
-  const wag = (Math.sin(tailPhase) * 0.8 + Math.sin(tailPhase * 2 + 0.55) * 0.2) / 0.95;
-  const tailBase = (tailBias + wag * ampDeg + (breath - 0.5) * 2 * breathAmp) * Math.PI / 180;
-  const tailRot = tailBase + tailSpring.x;
-  const tailWhip = (ampDeg * (0.78 + 0.24 * happyBlend) + 2.6 * sadBlend) * Math.PI / 180;
-  const tailCurl = (3.8 + 6 * happyBlend + 1.4 * sadBlend) * Math.PI / 180;
-  const tailBounce = happyBlend * Math.sin(tailPhase * 2.05) * 11;
-  const tailLag = tailTipSpring.x - tailSpring.x;
+  tailBias = -16 * sadBlend + 14 * happyBlend;
+  const amp = num(tailInput) * Math.PI / 180 * ampScale;
+  const targets = new Float32Array(BONE_COUNT);
+  for (let k = 0; k < BONE_COUNT; k++) {
+    const tip = k / (BONE_COUNT - 1);
+    let waveAmp = amp * (0.92 + tip * 0.3);
+    if (sadBlend > 0) {
+      const sigh = (k >= 3 ? 0.3 : 0.05) * amp;
+      waveAmp = waveAmp * (1 - sadBlend) + sigh * sadBlend;
+    }
+    const wave = Math.sin(tailPhase - k * TAIL_LAG);
+    const wave2 = Math.sin(tailPhase * 2 + 0.7 - k * TAIL_LAG);
+    targets[k] = wave * waveAmp + wave2 * waveAmp * (0.1 + 0.1 * happyBlend);
+  }
+  // Positive tailBias lifts the root. On a y-down canvas that is a negative angle.
+  targets[0] += -tailBias * Math.PI / 180;
+  for (let k = 1; k < BONE_COUNT; k++) targets[k] += -0.16 * happyBlend * (0.35 + 0.16 * k);
+  for (let k = 2; k < BONE_COUNT; k++) targets[k] += 0.34 * sadBlend * (k === 4 ? 1.15 : 1);
+  tailTargets = targets;
+  for (let k = 0; k < BONE_COUNT; k++) {
+    const tip = k / (BONE_COUNT - 1);
+    const idleW = 16 - tip * 2;
+    const happyW = 19 - tip * 11;
+    const sadW = 5.2;
+    tailOmegaN[k] = idleW + (happyW - idleW) * happyBlend + (sadW - idleW) * sadBlend;
+    const idleZ = 0.56;
+    const happyZ = 0.24 + tip * 0.08;
+    const sadZ = 1.2;
+    tailZeta[k] = Math.min(1.45, Math.max(0.16, idleZ + (happyZ - idleZ) * happyBlend + (sadZ - idleZ) * sadBlend));
+  }
+  stepTailBones(frameDt);
 
   if (motionDt > 0) {
     twitchClock += motionDt;
@@ -571,7 +674,7 @@ function update(frameDt, motionDt) {
   const earScaleY = 1 - 0.08 * sadBlend;
   const leftRot = (-airplane * sadBlend) * Math.PI / 180 + earL.x;
   const rightRot = (airplane * sadBlend) * Math.PI / 180 + earR.x;
-  return { breath, breathAmp, headDy, headRot, droop, droopY, tailRot, tailPhase, tailWhip, tailCurl, tailBounce, tailLag, leftRot, rightRot, earScaleX, earScaleY, mouth: mouth.slice(), blink: blinkAlpha };
+  return { breath, breathAmp, headDy, headRot, droop, droopY, leftRot, rightRot, earScaleX, earScaleY, mouth: mouth.slice(), blink: blinkAlpha };
 }
 
 function loadImage(url) {
@@ -666,7 +769,11 @@ void main() {
     earL: upload(images.earL),
     earR: upload(images.earR),
   };
-  function mesh(cols, rows) {
+  function mesh(cols, rows, bounds) {
+    const x0 = bounds ? bounds.x0 : 0;
+    const y0 = bounds ? bounds.y0 : 0;
+    const x1 = bounds ? bounds.x1 : W;
+    const y1 = bounds ? bounds.y1 : H;
     const nx = cols + 1;
     const count = (cols + 1) * (rows + 1);
     const pos = new Float32Array(count * 2);
@@ -674,8 +781,8 @@ void main() {
     let k = 0;
     for (let y = 0; y <= rows; y++) {
       for (let x = 0; x <= cols; x++) {
-        const px = (x / cols) * W;
-        const py = (y / rows) * H;
+        const px = x0 + (x / cols) * (x1 - x0);
+        const py = y0 + (y / rows) * (y1 - y0);
         pos[k] = px;
         pos[k + 1] = py;
         uv[k] = px / W;
@@ -708,7 +815,7 @@ void main() {
   }
   const quad = mesh(1, 1);
   const body = mesh(24, 36);
-  const tailMesh = mesh(TAIL_COLS, TAIL_ROWS);
+  const tailMesh = mesh(TAIL_COLS, TAIL_ROWS, TAIL_BOX);
   const identity = Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
   function viewMatrix() {
     const fbW = stage.width, fbH = stage.height;
@@ -838,18 +945,64 @@ function createCanvas2D(images) {
       sceneCtx.restore();
     }
   }
+  function drawMappedTri(ctx, image, i0, i1, i2) {
+    const x0 = tailRest[i0 * 2], y0 = tailRest[i0 * 2 + 1];
+    const x1 = tailRest[i1 * 2], y1 = tailRest[i1 * 2 + 1];
+    const x2 = tailRest[i2 * 2], y2 = tailRest[i2 * 2 + 1];
+    const dx0 = tailDeformed[i0 * 2], dy0 = tailDeformed[i0 * 2 + 1];
+    const dx1 = tailDeformed[i1 * 2], dy1 = tailDeformed[i1 * 2 + 1];
+    const dx2 = tailDeformed[i2 * 2], dy2 = tailDeformed[i2 * 2 + 1];
+    const denom = x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1);
+    if (Math.abs(denom) < 1e-3) return;
+    const a = (dx0 * (y1 - y2) + dx1 * (y2 - y0) + dx2 * (y0 - y1)) / denom;
+    const b = (dx0 * (x2 - x1) + dx1 * (x0 - x2) + dx2 * (x1 - x0)) / denom;
+    const c = (dx0 * (x1 * y2 - x2 * y1) + dx1 * (x2 * y0 - x0 * y2) + dx2 * (x0 * y1 - x1 * y0)) / denom;
+    const d = (dy0 * (y1 - y2) + dy1 * (y2 - y0) + dy2 * (y0 - y1)) / denom;
+    const e = (dy0 * (x2 - x1) + dy1 * (x0 - x2) + dy2 * (x1 - x0)) / denom;
+    const f = (dy0 * (x1 * y2 - x2 * y1) + dy1 * (x2 * y0 - x0 * y2) + dy2 * (x0 * y1 - x1 * y0)) / denom;
+    const cx = (dx0 + dx1 + dx2) / 3, cy = (dy0 + dy1 + dy2) / 3;
+    const grow = (x, y) => {
+      const vx = x - cx, vy = y - cy;
+      const len = Math.hypot(vx, vy) || 1;
+      return [x + vx / len * 0.6, y + vy / len * 0.6];
+    };
+    const p0 = grow(dx0, dy0), p1 = grow(dx1, dy1), p2 = grow(dx2, dy2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.lineTo(p1[0], p1[1]);
+    ctx.lineTo(p2[0], p2[1]);
+    ctx.closePath();
+    ctx.clip();
+    ctx.transform(a, d, b, e, c, f);
+    ctx.drawImage(image, 0, 0, W, H);
+    ctx.restore();
+  }
+  function drawTailMesh(ctx) {
+    if (!tailDeformed || !tailRest || !tailQuads) return;
+    const cols = TAIL_COLS, rows = TAIL_ROWS, nx = cols + 1;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        if (!tailQuads[row * cols + col]) continue;
+        const a = row * nx + col;
+        const b = a + 1;
+        const c = a + nx;
+        const d = c + 1;
+        drawMappedTri(ctx, images.tail, a, c, b);
+        drawMappedTri(ctx, images.tail, b, c, d);
+      }
+    }
+  }
   return {
     name: 'Canvas2D',
     draw(pose, pivots) {
       const [headPx, headPy] = pivots.head;
       const [earLx, earLy] = pivots.earL;
       const [earRx, earRy] = pivots.earR;
-      const [tailPx, tailPy] = pivots.tail;
-      deformTail(pose);
+      deformTail();
       const headM = mul(translated(0, pose.headDy + pose.droopY), around(headPx, headPy, pose.headRot, 1, 1));
       const earLM = mul(headM, around(earLx, earLy, pose.leftRot, pose.earScaleX, pose.earScaleY));
       const earRM = mul(headM, around(earRx, earRy, pose.rightRot, pose.earScaleX, pose.earScaleY));
-      const tailM = around(tailPx, tailPy, pose.tailRot, 1, 1);
       const earOnHead = transformPoint(headM, earLx, earLy);
       const earOnSelf = transformPoint(earLM, earLx, earLy);
       separation = Math.hypot(earOnHead[0] - earOnSelf[0], earOnHead[1] - earOnSelf[1]);
@@ -863,7 +1016,7 @@ function createCanvas2D(images) {
       paint(faceCtx, images.talk, headM, pose.mouth[2]);
       faceCtx.globalCompositeOperation = 'source-over';
       paint(faceCtx, images.blink, headM, pose.blink);
-      paint(sceneCtx, images.tail, tailM, 1);
+      drawTailMesh(sceneCtx);
       drawBody(pose.breath, pose.breathAmp);
       paint(sceneCtx, images.earL, earLM, 1);
       paint(sceneCtx, images.earR, earRM, 1);
@@ -883,6 +1036,41 @@ function createCanvas2D(images) {
   };
 }
 
+
+function drawBoneOverlay() {
+  if (!boneCanvas) return;
+  const ctx = boneCanvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, boneCanvas.width, boneCanvas.height);
+  if (!showBonesInput || !showBonesInput.checked || !tailLive) return;
+  const fbW = boneCanvas.width, fbH = boneCanvas.height;
+  const s = Math.min(fbW / W, fbH / H) * 0.98;
+  const ox = (fbW - W * s) / 2;
+  const oy = (fbH - H * s) / 2;
+  ctx.setTransform(s, 0, 0, s, ox, oy);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const colors = ['#ff5d78', '#ffb020', '#8dff6a', '#3ecbff', '#d09bff'];
+  ctx.lineWidth = 5 / s;
+  for (let k = 0; k < BONE_COUNT; k++) {
+    ctx.strokeStyle = colors[k];
+    ctx.beginPath();
+    ctx.moveTo(tailLive[k].x, tailLive[k].y);
+    ctx.lineTo(tailLive[k + 1].x, tailLive[k + 1].y);
+    ctx.stroke();
+  }
+  for (let i = 0; i < JOINT_COUNT; i++) {
+    ctx.beginPath();
+    ctx.fillStyle = i === 0 ? '#ffffff' : '#ffe7a8';
+    ctx.arc(tailLive[i].x, tailLive[i].y, (i === 0 || i === JOINT_COUNT - 1 ? 8 : 6) / s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 1.6 / s;
+    ctx.strokeStyle = '#1a1208';
+    ctx.stroke();
+  }
+}
+
 function resize() {
   const rect = stage.getBoundingClientRect();
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -891,6 +1079,10 @@ function resize() {
   if (stage.width !== width || stage.height !== height) {
     stage.width = width;
     stage.height = height;
+  }
+  if (boneCanvas && (boneCanvas.width !== stage.width || boneCanvas.height !== stage.height)) {
+    boneCanvas.width = stage.width;
+    boneCanvas.height = stage.height;
   }
 }
 
@@ -928,8 +1120,8 @@ try {
     if (image.naturalWidth !== W || image.naturalHeight !== H) throw new Error(`${name} 尺寸与画布不一致`);
     images[key] = image;
   }));
-  tailField = buildTailField(images.tail, pivots.tail[0], pivots.tail[1]);
-  initTailDeform(TAIL_COLS, TAIL_ROWS);
+  configureTail(meta.tailBones);
+  initTailSkin(images.tail);
   resize();
   let renderer = null;
   try { renderer = createWebGL(images); } catch { renderer = null; }
@@ -964,6 +1156,7 @@ try {
       resize();
       const pose = update(frameDt, motionDt);
       renderer.draw(pose, pivots);
+      drawBoneOverlay();
       window.__rigReady = true;
       window.__rigPose = () => ({
         renderer: rendererName,
@@ -973,8 +1166,8 @@ try {
         tailBias,
         tailOmega: shownTailOmega,
         tailAmp: shownTailAmp,
-        tailSpring: tailSpring.x,
-        tailTip: tailTipSpring.x,
+        tailSpring: boneTheta[0],
+        tailTip: boneTheta[BONE_COUNT - 1],
         separation,
         talking,
         paused,
@@ -1014,7 +1207,8 @@ try {
   });
   document.querySelector('#tail-flick').addEventListener('click', () => {
     tailHold = null;
-    tailSpring.v -= 13.2;
+    boneVel[0] += 18;
+    boneVel[1] += 13;
   });
   document.querySelector('#blink-once').addEventListener('click', () => triggerBlink(false));
   pauseButton.addEventListener('click', () => { paused = !paused; syncPause(); });
@@ -1028,7 +1222,9 @@ try {
     breathInput.value = String(DEFAULTS.breath);
     earL.x = earL.v = earR.x = earR.v = 0;
     tailHold = null;
-    tailSpring.x = tailSpring.v = tailTipSpring.x = tailTipSpring.v = 0;
+    boneTheta.fill(0);
+    boneVel.fill(0);
+    if (showBonesInput) showBonesInput.checked = false;
     blinkT = -1;
     blinkAlpha = 0;
     mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
@@ -1039,6 +1235,12 @@ try {
   });
   for (const input of [airplaneInput, tiltInput, tailInput, breathInput]) input.addEventListener('input', syncOutputs);
   window.__tailProbe = () => latestProbe;
+  window.__tailWeights = (x, y) => {
+    const w = Array.from(weightsAt(Number(x), Number(y)));
+    let sum = 0;
+    for (const value of w) sum += value;
+    return { w, sum, pin: rootPin(Number(x), Number(y)) };
+  };
   window.__rigDebug = {
     pose(next) {
       if (!next) return;
@@ -1048,6 +1250,7 @@ try {
       if (next.pause != null) { paused = !!next.pause; syncPause(); }
       if (next.spring != null) tailHold = { x: Number(next.spring), tip: Number(next.tip ?? next.spring) };
       else if (next.release) tailHold = null;
+      if (next.zero) { boneTheta.fill(0); boneVel.fill(0); tailHold = null; }
     },
   };
   reducedMotion.addEventListener?.('change', () => {
