@@ -54,7 +54,7 @@ summary::-webkit-details-marker{display:none}
 <header>
   <p>封林 / 美术审阅</p>
   <h1>卢坎魔物版</h1>
-  <p>五层伪 Live2D 预览。尾巴是五节骨骼的线性混合蒙皮，弹簧从尾根一节节传到绒尖；胸口单独起伏；双耳画在头后面，并和头、口型、眨眼锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
+  <p>分层伪 Live2D 预览。尾巴是五节骨骼的线性混合蒙皮，弹簧从尾根一节节传到绒尖；胸口单独起伏；头顶绒毛画在双耳后面，双耳再画在头后面，并和头、口型、眨眼锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
   <nav aria-label="审阅">
     <a href="rewards.html">奖励图片</a>
     <a href="enemies.html">Boss / 小怪 / 玩家</a>
@@ -110,7 +110,7 @@ summary::-webkit-details-marker{display:none}
       </label>
       <button type="button" id="reset">重置默认</button>
     </details>
-    <p class="layers">层次：尾巴 → 身体 → 左耳 → 右耳 → 头 / 口型 / 眨眼</p>
+    <p class="layers">层次：尾巴 → 身体 → 头顶后层 → 左耳 → 右耳 → 头 / 口型 / 眨眼</p>
   </aside>
 </main>
 <script type="module">
@@ -762,6 +762,7 @@ void main() {
   const tex = {
     tail: upload(images.tail),
     body: upload(images.body),
+    crownBack: upload(images.crownBack),
     head: upload(images.head),
     half: upload(images.half),
     talk: upload(images.talk),
@@ -881,6 +882,7 @@ void main() {
       gl.clear(gl.COLOR_BUFFER_BIT);
       drawSingle(tex.tail, tailMesh, view);
       drawSingle(tex.body, body, mul(view, identity));
+      drawSingle(tex.crownBack, quad, mul(view, headM));
       drawSingle(tex.earL, quad, mul(view, earLM));
       drawSingle(tex.earR, quad, mul(view, earRM));
       gl.useProgram(head);
@@ -1018,6 +1020,7 @@ function createCanvas2D(images) {
       paint(faceCtx, images.blink, headM, pose.blink);
       drawTailMesh(sceneCtx);
       drawBody(pose.breath, pose.breathAmp);
+      paint(sceneCtx, images.crownBack, headM, 1);
       paint(sceneCtx, images.earL, earLM, 1);
       paint(sceneCtx, images.earR, earRM, 1);
       sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1107,6 +1110,7 @@ try {
   const files = {
     tail: '1-monster-tail.webp',
     body: '1-monster-body.webp',
+    crownBack: '1-monster-crown-back.webp',
     head: '1-monster-head.webp',
     half: '1-monster-head-talk-half.webp',
     talk: '1-monster-head-talk.webp',
