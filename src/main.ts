@@ -307,6 +307,7 @@ function markLessonTest() {
   if (lessonTest) document.body.dataset.lessonTest = String(lessonTest);
   else delete document.body.dataset.lessonTest;
 }
+const chapterOf = (level: { id: number; chapterId?: number }) => level.chapterId ?? level.id;
 function pageGameOptions(level: LevelDef) {
   const chapterId = chapterOf(level);
   const spawn = lessonTest === chapterId
@@ -437,7 +438,6 @@ const story = mountStory({
   characterForm: () => monsterForm ? 'monster' : 'human',
 });
 const rewardNames: Record<RewardId, string> = { clear: '初见画像', ninety: '赠物画像', perfect: '亲密画像' };
-const chapterOf = (level: { id: number; chapterId?: number }) => level.chapterId ?? level.id;
 interface GalleryCard { level: number; id: RewardId; title: string; src: string; blurb: string; locked: string }
 function galleryCards(): GalleryCard[] {
   const first: GalleryCard[] = [

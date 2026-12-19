@@ -38,7 +38,7 @@ for (const [screen, width, height] of [['desktop', 1280, 800], ['portrait', 390,
     for (let id = 1; id <= 10; id++) {
       if (id > 1) await page.locator('#home').click();
       await page.locator('#menu-levels').click();
-      await page.locator(`#level-list [data-level="${id}"]`).click();
+      await page.locator(`#level-list [data-level="${(id - 1) * 3 + 1}"]`).click();
       await dismissAvgIfOpen(page);
       await expect(page.locator('#state-label')).toHaveText('选择起点');
       await page.locator('#board').focus(); await page.keyboard.press('Space');

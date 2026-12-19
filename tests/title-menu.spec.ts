@@ -161,7 +161,7 @@ test('story sits beside level select, and attribute points sit beside start only
   await page.locator('#menu-start').click();
   await dismissAvgIfOpen(page);
   await expect(page.locator('#title-screen')).toBeHidden();
-  await expect(page.locator('#level-title')).toContainText('第八关');
+  await expect(page.locator('#level-title')).toContainText('第八章');
   await page.locator('#level-settings').click();
   await page.locator('#open-system').click();
   await expect(page.locator('#open-stats')).toBeVisible();

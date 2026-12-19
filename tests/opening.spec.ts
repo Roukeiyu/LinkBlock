@@ -36,7 +36,7 @@ for (const sample of [
     await page.goto('/');
     await page.clock.install();
     await page.locator('#menu-levels').click();
-    await page.locator(`#level-list [data-level="${sample.level}"]`).click();
+    await page.locator(`#level-list [data-level="${(sample.level - 1) * 3 + 1}"]`).click();
     await dismissAvgIfOpen(page);
     await page.evaluate(async sealed => {
       const image = new Image(); image.src = sealed; await image.decode();
@@ -98,7 +98,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     for (let level = 1; level <= 10; level++) {
       await page.goto('/');
       await page.locator('#menu-levels').click();
-      await page.locator(`#level-list [data-level="${level}"]`).click();
+      await page.locator(`#level-list [data-level="${(level - 1) * 3 + 1}"]`).click();
       await dismissAvgIfOpen(page);
       await page.clock.runFor(16);
       let state = await read();

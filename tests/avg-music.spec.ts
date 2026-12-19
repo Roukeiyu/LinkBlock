@@ -73,7 +73,7 @@ test('opening, victory scenes, and the enter crossfade use the AVG stems', async
   await page.evaluate(() => localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 14, cleared: [1] })));
   await page.reload();
   await page.locator('#menu-levels').click();
-  await page.locator('#level-list [data-level="14"]').click();
+  await page.locator('#level-list [data-level="40"]').click();
   await expect(page.locator('#avg-meta')).toContainText('初见');
   await expect(active(page)).toHaveAttribute('src', /avg-night-water-suno-v1\.ogg$/);
   await page.locator('#avg-skip').click();
@@ -88,13 +88,13 @@ test('other openings keep combat music, and every chapter main, extra, and rewar
   await page.addInitScript(({ cleared, rewards }) => {
     localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 20, cleared }));
     localStorage.setItem('linkblock.fenglin.codex', JSON.stringify({
-      ...hiddenClears,
+      ...rewards,
       levels: Object.fromEntries(cleared.filter(id => id > 1).map(id => [id, rewards])),
     }));
   }, { cleared, rewards });
   await page.goto('/');
   await page.locator('#menu-levels').click();
-  await page.locator('#level-list [data-level="3"]').click();
+  await page.locator('#level-list [data-level="7"]').click();
   await expect(page.locator('#avg-meta')).toContainText('初见');
   await expect(active(page)).toHaveAttribute('src', /storm-lab\.ogg$/);
   expect(await srcOf(page)).not.toMatch(/avg-/);
