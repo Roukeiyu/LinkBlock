@@ -14,30 +14,34 @@ describe('ten-level campaign compatibility', () => {
     const storage = memory();
     storage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 2, unlocked: 5, cleared: [1, 2, 3, 4, 5] }));
     const progress = readLevelProgress(storage);
-    expect(progress).toEqual({ unlocked: 6, cleared: [1, 2, 3, 4, 5] });
+    expect(progress).toEqual({ unlocked: 16, cleared: [1, 2, 4, 5, 7, 8, 10, 11, 13, 14] });
     writeLevelProgress(progress, storage);
     expect(readLevelProgress(storage)).toEqual(progress);
     storage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 2, unlocked: 5, cleared: [1, 2, 3, 4] }));
-    expect(readLevelProgress(storage).unlocked).toBe(5);
+    expect(readLevelProgress(storage).unlocked).toBe(13);
   });
   it('recognizes a genuine pre-v2 fifth clear while ignoring an orphan reward', () => {
     const storage = memory();
     storage.setItem('linkblock.fenglin.codex', JSON.stringify({ levels: { 5: { clear: true } } }));
     expect(readLevelProgress(storage).cleared).toEqual([]);
     storage.setItem('linkblock.fenglin.levels', JSON.stringify({ unlocked: 5 }));
-    expect(readLevelProgress(storage)).toEqual({ unlocked: 6, cleared: [5] });
+    expect(readLevelProgress(storage)).toEqual({ unlocked: 16, cleared: [13, 14] });
   });
   it('unlocks the full campaign sequentially and saves every reward', () => {
     const storage = memory(); let progress = readLevelProgress(storage), codex = readCodex(storage);
     expect(LEVELS.map(l => l.id)).toEqual(Array.from({ length: LEVELS.length }, (_, index) => index + 1));
     for (const level of LEVELS) {
-      progress = noteClear(progress, level.id);
-      codex = applyUnlocks(codex, { lives: 3, maxLives: 3, winReason: 'boss' }, level.id).codex;
+      const meet = (level.id - 1) * 3 + 1, gift = meet + 1, hidden = meet + 2;
+      progress = noteClear(progress, meet);
+      progress = noteClear(progress, gift);
+      progress = noteClear(progress, hidden);
+      codex = applyUnlocks(codex, { lives: 1, maxLives: 3, winReason: 'territory' }, meet).codex;
+      codex = applyUnlocks(codex, { lives: 1, maxLives: 3, winReason: 'territory' }, gift).codex;
+      codex = applyUnlocks(codex, { lives: 1, maxLives: 3, winReason: 'territory' }, hidden).codex;
       writeLevelProgress(progress, storage); writeCodex(codex, storage);
-      expect(readLevelProgress(storage).unlocked).toBe(Math.min(LEVELS.length, level.id + 1));
       expect(rewardsFor(readCodex(storage), level.id)).toEqual({ clear: true, ninety: true, perfect: true });
     }
-    expect(readLevelProgress(storage).cleared).toHaveLength(LEVELS.length);
+    expect(readLevelProgress(storage).cleared).toHaveLength(LEVELS.length * 3);
     const loaded = codexForProgress(readCodex(storage), progress.cleared);
     expect(LEVELS.every(l => rewardsFor(loaded, l.id).perfect)).toBe(true);
   });
@@ -62,7 +66,7 @@ describe('ten-level campaign compatibility', () => {
     game.protection = 0;
     game.move('down', true, 30); game.move('right', true, 40); game.move('up', true, 30);
     expect(game.lives).toBe(3); expect(game.lastCaptureHeal).toBe(true); expect(game.phase).toBe('won');
-    expect(applyUnlocks(readCodex(memory()), game, 10).fresh).toEqual(['clear', 'ninety']);
+    expect(applyUnlocks(readCodex(memory()), game, 1).fresh).toEqual(['clear']);
     expect(new Game().hitsTaken).toBe(0);
   });
 });

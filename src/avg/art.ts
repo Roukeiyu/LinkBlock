@@ -1,4 +1,4 @@
-import { artworkRevision } from '../levels';
+import { artworkRevision, LEVELS, type StageSlot } from '../levels';
 import { imageUv, type EarTwitchConfig } from './ears';
 import type { CharacterForm } from './form';
 import type { SceneKind, AvgLine, CutoutId, ExpressionId } from './script';
@@ -37,15 +37,17 @@ const HUMAN_PLATE: Record<CutoutId, CutoutId> = {
 
 /**
  * Every scene follows the character-form setting, including 魔物相认.
- * 满血 (ninety) and 击破 (perfect) are clothing differentials, not moods. Extra scenes stay on the
- * normal standee until a line tags `@human-ninety`.
+ * Gift and hidden scenes use the ninety and perfect costume differentials, not moods.
  */
-export function defaultCutout(_kind: SceneKind, form: CharacterForm = 'human'): CutoutId {
-  return form === 'monster' ? 'monster' : 'human';
+export function defaultCutout(kind: SceneKind, form: CharacterForm = 'human'): CutoutId {
+  const monster = form === 'monster';
+  if (kind === 'gift' || kind === 'giftClear') return monster ? 'monster-ninety' : 'human-ninety';
+  if (kind === 'hidden' || kind === 'hiddenClear') return monster ? 'monster-perfect' : 'human-perfect';
+  return monster ? 'monster' : 'human';
 }
 
 function plateForForm(cutout: CutoutId, kind: SceneKind, form: CharacterForm): CutoutId {
-  if (kind === 'reward') return form === 'monster' ? MONSTER_PLATE[cutout] : HUMAN_PLATE[cutout];
+  if (kind === 'hiddenClear') return form === 'monster' ? MONSTER_PLATE[cutout] : HUMAN_PLATE[cutout];
   if (form === 'human') return cutout;
   return MONSTER_PLATE[cutout];
 }
@@ -54,7 +56,7 @@ function plateForForm(cutout: CutoutId, kind: SceneKind, form: CharacterForm): C
  * Explicit `@none` and `@human-ninety` tags win on opening / main / extra.
  * A human plate there follows the form, so monster form does not keep a human standee.
  * An explicit `@monster` tag on those scenes stays the monster plate.
- * 魔物相认 is tagged `@monster` in the script, and that plate still follows 角色形态.
+ * Hidden intimate scenes may tag `@monster`, and that plate still follows 角色形态.
  * `@mood` never selects a costume. Ninety and perfect stay clothing, not expressions.
  */
 export function expressionCutout(kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): CutoutId | null | undefined {
@@ -87,7 +89,23 @@ function ninetyMoodPortrait(levelId: number, figure: CutoutId, mood: ExpressionI
 }
 
 export function defaultBackground(kind: SceneKind): PlateBg {
-  return kind === 'reward' ? 'boss' : 'clear';
+  return kind === 'hidden' || kind === 'hiddenClear' ? 'boss' : 'clear';
+}
+
+/** Temporary intimate CG plates. Formal chapter CGs will replace these later. */
+export function stageCgPath(chapterId: number, slot: StageSlot, monster = false): string {
+  const chapter = LEVELS.find(level => level.id === chapterId) ?? LEVELS[0];
+  const art = slot === 'meet' ? 'restored' : slot === 'gift' ? 'ninety' : 'perfect';
+  if (monster) return `monster/${chapter.id}/${art}.webp`;
+  if (slot === 'meet') return chapter.restored;
+  if (slot === 'gift') return chapter.rewardNinety;
+  return chapter.rewardPerfect;
+}
+
+export function stageSlotForScene(kind: SceneKind): StageSlot {
+  if (kind === 'gift' || kind === 'giftClear') return 'gift';
+  if (kind === 'hidden' || kind === 'hiddenClear') return 'hidden';
+  return 'meet';
 }
 
 /**
@@ -98,7 +116,9 @@ export function defaultBackground(kind: SceneKind): PlateBg {
  */
 export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): { background: string; cutout: string | null } {
   const bg = line.bg ?? defaultBackground(kind);
-  const background = backgroundFile(levelId, bg);
+  const background = kind === 'meetClear' || kind === 'giftClear' || kind === 'hiddenClear'
+    ? stageCgPath(levelId, stageSlotForScene(kind), form === 'monster')
+    : backgroundFile(levelId, bg);
   const resolved = expressionCutout(kind, line, form);
   const figure = resolved === undefined ? defaultCutout(kind, form) : resolved;
   if (!figure) return { background, cutout: null };

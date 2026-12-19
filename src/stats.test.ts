@@ -18,10 +18,13 @@ describe('badge stat allocation', () => {
   it('grants one point per earned badge and none for a locked codex', () => {
     expect(badgePoints(EMPTY_CODEX)).toBe(0);
     const first = applyUnlocks(EMPTY_CODEX, win(3, 'boss'), 1).codex;
-    expect(badgePoints(first)).toBe(3);
+    expect(badgePoints(first)).toBe(1);
     const second = applyUnlocks(first, win(1), 2).codex;
-    expect(badgePoints(second)).toBe(4);
-    expect(badgePoints(LEVELS.reduce((codex, level) => applyUnlocks(codex, win(3, 'boss'), level.id).codex, EMPTY_CODEX))).toBe(LEVELS.length * 3);
+    expect(badgePoints(second)).toBe(2);
+    expect(badgePoints(LEVELS.reduce((codex, level) => {
+      const meet = (level.id - 1) * 3 + 1;
+      return applyUnlocks(applyUnlocks(applyUnlocks(codex, win(1), meet).codex, win(1), meet + 1).codex, win(1), meet + 2).codex;
+    }, EMPTY_CODEX))).toBe(LEVELS.length * 3);
   });
   it('respecs freely until the cap or the unspent points run out', () => {
     let allocation = emptyAllocation();

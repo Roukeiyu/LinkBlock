@@ -1,4 +1,5 @@
 import type { DrillAction } from './drill';
+import { chapterIdOf } from './levels';
 import { POWER_UP_KINDS, type PowerUpKind } from './powerups';
 import { emptyAllocation, normalizeAllocation, STAT_IDS, type StatAllocation, type StatId } from './stats';
 
@@ -106,10 +107,10 @@ const IMPLIED: Record<LessonSignal, readonly LessonSignal[]> = {
 
 export interface CampaignProgress { unlocked: number; cleared: readonly number[] }
 
-/** Highest level the save has reached or cleared. Unlocks follow this, not the level currently open. */
+/** Highest chapter the save has reached or cleared. Unlocks follow this, not the stage currently open. */
 export function campaignReach(progress: CampaignProgress): number {
-  const cleared = progress.cleared.reduce((max, id) => Math.max(max, id), 0);
-  const unlocked = Number.isFinite(progress.unlocked) ? progress.unlocked : 1;
+  const cleared = progress.cleared.reduce((max, id) => Math.max(max, chapterIdOf(id)), 0);
+  const unlocked = Number.isFinite(progress.unlocked) ? chapterIdOf(progress.unlocked) : 1;
   return Math.max(1, unlocked, cleared);
 }
 

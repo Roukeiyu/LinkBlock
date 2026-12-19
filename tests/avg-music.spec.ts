@@ -88,7 +88,7 @@ test('other openings keep combat music, and every chapter main, extra, and rewar
   await page.addInitScript(({ cleared, rewards }) => {
     localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 20, cleared }));
     localStorage.setItem('linkblock.fenglin.codex', JSON.stringify({
-      ...rewards,
+      ...hiddenClears,
       levels: Object.fromEntries(cleared.filter(id => id > 1).map(id => [id, rewards])),
     }));
   }, { cleared, rewards });
@@ -106,11 +106,11 @@ test('other openings keep combat music, and every chapter main, extra, and rewar
   await page.locator('#home').click();
   await page.locator('#menu-story').click();
   for (const [levelId, kind, stem] of [
-    [1, 'main', 'avg-unseal-soft-suno-v1'],
-    [10, 'main', 'avg-unseal-soft-suno-v1'],
-    [20, 'main', 'avg-unseal-soft-suno-v1'],
-    [2, 'extra', 'avg-afterglow-near-suno-v1'],
-    [14, 'reward', 'avg-trueform-gaze-suno-v1'],
+    [1, 'meetClear', 'avg-unseal-soft-suno-v1'],
+    [10, 'meetClear', 'avg-unseal-soft-suno-v1'],
+    [20, 'meetClear', 'avg-unseal-soft-suno-v1'],
+    [2, 'giftClear', 'avg-afterglow-near-suno-v1'],
+    [14, 'hiddenClear', 'avg-trueform-gaze-suno-v1'],
   ] as const) {
     await page.locator(`#story-list button[data-level="${levelId}"][data-kind="${kind}"]`).click();
     await expect(page.locator('#avg')).toBeVisible();

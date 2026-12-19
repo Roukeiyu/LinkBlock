@@ -18,37 +18,37 @@ const three: AvgLine[] = [{ text: '一' }, { speaker: '甲', text: '二' }, { te
 const ref = (kind: SceneRef['kind']): SceneRef => ({ levelId: 1, kind });
 
 describe('story unlock queue', () => {
-  it('orders a first clear as main, then full-health extra, then monster reward', () => {
+  it('orders a first clear as the matching stage scene only', () => {
     expect(queueFromFresh(3, ['perfect', 'clear', 'ninety'])).toEqual([
-      { levelId: 3, kind: 'main' },
-      { levelId: 3, kind: 'extra' },
-      { levelId: 3, kind: 'reward' },
+      { levelId: 3, kind: 'meetClear' },
+      { levelId: 3, kind: 'giftClear' },
+      { levelId: 3, kind: 'hiddenClear' },
     ]);
-    expect(queueFromFresh(1, freshUnlocks(EMPTY_CODEX, win(3, 'boss'), 1)).map(scene => scene.kind)).toEqual(['main', 'extra', 'reward']);
-    expect(queueFromFresh(2, freshUnlocks(EMPTY_CODEX, win(1, 'boss'), 2)).map(scene => scene.kind)).toEqual(['main', 'reward']);
-    expect(queueFromFresh(4, freshUnlocks(EMPTY_CODEX, win(3), 4)).map(scene => scene.kind)).toEqual(['main', 'extra']);
+    expect(queueFromFresh(1, freshUnlocks(EMPTY_CODEX, win(3, 'boss'), 1)).map(scene => scene.kind)).toEqual(['meetClear']);
+    expect(queueFromFresh(1, freshUnlocks(EMPTY_CODEX, win(1, 'boss'), 2)).map(scene => scene.kind)).toEqual(['giftClear']);
+    expect(queueFromFresh(2, freshUnlocks(EMPTY_CODEX, win(3), 4)).map(scene => scene.kind)).toEqual(['meetClear']);
     expect(queueFromFresh(5, [])).toEqual([]);
   });
 
-  it('plays only the scenes a later, better clear newly unlocks', () => {
-    const wounded = applyUnlocks(EMPTY_CODEX, win(1), 6);
-    expect(queueFromFresh(6, wounded.fresh).map(scene => scene.kind)).toEqual(['main']);
-    const healed = applyUnlocks(wounded.codex, win(3), 6);
-    expect(healed.fresh).toEqual(['ninety']);
-    expect(queueFromFresh(6, healed.fresh).map(scene => scene.kind)).toEqual(['extra']);
-    const boss = applyUnlocks(healed.codex, win(2, 'boss'), 6);
-    expect(boss.fresh).toEqual(['perfect']);
-    expect(queueFromFresh(6, boss.fresh).map(scene => scene.kind)).toEqual(['reward']);
-    expect(queueFromFresh(6, freshUnlocks(boss.codex, win(3, 'boss'), 6))).toEqual([]);
+  it('plays only the scene a later stage newly unlocks', () => {
+    const wounded = applyUnlocks(EMPTY_CODEX, win(1), 16);
+    expect(queueFromFresh(6, wounded.fresh).map(scene => scene.kind)).toEqual(['meetClear']);
+    const gift = applyUnlocks(wounded.codex, win(3), 17);
+    expect(gift.fresh).toEqual(['ninety']);
+    expect(queueFromFresh(6, gift.fresh).map(scene => scene.kind)).toEqual(['giftClear']);
+    const hidden = applyUnlocks(gift.codex, win(2, 'boss'), 18);
+    expect(hidden.fresh).toEqual(['perfect']);
+    expect(queueFromFresh(6, hidden.fresh).map(scene => scene.kind)).toEqual(['hiddenClear']);
+    expect(queueFromFresh(6, freshUnlocks(hidden.codex, win(3, 'boss'), 16))).toEqual([]);
   });
 
   it('maps gallery rewards onto scenes without rereading an owned chapter', () => {
-    expect(sceneUnlocked({ clear: true, ninety: false, perfect: false }, 'main')).toBe(true);
-    expect(sceneUnlocked({ clear: true, ninety: false, perfect: false }, 'extra')).toBe(false);
-    expect(sceneUnlocked({ clear: true, ninety: true, perfect: true }, 'reward')).toBe(true);
-    expect(sceneKey({ levelId: 12, kind: 'extra' })).toBe('12:extra');
-    expect(parseSceneKey('20:reward')).toEqual({ levelId: 20, kind: 'reward' });
-    expect(parseSceneKey('3:opening')).toEqual({ levelId: 3, kind: 'opening' });
+    expect(sceneUnlocked({ clear: true, ninety: false, perfect: false }, 'meetClear')).toBe(true);
+    expect(sceneUnlocked({ clear: true, ninety: false, perfect: false }, 'giftClear')).toBe(false);
+    expect(sceneUnlocked({ clear: true, ninety: true, perfect: true }, 'hiddenClear')).toBe(true);
+    expect(sceneKey({ levelId: 12, kind: 'giftClear' })).toBe('12:giftClear');
+    expect(parseSceneKey('20:reward')).toEqual({ levelId: 20, kind: 'hiddenClear' });
+    expect(parseSceneKey('3:opening')).toEqual({ levelId: 3, kind: 'meet' });
     expect(parseSceneKey('0:main')).toBeUndefined();
     expect(parseSceneKey('21:main')).toBeUndefined();
     expect(parseSceneKey('1:nope')).toBeUndefined();
@@ -59,7 +59,7 @@ describe('playback, skip, and replay', () => {
   const script = book(three);
 
   it('advances line by line, then finishes the scene', () => {
-    let state = startPlayback([ref('main')]);
+    let state = startPlayback([ref('meetClear')]);
     expect(viewOf(state, script)?.line.text).toBe('一');
     let step = advance(state, script);
     expect(step.finished).toBe(false);
@@ -68,26 +68,26 @@ describe('playback, skip, and replay', () => {
     step = advance(step.state, script);
     step = advance(step.state, script);
     expect(step.finished).toBe(true);
-    expect(step.seen).toEqual([ref('main')]);
+    expect(step.seen).toEqual([ref('meetClear')]);
   });
 
   it('steps back within a scene and into the previous scene', () => {
-    const state = startPlayback([ref('main'), ref('extra')]);
+    const state = startPlayback([ref('meetClear'), ref('giftClear')]);
     const mid = advance(advance(state, script).state, script).state;
     expect(viewOf(back(mid, script), script)?.line.text).toBe('二');
     const next = skipScene(state, script);
     expect(next.crossedChapter).toBe(false);
     expect(next.state.chapterFloor).toBe(0);
-    expect(viewOf(next.state, script)?.ref.kind).toBe('extra');
+    expect(viewOf(next.state, script)?.ref.kind).toBe('giftClear');
     expect(viewOf(back(next.state, script), script)?.line.text).toBe('三');
     expect(back(state, script)).toBe(state);
   });
 
   it('seals the previous chapter once playback enters another level', () => {
     const queue: SceneRef[] = [
-      { levelId: 1, kind: 'main' },
-      { levelId: 1, kind: 'extra' },
-      { levelId: 2, kind: 'opening' },
+      { levelId: 1, kind: 'meetClear' },
+      { levelId: 1, kind: 'giftClear' },
+      { levelId: 2, kind: 'meet' },
     ];
     const same = skipScene(startPlayback(queue), script);
     expect(same.crossedChapter).toBe(false);
@@ -109,11 +109,11 @@ describe('playback, skip, and replay', () => {
     expect(viewOf(returned, script)?.line.text).toBe('一');
     expect(viewOf(returned, script)?.ref.levelId).toBe(2);
     expect(back(returned, script)).toBe(returned);
-    const walked = startPlayback([{ levelId: 6, kind: 'extra' }, { levelId: 7, kind: 'opening' }]);
+    const walked = startPlayback([{ levelId: 6, kind: 'giftClear' }, { levelId: 7, kind: 'meet' }]);
     const atEnd = advance(advance(walked, script).state, script).state;
     const intoNext = advance(atEnd, script);
     expect(intoNext.crossedChapter).toBe(true);
-    expect(intoNext.seen).toEqual([{ levelId: 6, kind: 'extra' }]);
+    expect(intoNext.seen).toEqual([{ levelId: 6, kind: 'giftClear' }]);
     expect(intoNext.state.chapterFloor).toBe(1);
     expect(back(intoNext.state, script)).toBe(intoNext.state);
     const skipped = skipAll(startPlayback(queue), script);
@@ -122,21 +122,21 @@ describe('playback, skip, and replay', () => {
   });
 
   it('skips the current scene or the rest of the queue', () => {
-    const state = startPlayback([ref('main'), ref('extra'), ref('reward')]);
+    const state = startPlayback([ref('meetClear'), ref('giftClear'), ref('hiddenClear')]);
     const skipped = skipScene(state, script);
-    expect(skipped.seen).toEqual([ref('main')]);
+    expect(skipped.seen).toEqual([ref('meetClear')]);
     expect(skipped.finished).toBe(false);
-    expect(viewOf(skipped.state, script)?.ref.kind).toBe('extra');
+    expect(viewOf(skipped.state, script)?.ref.kind).toBe('giftClear');
     const rest = skipAll(skipped.state, script);
     expect(rest.finished).toBe(true);
-    expect(rest.seen.map(scene => scene.kind)).toEqual(['extra', 'reward']);
-    const only = skipScene(startPlayback([ref('reward')]), script);
+    expect(rest.seen.map(scene => scene.kind)).toEqual(['giftClear', 'hiddenClear']);
+    const only = skipScene(startPlayback([ref('hiddenClear')]), script);
     expect(only.finished).toBe(true);
-    expect(only.seen).toEqual([ref('reward')]);
+    expect(only.seen).toEqual([ref('hiddenClear')]);
   });
 
   it('replays one already-seen scene from the first line', () => {
-    const replay = startPlayback([ref('reward')]);
+    const replay = startPlayback([ref('hiddenClear')]);
     expect(replay.lineIndex).toBe(0);
     expect(replay.sceneIndex).toBe(0);
     expect(viewOf(replay, script)?.lineCount).toBe(3);
@@ -157,7 +157,7 @@ describe('playback, skip, and replay', () => {
     };
     const lines: AvgLine[] = [choiceLine, { text: '下一句仍是同一件。' }];
     const scriptBook = book(lines);
-    let state = startPlayback([ref('opening')]);
+    let state = startPlayback([ref('meet')]);
     expect(waitingForChoice(state, scriptBook)).toBe(true);
     const blocked = advance(state, scriptBook);
     expect(blocked.needsChoice).toBe(true);
@@ -172,7 +172,7 @@ describe('playback, skip, and replay', () => {
     expect(viewOf(back(warm, scriptBook), scriptBook)?.waitingChoice).toBe(true);
     const skipped = skipScene(state, scriptBook);
     expect(skipped.finished).toBe(true);
-    expect(skipped.defaults).toEqual([{ levelId: 1, kind: 'opening', lineIndex: 0, optionIndex: 0 }]);
+    expect(skipped.defaults).toEqual([{ levelId: 1, kind: 'meet', lineIndex: 0, optionIndex: 0 }]);
   });
 
   it('plays an opening before a new level and continues a first clear into the next one', () => {
@@ -180,19 +180,22 @@ describe('playback, skip, and replay', () => {
     expect(shouldPlayOpening({ levelId: 1, cleared: false, seenOpening: true, resume: false })).toBe(false);
     expect(shouldPlayOpening({ levelId: 1, cleared: true, seenOpening: false, resume: false })).toBe(false);
     expect(shouldPlayOpening({ levelId: 4, cleared: false, seenOpening: false, resume: true })).toBe(false);
-    const first = planVictory({ levelId: 6, levelCount: 20, fresh: ['clear', 'ninety'], seenOpening: () => false });
+    const first = planVictory({ levelId: 16, levelCount: 60, fresh: ['clear'], seenOpening: () => false });
     expect(first.after).toBe('next-level');
-    expect(first.nextLevelId).toBe(7);
-    expect(first.queue.map(scene => `${scene.levelId}:${scene.kind}`)).toEqual(['6:main', '6:extra', '7:opening']);
-    const seenNext = planVictory({ levelId: 6, levelCount: 20, fresh: ['clear'], seenOpening: id => id === 7 });
-    expect(seenNext.queue.map(scene => scene.kind)).toEqual(['main']);
+    expect(first.nextLevelId).toBe(17);
+    expect(first.queue.map(scene => `${scene.levelId}:${scene.kind}`)).toEqual(['6:meetClear', '6:gift']);
+    const seenNext = planVictory({ levelId: 16, levelCount: 60, fresh: ['clear'], seenOpening: id => id === 17 });
+    expect(seenNext.queue.map(scene => scene.kind)).toEqual(['meetClear']);
     expect(seenNext.after).toBe('next-level');
-    const improved = planVictory({ levelId: 6, levelCount: 20, fresh: ['perfect'], seenOpening: () => false });
-    expect(improved).toMatchObject({ after: 'settlement', queue: [{ levelId: 6, kind: 'reward' }] });
-    const finale = planVictory({ levelId: 20, levelCount: 20, fresh: ['clear', 'ninety', 'perfect'], seenOpening: () => false });
+    const gift = planVictory({ levelId: 17, levelCount: 60, fresh: ['ninety'], seenOpening: () => false });
+    expect(gift.nextLevelId).toBe(19);
+    expect(gift.queue.map(scene => `${scene.levelId}:${scene.kind}`)).toEqual(['6:giftClear', '7:meet']);
+    const hidden = planVictory({ levelId: 18, levelCount: 60, fresh: ['perfect'], seenOpening: () => false });
+    expect(hidden).toMatchObject({ after: 'settlement', queue: [{ levelId: 6, kind: 'hiddenClear' }] });
+    const finale = planVictory({ levelId: 59, levelCount: 60, fresh: ['ninety'], seenOpening: () => false });
     expect(finale.after).toBe('settlement');
-    expect(finale.queue.map(scene => scene.kind)).toEqual(['main', 'extra', 'reward']);
-    expect(planVictory({ levelId: 3, levelCount: 20, fresh: [], seenOpening: () => false })).toEqual({ queue: [], after: 'settlement' });
+    expect(finale.queue.map(scene => scene.kind)).toEqual(['giftClear']);
+    expect(planVictory({ levelId: 3, levelCount: 60, fresh: [], seenOpening: () => false })).toEqual({ queue: [], after: 'settlement' });
   });
 
   it('waits longer on a longer line', () => {
@@ -213,13 +216,13 @@ describe('story progress storage', () => {
   it('remembers seen scenes and ignores corrupt storage', () => {
     const storage = memory();
     expect(readAvg(storage)).toEqual(EMPTY_AVG);
-    const saved = markSeen(readAvg(storage), [{ levelId: 1, kind: 'main' }, { levelId: 1, kind: 'main' }]);
+    const saved = markSeen(readAvg(storage), [{ levelId: 1, kind: 'meetClear' }, { levelId: 1, kind: 'meetClear' }]);
     writeAvg(saved, storage);
-    expect(readAvg(storage).seen).toEqual(['1:main']);
-    expect(hasSeen(readAvg(storage), { levelId: 1, kind: 'main' })).toBe(true);
-    expect(hasSeen(readAvg(storage), { levelId: 1, kind: 'extra' })).toBe(false);
+    expect(readAvg(storage).seen).toEqual(['1:meetClear']);
+    expect(hasSeen(readAvg(storage), { levelId: 1, kind: 'meetClear' })).toBe(true);
+    expect(hasSeen(readAvg(storage), { levelId: 1, kind: 'giftClear' })).toBe(false);
     expect(readAvg({ getItem: () => '{' })).toEqual(EMPTY_AVG);
-    expect(readAvg({ getItem: () => JSON.stringify({ seen: ['nope', '1:main', 3, '21:reward', '4:extra'] }) }).seen).toEqual(['1:main', '4:extra']);
+    expect(readAvg({ getItem: () => JSON.stringify({ seen: ['nope', '1:main', 3, '21:reward', '4:extra'] }) }).seen).toEqual(['1:giftClear', '4:hiddenClear']);
   });
 
   it('keeps a chosen name when seen scenes are cleared', () => {
@@ -228,7 +231,7 @@ describe('story progress storage', () => {
     expect(normalizePlayerName('沈照微')).toBe('');
     expect(normalizePlayerName('阿 宁!')).toBe('阿宁');
     writeAvg({ seen: ['1:opening'], name: '阿宁' }, storage);
-    expect(markSeen(readAvg(storage), [{ levelId: 2, kind: 'main' }])).toEqual({ seen: ['1:opening', '2:main'], name: '阿宁' });
+    expect(markSeen(readAvg(storage), [{ levelId: 2, kind: 'meetClear' }])).toEqual({ seen: ['1:meet', '2:meetClear'], name: '阿宁' });
     writeAvg({ seen: [], name: readAvg(storage).name }, storage);
     expect(readAvg(storage)).toEqual({ seen: [], name: '阿宁' });
     expect(protagonistName(readAvg(storage))).toBe('阿宁');
@@ -237,13 +240,13 @@ describe('story progress storage', () => {
   });
 
   it('still finishes when private mode rejects the write', () => {
-    const save = markSeen(EMPTY_AVG, [{ levelId: 8, kind: 'reward' }]);
+    const save = markSeen(EMPTY_AVG, [{ levelId: 8, kind: 'hiddenClear' }]);
     expect(() => writeAvg(save, { setItem: () => { throw new Error('denied'); } })).not.toThrow();
   });
 
   it('uses the real chapter book only as a line source', () => {
-    const sample = bookFromChapters([{ levelId: 2, name: '门赫特', opening: three, main: three, extra: three, reward: three }]);
-    expect(sample.lineCount({ levelId: 2, kind: 'extra' })).toBe(3);
-    expect(sample.line({ levelId: 2, kind: 'main' }, 1).speaker).toBe('甲');
+    const sample = bookFromChapters([{ levelId: 2, name: '门赫特', meet: three, meetClear: three, gift: three, giftClear: three, hidden: three, hiddenClear: three }]);
+    expect(sample.lineCount({ levelId: 2, kind: 'giftClear' })).toBe(3);
+    expect(sample.line({ levelId: 2, kind: 'meetClear' }, 1).speaker).toBe('甲');
   });
 });

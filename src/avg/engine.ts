@@ -3,32 +3,34 @@ import { type AvgChapter, type AvgLine, type SceneKind, linesOf } from './script
 
 export interface SceneRef { levelId: number; kind: SceneKind }
 
-export const SCENE_KINDS: readonly SceneKind[] = ['opening', 'main', 'extra', 'reward'];
+export const SCENE_KINDS: readonly SceneKind[] = ['meet', 'meetClear', 'gift', 'giftClear', 'hidden', 'hiddenClear'];
 
 const REWARD_ORDER: readonly RewardId[] = ['clear', 'ninety', 'perfect'];
 
-const KIND_FOR_REWARD: Record<RewardId, SceneKind> = { clear: 'main', ninety: 'extra', perfect: 'reward' };
+const KIND_FOR_REWARD: Record<RewardId, SceneKind> = { clear: 'meetClear', ninety: 'giftClear', perfect: 'hiddenClear' };
 
 export function sceneKey(ref: SceneRef): string {
   return `${ref.levelId}:${ref.kind}`;
 }
 
 export function parseSceneKey(key: string): SceneRef | undefined {
-  const match = /^([1-9]|1\d|20):(opening|main|extra|reward)$/.exec(key);
+  const match = /^([1-9]|1\d|20):(meet|meetClear|gift|giftClear|hidden|hiddenClear|opening|main|extra|reward)$/.exec(key);
   if (!match) return undefined;
-  return { levelId: Number(match[1]), kind: match[2] as SceneKind };
+  const legacy: Record<string, SceneKind> = { opening: 'meet', main: 'giftClear', extra: 'hiddenClear', reward: 'hiddenClear' };
+  const kind = (legacy[match[2]] ?? match[2]) as SceneKind;
+  return { levelId: Number(match[1]), kind };
 }
 
-/** Newly earned rewards, in reading order: main, then full-health extra, then monster reward. */
+/** Newly earned CGs play their matching post-clear scene. */
 export function queueFromFresh(levelId: number, fresh: readonly RewardId[]): SceneRef[] {
   const earned = new Set(fresh);
   return REWARD_ORDER.filter(id => earned.has(id)).map(id => ({ levelId, kind: KIND_FOR_REWARD[id] }));
 }
 
 export function sceneUnlocked(rewards: { clear: boolean; ninety: boolean; perfect: boolean }, kind: SceneKind): boolean {
-  if (kind === 'opening') return false;
-  if (kind === 'main') return rewards.clear;
-  if (kind === 'extra') return rewards.ninety;
+  if (kind === 'meet') return false;
+  if (kind === 'meetClear' || kind === 'gift') return rewards.clear;
+  if (kind === 'giftClear' || kind === 'hidden') return rewards.ninety;
   return rewards.perfect;
 }
 

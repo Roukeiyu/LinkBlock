@@ -23,9 +23,11 @@ export function isAvgCutsceneStem(stem: string) {
  * loop. Main, extra, and reward use one stem for every chapter.
  */
 export function sceneMusicStem(levelId: number, kind: SceneKind, combatStem: string) {
-  if (kind === 'opening') return NIGHT_WATER_OPENING_LEVELS.includes(levelId) ? AVG_NIGHT_WATER : combatStem;
-  if (kind === 'main') return AVG_UNSEAL_SOFT;
-  if (kind === 'extra') return AVG_AFTERGLOW_NEAR;
+  if (kind === 'meet' || kind === 'gift' || kind === 'hidden') {
+    return kind === 'meet' && NIGHT_WATER_OPENING_LEVELS.includes(levelId) ? AVG_NIGHT_WATER : combatStem;
+  }
+  if (kind === 'meetClear') return AVG_UNSEAL_SOFT;
+  if (kind === 'giftClear') return AVG_AFTERGLOW_NEAR;
   return AVG_TRUEFORM_GAZE;
 }
 

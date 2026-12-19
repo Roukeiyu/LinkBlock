@@ -28,11 +28,11 @@ describe('completed seals versus available levels', () => {
     const storage = memory();
     storage.setItem(levelKey, JSON.stringify({ unlocked: 2 }));
     storage.setItem(rewardKey, JSON.stringify({ clear: true, ninety: false, perfect: true }));
-    expect(readLevelProgress(storage)).toEqual({ unlocked: 2, cleared: [1] });
+    expect(readLevelProgress(storage)).toEqual({ unlocked: 4, cleared: [1, 2] });
     storage.setItem(levelKey, JSON.stringify({ unlocked: 5 }));
     const raw = JSON.stringify({ clear: true, levels: Object.fromEntries([2, 3, 4, 5].map(id => [id, { clear: true }])) });
     storage.setItem(rewardKey, raw);
-    expect(readLevelProgress(storage).cleared).toEqual([1, 2, 3, 4, 5]);
+    expect(readLevelProgress(storage).cleared).toEqual([1, 2, 4, 5, 7, 8, 10, 11, 13, 14]);
     expect(storage.getItem(rewardKey)).toBe(raw);
   });
   it('records a win once, persists it, and ignores stray reward changes on refresh', () => {
@@ -53,7 +53,7 @@ describe('completed seals versus available levels', () => {
       expect(readLevelProgress(storage).cleared).toEqual([]);
     }
     storage.setItem(levelKey, JSON.stringify({ version: 2, unlocked: 3, cleared: [1, 1, '2', 3, 5, 99] }));
-    expect(readLevelProgress(storage).cleared).toEqual([1, 3]);
-    expect(noteClear(readLevelProgress(storage), 99).cleared).toEqual([1, 3]);
+    expect(readLevelProgress(storage).cleared).toEqual([1, 2, 7, 8]);
+    expect(noteClear(readLevelProgress(storage), 99).cleared).toEqual([1, 2, 7, 8]);
   });
 });

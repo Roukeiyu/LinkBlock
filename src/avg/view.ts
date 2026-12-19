@@ -1,4 +1,4 @@
-import { LEVELS, levelById } from '../levels';
+import { LEVELS, chapterNumberLabel, levelById, stageById } from '../levels';
 import type { RewardId } from '../rewards';
 import { presentFormLine } from './appearance';
 import { resolveStandeeDiffs, resolveStandeeEars, scenePlate } from './art';
@@ -18,7 +18,7 @@ import {
   startPlayback, toggleAuto, toggleLog, viewOf, type PlayState, type SceneRef,
 } from './engine';
 import { CHAPTER_GATE_MS, KIND_LABEL, chapterTip } from './chapter-gate';
-import { planVictory, type VictoryPlan } from './loop';
+import { openingScene, planVictory, type VictoryPlan } from './loop';
 import { rollPlayerName } from './names';
 import { presentLine, substituteProtagonist } from './present';
 import { sceneMusicStem } from './music';
@@ -30,7 +30,7 @@ export { lineVoice, speechSide };
 
 const book = bookFromChapters(CHAPTERS);
 
-const JOURNAL_KINDS: readonly SceneKind[] = ['opening', 'main', 'extra', 'reward'];
+const JOURNAL_KINDS: readonly SceneKind[] = ['meet', 'meetClear', 'gift', 'giftClear', 'hidden', 'hiddenClear'];
 
 /** Hidden place or person in the story journal. Fullwidth, same as the rest of the Chinese UI. */
 export const JOURNAL_UNKNOWN = '？？？';
@@ -47,10 +47,10 @@ export function journalPlaceKnown(met: boolean, rewards: JournalRewards): boolea
   return met || rewards.clear || rewards.ninety || rewards.perfect;
 }
 
-/** `第一关 · 月下封林` becomes `第一关 · ？？？` while the place is unknown. */
+/** `第一章 · 月下封林` becomes `第一章 · ？？？` while the place is unknown. */
 export function journalHeading(title: string, known: boolean): string {
   if (known) return title;
-  const prefix = /^第.+?关(?= · )/.exec(title)?.[0];
+  const prefix = /^第.+?[关章](?= · )/.exec(title)?.[0];
   return prefix ? `${prefix} · ${JOURNAL_UNKNOWN}` : JOURNAL_UNKNOWN;
 }
 
@@ -84,11 +84,12 @@ export function journalSectionViews(args: {
     const known = journalPlaceKnown(met, rewards);
     const cards = JOURNAL_KINDS.map(kind => {
       const seen = args.seen(level.id, kind);
-      const open = kind === 'opening' ? seen || rewards.clear : sceneUnlocked(rewards, kind);
+      const open = kind === 'meet' ? seen || rewards.clear : sceneUnlocked(rewards, kind) || seen;
       const note = open ? (seen ? '已读 · 重看' : '阅读') : '未解锁';
       return { kind, title: journalCardTitle(chapter.name, kind, known), open, note };
     });
-    return { levelId: level.id, heading: journalHeading(level.title, known), cards };
+    const heading = `第${chapterNumberLabel(level.id)}章 · ${level.title.replace(/^第.+?关 · /, '')}`;
+    return { levelId: level.id, heading: journalHeading(heading, known), cards };
   });
 }
 
@@ -106,7 +107,7 @@ export interface StoryHooks {
   onMenu: () => boolean;
   rewardsFor: (levelId: number) => { clear: boolean; ninety: boolean; perfect: boolean };
   onVictoryDone: () => void;
-  /** Opening finished, or a first clear walked into the next chapter. */
+  /** Opening finished, or a first clear walked into the next main stage. */
   onEnterLevel: (levelId: number, entry: AvgLevelEntry) => void;
   /** Leave the story for the title menu without finishing the current scene. */
   onLeave: () => void;
@@ -198,6 +199,7 @@ export function mountStory(hooks: StoryHooks) {
     };
   }
 
+  let pendingStage: number | undefined;
   const npcActor = makeActor('npc', '#avg-figure-slot', '#avg-figure', '#avg-figure-talk', '#avg-figure-blink');
   const playerActor = makeActor('player', '#avg-player-slot', '#avg-player', '#avg-player-talk', '#avg-player-blink');
   const actors = [npcActor, playerActor];
@@ -243,7 +245,7 @@ export function mountStory(hooks: StoryHooks) {
   function showChapterGate(next: PlayState) {
     const ref = next.queue[next.sceneIndex];
     const level = levelById(ref.levelId);
-    const tip = chapterTip(level.title, ref.kind);
+    const tip = chapterTip(`第${chapterNumberLabel(level.id)}章 · ${level.title.replace(/^第.+?关 · /, '')}`, ref.kind);
     chapterKicker.textContent = tip.kicker;
     chapterTitle.textContent = tip.title;
     chapterKind.textContent = tip.kind;
@@ -281,7 +283,7 @@ export function mountStory(hooks: StoryHooks) {
     stopStandee();
     endGate();
     const ending = mode;
-    const openingLevel = ending === 'opening' ? state?.queue[0]?.levelId : undefined;
+    const openingStage = ending === 'opening' ? pendingStage : undefined;
     const plan = afterPlan;
     stopAuto();
     state = null;
@@ -289,8 +291,9 @@ export function mountStory(hooks: StoryHooks) {
     root.hidden = true;
     logPanel.hidden = true;
     choices.hidden = true;
-    if (ending === 'opening' && openingLevel) {
-      hooks.onEnterLevel(openingLevel, { battleRush: true });
+    if (ending === 'opening' && openingStage) {
+      pendingStage = undefined;
+      hooks.onEnterLevel(openingStage, { battleRush: true });
     } else if (ending === 'victory') {
       pending = null;
       afterPlan = null;
@@ -409,7 +412,7 @@ export function mountStory(hooks: StoryHooks) {
       side,
     });
     const count = view.sceneCount > 1 ? ` · ${view.sceneIndex + 1}/${view.sceneCount}` : '';
-    meta.textContent = `${level.title} · ${KIND_LABEL[view.ref.kind]}${count}`;
+    meta.textContent = `第${chapterNumberLabel(level.id)}章 · ${level.title.replace(/^第.+?关 · /, '')} · ${KIND_LABEL[view.ref.kind]}${count}`;
     backButton.disabled = !view.canBack;
     paintAuto(state.auto);
     skipAllButton.hidden = view.sceneCount < 2;
@@ -857,16 +860,20 @@ export function mountStory(hooks: StoryHooks) {
         levelId,
         levelCount: LEVELS.length,
         fresh,
-        seenOpening: id => hasSeen(save, { levelId: id, kind: 'opening' }),
+        seenOpening: (stageId, slot) => {
+          const next = stageById(stageId);
+          return hasSeen(save, { levelId: next.chapterId, kind: openingScene(stageId).kind });
+        },
       });
       pending = afterPlan.queue;
       started = false;
     },
-    playOpening(levelId: number) {
+    playOpening(stageId: number) {
       pending = null;
       afterPlan = null;
       started = true;
-      begin([{ levelId, kind: 'opening' }], 'opening');
+      pendingStage = stageId;
+      begin([openingScene(stageId)], 'opening');
     },
     maybeStart() {
       if (started || !pending?.length || state) return;

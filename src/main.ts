@@ -5,7 +5,7 @@ import { OPENING_SECONDS, openingPercent } from './opening';
 import { DragJoystick } from './joystick';
 import { bindLandscapes, clipPolygons, drawLandscape, lakeDissolve, lakeTheme, polygonPath, enemyCelebration, bossHitPulse, inkSlayFlash, pickupBurst, sealBreak, type CaptureEffect } from './effects';
 import { codexForProgress, applyUnlocks, readCodex, rewardsFor, writeCodex, type Codex, type RewardId } from './rewards';
-import { CAMPAIGN_MENU_NOTE, LEVELS, artworkRevision, bossConfigFor, gameOptionsFor, levelById, noteClear, readLevelProgress, writeLevelProgress, type LevelDef, type LevelProgress } from './levels';
+import { CAMPAIGN_MENU_NOTE, LEVELS, STAGES, artworkRevision, bossConfigFor, chapterMainCleared, clearedChapterCount, gameOptionsFor, hiddenUnlocked, levelById, nextMainStage, noteClear, readLevelProgress, stageAvailable, stageById, writeLevelProgress, type LevelDef, type LevelProgress, type StageDef } from './levels';
 import { maskFromPixels } from './completion';
 import { useSpriteSheet } from './render-enemies';
 import { lakeAudio, MENU_MUSIC } from './audio';
@@ -98,7 +98,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
               <strong id="score" class="score">000000</strong>
             </div>
             <div class="badge-row">
-              <div class="charms" id="charms" aria-label="本关纪念"><button type="button" class="charm" data-reward="clear" aria-label="通关"><img alt="" /><span>通关</span></button><button type="button" class="charm" data-reward="ninety" aria-label="满血"><img alt="" /><span>满血</span></button><button type="button" class="charm" data-reward="perfect" aria-label="击破"><img alt="" /><span>击破</span></button></div>
+              <div class="charms" id="charms" aria-label="本章纪念"><button type="button" class="charm" data-reward="clear" aria-label="初见"><img alt="" /><span>初见</span></button><button type="button" class="charm" data-reward="ninety" aria-label="赠物"><img alt="" /><span>赠物</span></button><button type="button" class="charm" data-reward="perfect" aria-label="隐藏"><img alt="" /><span>隐藏</span></button></div>
             </div>
           </div>
           <div class="side-rail side-right">
@@ -225,7 +225,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div id="story" class="gallery" hidden>
     <div class="gallery-card" role="dialog" aria-labelledby="story-title">
       <div class="gallery-head"><h2 id="story-title">剧情</h2><button id="story-close" class="ink-tab" type="button">返回</button></div>
-      <p id="story-lead" class="story-lead">巡印者沈照微不能留下。初见在进关之前，解封在通关之后。已读的章可以重看，选择可以再选一次。</p>
+      <p id="story-lead" class="story-lead">巡印者沈照微不能留下。每章先初见，再临别赠物；两关都过了，选关里会打开隐藏关。已读的章可以重看，选择可以再选一次。</p>
       <div id="story-list" class="story-list"></div>
     </div>
   </div>
@@ -243,8 +243,8 @@ const ctx = canvas.getContext('2d')!;
 const overlay = $('#overlay');
 const gearButton = $<HTMLButtonElement>('#level-settings');
 const theme = lakeTheme;
-let game = new Game(72, 48, gameOptionsFor(LEVELS[0]));
-let current: LevelDef = LEVELS[0];
+let game = new Game(72, 48, gameOptionsFor(STAGES[0]));
+let current: StageDef = STAGES[0];
 let progress: LevelProgress = readLevelProgress();
 let tutorial: TutorialMemory = readTutorial();
 /** Teaching level opened from 教程. Absent on a normal run, so that run still writes the save. */
@@ -308,9 +308,10 @@ function markLessonTest() {
   else delete document.body.dataset.lessonTest;
 }
 function pageGameOptions(level: LevelDef) {
-  const spawn = lessonTest === level.id
-    ? lessonPreview(level.id)?.spawn ?? powerUpSpawnFor(campaignReach(progress), level.id, tutorial)
-    : powerUpSpawnFor(campaignReach(progress), level.id, tutorial);
+  const chapterId = chapterOf(level);
+  const spawn = lessonTest === chapterId
+    ? lessonPreview(chapterId)?.spawn ?? powerUpSpawnFor(campaignReach(progress), chapterId, tutorial)
+    : powerUpSpawnFor(campaignReach(progress), chapterId, tutorial);
   return { ...gameOptionsFor(level, monsterForm), ...spawn };
 }
 game = new Game(72, 48, pageGameOptions(current));
@@ -435,28 +436,29 @@ const story = mountStory({
   shade: () => placeShade(),
   characterForm: () => monsterForm ? 'monster' : 'human',
 });
-const rewardNames: Record<RewardId, string> = { clear: '通关', ninety: '满血', perfect: '击破' };
+const rewardNames: Record<RewardId, string> = { clear: '初见画像', ninety: '赠物画像', perfect: '亲密画像' };
+const chapterOf = (level: { id: number; chapterId?: number }) => level.chapterId ?? level.id;
 interface GalleryCard { level: number; id: RewardId; title: string; src: string; blurb: string; locked: string }
 function galleryCards(): GalleryCard[] {
   const first: GalleryCard[] = [
-    { level: 1, id: 'clear', title: '卢坎 · 解封', src: LEVELS[0].restored, blurb: '通关后收下的解封画像', locked: '未解锁 · 通关本关' },
-    { level: 1, id: 'ninety', title: '满血通关', src: LEVELS[0].rewardNinety, blurb: '通关时生命全满', locked: '未解锁 · 通关时生命全满' },
-    { level: 1, id: 'perfect', title: '击败 Boss', src: LEVELS[0].rewardPerfect, blurb: '击败 Boss 通关', locked: '未解锁 · 击败 Boss 通关' },
+    { level: 1, id: 'clear', title: '卢坎 · 初见', src: LEVELS[0].restored, blurb: '初见通关后收下的画像', locked: '未解锁 · 通过本章初见' },
+    { level: 1, id: 'ninety', title: '临别赠物', src: LEVELS[0].rewardNinety, blurb: '临别赠物通关后收下的画像', locked: '未解锁 · 通过本章临别赠物' },
+    { level: 1, id: 'perfect', title: '隐藏亲密', src: LEVELS[0].rewardPerfect, blurb: '隐藏关通关后收下的画像', locked: '未解锁 · 通过本章隐藏关' },
   ];
   const later = LEVELS.slice(1).flatMap(level => (['clear', 'ninety', 'perfect'] as const).map((id): GalleryCard => ({
     level: level.id,
     id,
-    title: `${level.theme} · ${id === 'clear' ? '解封' : id === 'ninety' ? '满血通关' : '击败 Boss'}`,
+    title: `${level.theme} · ${id === 'clear' ? '初见' : id === 'ninety' ? '临别赠物' : '隐藏亲密'}`,
     src: id === 'clear' ? level.restored : id === 'ninety' ? level.rewardNinety! : level.rewardPerfect!,
-    blurb: id === 'clear' ? '通关后收下的解封画像' : id === 'ninety' ? '通关时生命全满' : '击败 Boss 通关',
-    locked: id === 'clear' ? '未解锁 · 通关本关' : id === 'ninety' ? '未解锁 · 通关时生命全满' : '未解锁 · 击败 Boss 通关',
+    blurb: id === 'clear' ? '初见通关后收下的画像' : id === 'ninety' ? '临别赠物通关后收下的画像' : '隐藏关通关后收下的画像',
+    locked: id === 'clear' ? '未解锁 · 通过本章初见' : id === 'ninety' ? '未解锁 · 通过本章临别赠物' : '未解锁 · 通过本章隐藏关',
   })));
   return [...first, ...later];
 }
 function paintCharms() {
   for (const charm of document.querySelectorAll<HTMLButtonElement>('.charm')) {
     const id = charm.dataset.reward as RewardId;
-    const open = rewardOpen(current.id, id);
+    const open = rewardOpen(current.chapterId, id);
     charm.classList.toggle('unlocked', open);
     charm.classList.toggle('locked', !open);
     charm.setAttribute('aria-pressed', String(open));
@@ -465,11 +467,11 @@ function paintCharms() {
     if (image) image.src = asset(open ? 'ui/wax_seal_gold.png' : 'ui/wax_seal_red.png');
   }
 }
-function applyAccent(level: LevelDef = current) {
+function applyAccent(level: StageDef = current) {
   document.documentElement.style.setProperty('--seal', level.accent);
   const index = document.querySelector('.chapter > span');
   const name = document.querySelector('.chapter p');
-  if (index) index.textContent = `${String(level.id).padStart(2, '0')} / ${String(LEVELS.length).padStart(2, '0')}`;
+  if (index) index.textContent = `${String(current.id).padStart(2, '0')} / ${String(STAGES.length).padStart(2, '0')}`;
   if (name) name.textContent = level.title;
 }
 function paintCast() {
@@ -483,7 +485,7 @@ function paintCast() {
 function paintPortrait() {
   const portrait = $<HTMLImageElement>('#portrait-img');
   const freed = game.phase === 'won';
-  const src = asset(monsterForm ? monsterAsset(current.id, freed ? 'portrait' : 'portrait-sealed') : freed ? current.portraitRescued : current.portraitSealed);
+  const src = asset(monsterForm ? monsterAsset(current.chapterId, freed ? 'portrait' : 'portrait-sealed') : freed ? current.portraitRescued : current.portraitSealed);
   if (portrait.getAttribute('src') !== src) portrait.src = src;
   portrait.alt = freed ? `${current.theme}已解开` : `${current.theme}仍被封印`;
   $('#portrait').setAttribute('aria-label', current.theme);
@@ -575,10 +577,10 @@ function paintMenu(index?: number) {
   });
 }
 function paintSealRow() {
-  const cleared = progress.cleared.length;
+  const cleared = clearedChapterCount(progress);
   $('#seal-count').textContent = `已解封 ${cleared}/${LEVELS.length}`;
   $('#seal-row').setAttribute('aria-label', `已解封 ${cleared}/${LEVELS.length}`);
-  $('#seal-row').innerHTML = LEVELS.map(level => `<img class="menu-seal" alt="" src="${asset(progress.cleared.includes(level.id) ? 'ui/wax_seal_broken.png' : 'ui/wax_seal_red.png')}" />`).join('');
+  $('#seal-row').innerHTML = LEVELS.map(level => `<img class="menu-seal" alt="" src="${asset(chapterMainCleared(progress, level.id) ? 'ui/wax_seal_broken.png' : 'ui/wax_seal_red.png')}" />`).join('');
   paintCoverStats();
 }
 function placeShade() {
@@ -600,7 +602,7 @@ function discardLessonTest(): number | undefined {
   lessonTest = undefined;
   markLessonTest();
   stopBattleRush();
-  current = levelById(progress.unlocked);
+  current = stageById(progress.unlocked);
   game = new Game(72, 48, pageGameOptions(current));
   runAllocation = null;
   bindModifiers();
@@ -675,8 +677,9 @@ function clearInput() {
   syncDirectionButtons();
 }
 function loadLevelArt(level: LevelDef, withMask = true) {
-  const restoredPath = monsterForm ? monsterAsset(level.id, 'restored') : level.restored;
-  const sealedPath = monsterForm ? monsterAsset(level.id, 'sealed') : level.sealed;
+  const chapterId = chapterOf(level);
+  const restoredPath = monsterForm ? monsterAsset(chapterId, 'restored') : level.restored;
+  const sealedPath = monsterForm ? monsterAsset(chapterId, 'sealed') : level.sealed;
   if (!sameAsset(restored.src, restoredPath)) restored.src = asset(restoredPath);
   if (!sameAsset(ruined.src, sealedPath)) ruined.src = asset(sealedPath);
   useSpriteSheet(level.sprites);
@@ -705,18 +708,20 @@ function loadLevelMask(level: LevelDef) {
     context.drawImage(image, 0, 0);
     game.setCompletionMask(maskFromPixels(scratch.width, scratch.height, context.getImageData(0, 0, scratch.width, scratch.height).data, 4));
   };
-  image.src = asset(monsterForm ? monsterAsset(level.id, 'mask') : level.mask);
+  image.src = asset(monsterForm ? monsterAsset(chapterOf(level), 'mask') : level.mask);
 }
 function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start', entry: Partial<AvgLevelEntry> = {}) {
   stopBattleRush();
-  if (!(lessonTest === id && how !== 'story')) lessonTest = undefined;
+  const stage = stageById(id);
+  if (!(lessonTest === stage.chapterId && how !== 'story')) lessonTest = undefined;
   markLessonTest();
   paintCoverStats();
   if (how !== 'story') story.closeAll();
-  current = levelById(id);
+  current = stage;
   const cleared = progress.cleared.includes(id);
   const resume = how === 'retry' || how === 'story';
-  const showOpening = lessonTest !== id && !resume && !cleared && !story.seen({ levelId: id, kind: 'opening' });
+  const openingKind = stage.slot;
+  const showOpening = lessonTest !== stage.chapterId && !resume && !cleared && !story.seen({ levelId: stage.chapterId, kind: openingKind });
   // The opening picks its own stem. Switching to combat here would blip the fight loop first.
   if (showOpening) $('#title-screen').hidden = true;
   else hideMenu();
@@ -756,15 +761,17 @@ function beginLevel(id: number, how: 'start' | 'retry' | 'story' = 'start', entr
 function beginLessonTest(levelId: number) {
   if (!lessonPreview(levelId)) return;
   lessonTest = levelId;
-  beginLevel(levelId, 'retry');
+  beginLevel(stageById((levelId - 1) * 3 + 1).id, 'retry');
 }
 function restart() { beginLevel(current.id, 'retry'); }
 function closeLevels() { $('#level-select').hidden = true; placeShade(); }
 function renderLevels() {
-  $('#level-list').innerHTML = LEVELS.map(level => {
-    const open = level.id <= progress.unlocked;
+  $('#level-list').innerHTML = STAGES.map(level => {
+    const open = stageAvailable(progress, level.id);
     const cleared = progress.cleared.includes(level.id);
-    return `<button type="button" data-level="${level.id}" title="${level.tactic}" aria-label="${level.title} · ${level.difficulty}。${level.tactic}${open ? '' : ' 尚未解锁'}" style="--seal:${level.accent}" ${open ? '' : 'disabled'}><img class="level-seal" alt="" src="${asset(cleared ? 'ui/wax_seal_broken.png' : 'ui/wax_seal_red.png')}" /><span class="level-copy"><b>${level.title}</b><small>${open ? `${level.difficulty} · ${level.names.boss}` : '尚未解锁'}</small></span></button>`;
+    const hiddenNote = level.slot === 'hidden' ? (open ? '隐藏关已开放' : '通关本章两关后开放') : '';
+    const lockNote = open ? '' : ` ${hiddenNote || '尚未解锁'}`;
+    return `<button type="button" data-level="${level.id}" title="${level.tactic}" aria-label="${level.title} · ${level.difficulty}。${level.tactic}${lockNote}" style="--seal:${level.accent}" ${open ? '' : 'disabled'}><img class="level-seal" alt="" src="${asset(cleared ? 'ui/wax_seal_broken.png' : 'ui/wax_seal_red.png')}" /><span class="level-copy"><b>${level.title}${level.slot === 'hidden' && open ? ' · 隐藏' : ''}</b><small>${open ? `${level.difficulty} · ${level.names.boss}` : (hiddenNote || '尚未解锁')}</small></span></button>`;
   }).join('');
 }
 function openLevels() {
@@ -795,7 +802,7 @@ $('#primary').addEventListener('click', () => {
   if (game.phase === 'paused') togglePause();
   else if (game.phase === 'ready') startRun();
   else if (game.phase === 'lost') beginLevel(current.id, 'retry');
-  else if (game.phase === 'won' && current.id === LEVELS.length && LEVELS.every(level => progress.cleared.includes(level.id))) beginLevel(1);
+  else if (game.phase === 'won' && current.slot === 'gift' && current.chapterId === LEVELS.length && LEVELS.every(level => chapterMainCleared(progress, level.id))) beginLevel(1);
   else beginLevel(current.id);
   openingFrameAt = performance.now();
   sync(); canvas.focus({ preventScroll: true }); render();
@@ -1097,9 +1104,10 @@ function handleEvent(event: GameEvent) {
       effects.push(sealBreak(reducedMotion.matches));
       lakeAudio.play('seal');
     } else {
+      const beforeHidden = hiddenUnlocked(progress, current.chapterId);
       const result = applyUnlocks(codex, game, current.id);
       codex = result.codex; writeCodex(codex);
-      const unlocked = result.fresh.map(id => current.id === 1 ? rewardNames[id] : `${current.theme}·${rewardNames[id]}`);
+      const unlocked = result.fresh.map(id => current.chapterId === 1 ? rewardNames[id] : `${current.theme}·${rewardNames[id]}`);
       freshNote = unlocked.length ? `新解开：${unlocked.join('、')}` : '这些纪念都已经在图鉴里了。';
       if (result.fresh.length) freshNote += ' 剧情已写入记录。';
       story.noteVictory(current.id, result.fresh);
@@ -1107,9 +1115,12 @@ function handleEvent(event: GameEvent) {
       paintStatEntries();
       effects.push(sealBreak(reducedMotion.matches));
       lakeAudio.play('seal');
+      if (!beforeHidden && hiddenUnlocked(progress, current.chapterId)) {
+        const hidden = stageById(current.chapterId * 3);
+        freshNote += ` ${hidden.title}已在选关开放。`;
+        notify(`${current.theme}的隐藏关已在选关开放`, '隐藏关已开放');
+      }
       let fanfare = 1.15;
-      if (game.lives >= game.maxLives) { lakeAudio.play('milestone', 1, fanfare); fanfare += 0.62; }
-      if (game.winReason === 'boss') { lakeAudio.play('perfect', 1, fanfare); fanfare += 0.4; }
       if (result.fresh.length) lakeAudio.play('reward', 1, fanfare);
     }
   } else if (event === 'lost') lakeAudio.play('gameover');
@@ -1190,19 +1201,20 @@ function sync() {
       hint.hidden = false;
       hint.textContent = '返回后仍停在教程列表';
     } else {
-      const next = current.id < LEVELS.length ? levelById(current.id + 1) : undefined;
-      const clearedAll = !next && LEVELS.every(level => progress.cleared.includes(level.id));
+      const nextId = nextMainStage(current.id);
+      const next = nextId ? stageById(nextId) : undefined;
+      const clearedAll = current.slot !== 'hidden' && !next && LEVELS.every(level => chapterMainCleared(progress, level.id));
       $('#overlay-kicker').textContent = clearedAll ? 'ALL CLEAR' : 'SEAL BROKEN';
-      $('#overlay-title').textContent = clearedAll ? `${LEVELS.length} 关都解开了。` : '封印解开了。';
+      $('#overlay-title').textContent = clearedAll ? `${LEVELS.length} 章都解开了。` : '封印解开了。';
       $('#overlay-copy').textContent = clearedAll
         ? `${LEVELS.map(level => level.title.replace(/^第.+?关 · /, '')).join('、')}都已解开。得分 ${game.score.toLocaleString()}。`
         : `这一关的封印碎开。已净化 ${percent.toFixed(1)}% · 得分 ${game.score.toLocaleString()} · 用时 ${$('#elapsed').textContent}`;
       $('#reward-note').textContent = freshNote;
-      $('#primary').innerHTML = clearedAll ? `从第一关再来 ${icon('reset')}` : `再玩本关 ${icon('reset')}`;
+      $('#primary').innerHTML = clearedAll ? `从第一章再来 ${icon('reset')}` : `再玩本关 ${icon('reset')}`;
       nextButton.hidden = !next;
       if (next) nextButton.textContent = `前往${next.title}`;
       hint.hidden = false;
-      hint.textContent = clearedAll ? '选关可以重游任意一关' : (game.winReason === 'boss' ? `${current.names.boss}已净化` : current.title);
+      hint.textContent = clearedAll ? '选关可以重游任意一关，隐藏关也在那里' : current.title;
     }
   } else if (game.phase === 'lost') {
     $('#overlay-kicker').textContent = 'EVERY TRY IS A NEW BEGINNING';
@@ -1703,7 +1715,7 @@ function paintDrill() {
   if (keys.innerHTML !== keyMarkup) keys.innerHTML = keyMarkup;
 }
 function armLesson() {
-  lesson = lessonTest === current.id ? lessonPreview(current.id)?.lesson : pendingLesson(current.id, campaignReach(progress), tutorial);
+  lesson = lessonTest === current.chapterId ? lessonPreview(current.chapterId)?.lesson : pendingLesson(current.chapterId, campaignReach(progress), tutorial);
   lessonStep = 0;
   coachAnchor = undefined;
   placedStep = -1;
@@ -1840,7 +1852,7 @@ window.addEventListener('keydown', event => {
 });
 $('#open-gallery').addEventListener('click', openGallery);
 $('#open-levels').addEventListener('click', openLevels);
-$('#next-level').addEventListener('click', () => { if (!lessonTest && current.id < LEVELS.length) beginLevel(current.id + 1); });
+$('#next-level').addEventListener('click', () => { const next = nextMainStage(current.id); if (!lessonTest && next) beginLevel(next); });
 $('#levels-close').addEventListener('click', () => {
   closeLevels();
   if (!$('#title-screen').hidden) return;
@@ -1849,7 +1861,7 @@ $('#levels-close').addEventListener('click', () => {
 $('#menu-start').addEventListener('click', () => {
   const id = progress.unlocked;
   if (game.phase === 'paused' && current.id === id) { hideMenu(); togglePause(); return; }
-  if (game.phase === 'ready' && current.id === id && story.seen({ levelId: id, kind: 'opening' })) {
+  if (game.phase === 'ready' && current.id === id && story.seen({ levelId: current.chapterId, kind: current.slot })) {
     hideMenu();
     startRun();
     openingFrameAt = performance.now();
@@ -1933,7 +1945,7 @@ $('#confirm-clear-progress').addEventListener('click', () => {
   lessonTest = undefined;
   returnFromLessonTest = false;
   markLessonTest();
-  current = LEVELS[0]; game = new Game(72, 48, pageGameOptions(current));
+  current = STAGES[0]; game = new Game(72, 48, pageGameOptions(current));
   armLesson();
   bindModifiers();
   clearInput(); freshNote = ''; effects.length = 0; hitFlash = 0;

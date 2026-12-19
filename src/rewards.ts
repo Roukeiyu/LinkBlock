@@ -1,11 +1,12 @@
-import { LEVELS } from './levels';
+import { LEVELS, stageById, type StageSlot } from './levels';
 import type { Game } from './engine';
 
 const validLevels = new Set(LEVELS.map(level => level.id));
 
 export type RewardId = 'clear' | 'ninety' | 'perfect';
-// Keep the saved IDs and artwork paths stable: ninety now means full health,
-// perfect means a Boss victory. Existing earned images remain unlocked.
+// Saved IDs stay stable. clear / ninety / perfect now mean the chapter's
+// first-meet, farewell-gift, and hidden intimate CGs, unlocked by clearing
+// those stages. Full health and Boss kills no longer gate any picture.
 type RewardResult = Pick<Game, 'lives' | 'winReason'> & { maxLives: number };
 export interface LevelRewards { clear: boolean; ninety: boolean; perfect: boolean }
 /** Level 1 stays on the original fields so an existing save still opens 卢坎. Later levels live under `levels`. */
@@ -16,6 +17,8 @@ export const EMPTY_CODEX: Codex = { clear: false, ninety: false, perfect: false 
 const blank = (): LevelRewards => ({ clear: false, ninety: false, perfect: false });
 const flag = (value: unknown) => value === true;
 
+export const REWARD_FOR_SLOT: Record<StageSlot, RewardId> = { meet: 'clear', gift: 'ninety', hidden: 'perfect' };
+
 export function rewardsFor(codex: Codex, levelId = 1): LevelRewards {
   if (levelId <= 1) return { clear: flag(codex.clear), ninety: flag(codex.ninety), perfect: flag(codex.perfect) };
   const found = codex.levels?.[levelId];
@@ -24,27 +27,37 @@ export function rewardsFor(codex: Codex, levelId = 1): LevelRewards {
 
 /** Do not display orphan legacy gallery flags as earned rewards. */
 export function codexForProgress(codex: Codex, cleared: readonly number[]): Codex {
+  const chapters = new Set(cleared.map(id => stageById(id).chapterId));
   const levels: Record<number, LevelRewards> = {};
-  for (const id of cleared) if (id >= 2 && validLevels.has(id)) levels[id] = { ...rewardsFor(codex, id), clear: true };
-  const first = cleared.includes(1) ? { ...rewardsFor(codex, 1), clear: true } : blank();
+  for (const id of chapters) if (id >= 2 && validLevels.has(id)) levels[id] = { ...rewardsFor(codex, id) };
+  const first = chapters.has(1) ? { ...rewardsFor(codex, 1) } : blank();
+  // A stage clear is the only proof a CG was earned. Keep already stored flags
+  // when that chapter has any recorded stage clear.
+  if (chapters.has(1) && !first.clear && cleared.some(id => stageById(id).chapterId === 1 && stageById(id).slot === 'meet')) first.clear = true;
+  for (const id of chapters) {
+    if (id < 2) continue;
+    const stageClears = cleared.filter(stageId => stageById(stageId).chapterId === id);
+    if (stageClears.some(stageId => stageById(stageId).slot === 'meet')) levels[id].clear = true;
+  }
   return { ...first, levels };
 }
 
-export function freshUnlocks(before: Codex, result: RewardResult, levelId = 1): RewardId[] {
-  if (!result.winReason) return [];
-  const state = rewardsFor(before, levelId);
-  const earned: RewardId[] = ['clear'];
-  if (result.lives >= result.maxLives) earned.push('ninety');
-  if (result.winReason === 'boss') earned.push('perfect');
-  return earned.filter(id => !state[id]);
+/** Any living clear of that stage unlocks its CG. HP and Boss kills do not add extra tiers. */
+export function freshUnlocks(before: Codex, result: RewardResult, stageId = 1): RewardId[] {
+  if (!result.winReason || result.lives <= 0) return [];
+  const stage = stageById(stageId);
+  const reward = REWARD_FOR_SLOT[stage.slot];
+  const state = rewardsFor(before, stage.chapterId);
+  return state[reward] ? [] : [reward];
 }
 
-export function applyUnlocks(before: Codex, result: RewardResult, levelId = 1): { codex: Codex; fresh: RewardId[] } {
-  const fresh = freshUnlocks(before, result, levelId);
-  const next = rewardsFor(before, levelId);
+export function applyUnlocks(before: Codex, result: RewardResult, stageId = 1): { codex: Codex; fresh: RewardId[] } {
+  const fresh = freshUnlocks(before, result, stageId);
+  const chapterId = stageById(stageId).chapterId;
+  const next = rewardsFor(before, chapterId);
   for (const id of fresh) next[id] = true;
-  if (levelId <= 1) return { codex: { ...before, ...next }, fresh };
-  return { codex: { ...before, levels: { ...before.levels, [levelId]: next } }, fresh };
+  if (chapterId <= 1) return { codex: { ...before, ...next }, fresh };
+  return { codex: { ...before, levels: { ...before.levels, [chapterId]: next } }, fresh };
 }
 
 const KEY = 'linkblock.fenglin.codex';

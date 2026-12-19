@@ -47,14 +47,14 @@ describe('AVG scene music', () => {
     expect(chapterById(1).name).toBe('卢坎');
     expect(chapterById(14).name).toBe('紫绎');
     for (const level of LEVELS) {
-      const opening = sceneMusicStem(level.id, 'opening', level.music);
+      const opening = sceneMusicStem(level.id, 'meet', level.music);
       expect(opening).toBe(level.id === 1 || level.id === 14 ? AVG_NIGHT_WATER : level.music);
-      expect(sceneMusicStem(level.id, 'main', level.music)).toBe(AVG_UNSEAL_SOFT);
-      expect(sceneMusicStem(level.id, 'extra', level.music)).toBe(AVG_AFTERGLOW_NEAR);
-      expect(sceneMusicStem(level.id, 'reward', level.music)).toBe(AVG_TRUEFORM_GAZE);
+      expect(sceneMusicStem(level.id, 'meetClear', level.music)).toBe(AVG_UNSEAL_SOFT);
+      expect(sceneMusicStem(level.id, 'giftClear', level.music)).toBe(AVG_AFTERGLOW_NEAR);
+      expect(sceneMusicStem(level.id, 'hiddenClear', level.music)).toBe(AVG_TRUEFORM_GAZE);
     }
-    expect(sceneMusicStem(10, 'main', 'ember-crown-suno-v1')).toBe(AVG_UNSEAL_SOFT);
-    expect(sceneMusicStem(20, 'main', 'myriad-gate')).toBe(AVG_UNSEAL_SOFT);
+    expect(sceneMusicStem(10, 'meetClear', 'ember-crown-suno-v1')).toBe(AVG_UNSEAL_SOFT);
+    expect(sceneMusicStem(20, 'meetClear', 'myriad-gate')).toBe(AVG_UNSEAL_SOFT);
   });
 
   it('crossfades only when leaving an AVG stem for combat or the menu', () => {
@@ -96,9 +96,9 @@ describe('AVG scene music', () => {
     expect(review).toContain('avg-suno-v1-sources.json');
     expect(review).toContain('music.html');
     expect(review).toContain('过场曲 / AVG');
-    expect(review).toContain('通关解封');
-    expect(review).toContain('满血余韵');
-    expect(review).toContain('魔物相认');
+    expect(review).toContain('解封');
+    expect(review).toContain('赠物');
+    expect(review).toContain('亲密');
     const view = readFileSync(new URL('./view.ts', import.meta.url), 'utf8');
     const hidden = view.slice(view.indexOf('function setTextHidden'), view.indexOf('function escapeHtml'));
     expect(hidden).not.toContain('useTrack');

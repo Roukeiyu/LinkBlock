@@ -52,7 +52,7 @@ describe('level catalog', () => {
     expect(LEVELS[9].difficulty).toBe('卷一终章');
     expect(LEVELS[19].difficulty).toBe('终章');
     expect(LEVELS.filter(level => level.difficulty === '终章').map(level => level.id)).toEqual([20]);
-    expect(CAMPAIGN_MENU_NOTE).toBe('二十处秘境');
+    expect(CAMPAIGN_MENU_NOTE).toBe('二十章 · 每章两关，另有隐藏关');
     expect(LEVELS.slice(0, 5).map(level => level.accent)).toEqual(['#c5d4e6', '#e0c27a', '#2ed3c6', '#e25b78', '#f08a3c']);
     for (const level of LEVELS.slice(0, 5)) {
       const version = level.id === 1 ? 'v20' : level.id === 3 ? 'v14' : [4, 5].includes(level.id) ? 'v18' : 'v15';
@@ -82,11 +82,11 @@ describe('level progress', () => {
     writeLevelProgress(progress, storage);
     expect(readLevelProgress(storage).unlocked).toBe(2);
     progress = noteClear(progress, 5);
-    expect(progress.unlocked).toBe(6);
+    expect(progress.unlocked).toBe(7);
     progress = noteClear(progress, 2);
-    expect(progress.unlocked).toBe(6);
+    expect(progress.unlocked).toBe(7);
     writeLevelProgress({ unlocked: 99, cleared: [] }, storage);
-    expect(readLevelProgress(storage).unlocked).toBe(LEVELS.length);
+    expect(readLevelProgress(storage).unlocked).toBe(59);
   });
 });
 
