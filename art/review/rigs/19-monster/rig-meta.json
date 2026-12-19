@@ -1,0 +1,114 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "wingLeft",
+      "file": "19-monster-wing-left.webp"
+    },
+    {
+      "z": 1,
+      "id": "wingRight",
+      "file": "19-monster-wing-right.webp"
+    },
+    {
+      "z": 2,
+      "id": "body",
+      "file": "19-monster-body.webp"
+    },
+    {
+      "z": 3,
+      "id": "head",
+      "file": "19-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4861,
+        0.1458
+      ],
+      "pivotPx": [
+        420,
+        168
+      ],
+      "note": "avian feathered neck pivot behind curved beak"
+    }
+  },
+  "bones": {
+    "wingLeft": {
+      "sigma": 125,
+      "phaseLag": 0.65,
+      "mesh": {
+        "cols": 22,
+        "rows": 32,
+        "x0": 5,
+        "y0": 60,
+        "x1": 378,
+        "y1": 785
+      },
+      "joints": [
+        [
+          318,
+          240
+        ],
+        [
+          250,
+          115
+        ],
+        [
+          148,
+          235
+        ],
+        [
+          88,
+          435
+        ],
+        [
+          68,
+          685
+        ]
+      ],
+      "note": "Viewer-left cosmic starry purple eagle wing."
+    },
+    "wingRight": {
+      "sigma": 125,
+      "phaseLag": 0.65,
+      "mesh": {
+        "cols": 22,
+        "rows": 32,
+        "x0": 515,
+        "y0": 40,
+        "x1": 864,
+        "y1": 785
+      },
+      "joints": [
+        [
+          568,
+          225
+        ],
+        [
+          618,
+          100
+        ],
+        [
+          728,
+          215
+        ],
+        [
+          798,
+          415
+        ],
+        [
+          812,
+          675
+        ]
+      ],
+      "note": "Viewer-right cosmic starry purple eagle wing."
+    }
+  }
+}

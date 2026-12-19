@@ -1,0 +1,74 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "cape",
+      "file": "20-monster-cape.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "20-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "head",
+      "file": "20-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4907,
+        0.151
+      ],
+      "pivotPx": [
+        424,
+        174
+      ],
+      "note": "obsidian neck socket behind cosmic bronze jaw"
+    }
+  },
+  "bones": {
+    "cape": {
+      "sigma": 105,
+      "phaseLag": 0.72,
+      "mesh": {
+        "cols": 16,
+        "rows": 28,
+        "x0": 515,
+        "y0": 375,
+        "x1": 685,
+        "y1": 995
+      },
+      "joints": [
+        [
+          595,
+          435
+        ],
+        [
+          625,
+          550
+        ],
+        [
+          642,
+          680
+        ],
+        [
+          630,
+          815
+        ],
+        [
+          602,
+          945
+        ]
+      ],
+      "note": "Crimson Greek-key toga cloak hanging behind viewer-right arm and leg."
+    }
+  }
+}

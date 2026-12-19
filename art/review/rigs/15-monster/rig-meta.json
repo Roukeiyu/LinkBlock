@@ -1,0 +1,106 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "coatLeft",
+      "file": "15-monster-coat-left.webp"
+    },
+    {
+      "z": 1,
+      "id": "coatRight",
+      "file": "15-monster-coat-right.webp"
+    },
+    {
+      "z": 2,
+      "id": "body",
+      "file": "15-monster-body.webp"
+    },
+    {
+      "z": 3,
+      "id": "head",
+      "file": "15-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.5046,
+        0.1372
+      ],
+      "pivotPx": [
+        436,
+        158
+      ],
+      "note": "brass clockwork cervical ball-joint inside high frock coat collar"
+    }
+  },
+  "bones": {
+    "coatLeft": {
+      "sigma": 95,
+      "phaseLag": 0.75,
+      "mesh": {
+        "cols": 14,
+        "rows": 24,
+        "x0": 185,
+        "y0": 595,
+        "x1": 380,
+        "y1": 970
+      },
+      "joints": [
+        [
+          312,
+          628
+        ],
+        [
+          292,
+          718
+        ],
+        [
+          268,
+          810
+        ],
+        [
+          252,
+          912
+        ]
+      ],
+      "note": "Viewer's-left flared navy gold-embroidered frock coat tail."
+    },
+    "coatRight": {
+      "sigma": 95,
+      "phaseLag": 0.75,
+      "mesh": {
+        "cols": 14,
+        "rows": 24,
+        "x0": 535,
+        "y0": 585,
+        "x1": 665,
+        "y1": 965
+      },
+      "joints": [
+        [
+          584,
+          622
+        ],
+        [
+          596,
+          715
+        ],
+        [
+          608,
+          815
+        ],
+        [
+          616,
+          918
+        ]
+      ],
+      "note": "Viewer's-right flared navy gold-embroidered frock coat tail."
+    }
+  }
+}

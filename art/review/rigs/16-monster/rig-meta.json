@@ -1,0 +1,114 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "wingLeft",
+      "file": "16-monster-wing-left.webp"
+    },
+    {
+      "z": 1,
+      "id": "wingRight",
+      "file": "16-monster-wing-right.webp"
+    },
+    {
+      "z": 2,
+      "id": "body",
+      "file": "16-monster-body.webp"
+    },
+    {
+      "z": 3,
+      "id": "head",
+      "file": "16-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.5116,
+        0.158
+      ],
+      "pivotPx": [
+        442,
+        182
+      ],
+      "note": "golden dragonkin cervical neck socket behind lower jawline"
+    }
+  },
+  "bones": {
+    "wingLeft": {
+      "sigma": 115,
+      "phaseLag": 0.65,
+      "mesh": {
+        "cols": 20,
+        "rows": 30,
+        "x0": 115,
+        "y0": 105,
+        "x1": 410,
+        "y1": 645
+      },
+      "joints": [
+        [
+          362,
+          240
+        ],
+        [
+          298,
+          158
+        ],
+        [
+          222,
+          255
+        ],
+        [
+          175,
+          410
+        ],
+        [
+          192,
+          575
+        ]
+      ],
+      "note": "Viewer's-left golden dragon wing behind left shoulder and orange robe sleeve."
+    },
+    "wingRight": {
+      "sigma": 115,
+      "phaseLag": 0.65,
+      "mesh": {
+        "cols": 20,
+        "rows": 30,
+        "x0": 515,
+        "y0": 75,
+        "x1": 820,
+        "y1": 655
+      },
+      "joints": [
+        [
+          562,
+          228
+        ],
+        [
+          605,
+          130
+        ],
+        [
+          692,
+          225
+        ],
+        [
+          755,
+          395
+        ],
+        [
+          755,
+          585
+        ]
+      ],
+      "note": "Viewer's-right golden dragon wing behind right shoulder and orange robe sleeve."
+    }
+  }
+}
