@@ -11,7 +11,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.reload();
     for (const level of LEVELS.filter(level => level.id >= 5 && level.id <= 10)) {
       await page.locator('#menu-levels').click();
-      await page.locator(`#level-list [data-level="${level.id}"]`).click();
+      await page.locator(`#level-list [data-level="${(level.id - 1) * 3 + 1}"]`).click();
       await dismissAvgIfOpen(page);
       const track = page.locator('audio');
       await expect(track).toHaveCount(1);
@@ -49,7 +49,7 @@ test('all six MP3 fallbacks decode and play in the actual music controller', asy
   await page.reload();
   for (const level of LEVELS.filter(level => level.id >= 5 && level.id <= 10)) {
     await page.locator('#menu-levels').click();
-    await page.locator(`#level-list [data-level="${level.id}"]`).click();
+    await page.locator(`#level-list [data-level="${(level.id - 1) * 3 + 1}"]`).click();
     await dismissAvgIfOpen(page);
     const track = page.locator('audio');
     await expect(track).toHaveAttribute('src', new RegExp(`${level.music}\\.mp3$`));

@@ -333,13 +333,68 @@ function campaignAfterTen(): LevelDef[] {
 }
 
 /** Menu subtitle for the level list. Kept beside the catalog so the count stays obvious. */
-export const CAMPAIGN_MENU_NOTE = '二十处秘境';
+export const CAMPAIGN_MENU_NOTE = '二十章 · 每章两关，另有隐藏关';
 
 export const levelById = (id: number) => LEVELS.find(level => level.id === id) ?? LEVELS[0];
 
+export type StageSlot = 'meet' | 'gift' | 'hidden';
+
+export interface StageDef extends LevelDef {
+  /** Playable stage id, 1–60. Chapter art and combat still key off `chapterId`. */
+  id: number;
+  chapterId: number;
+  slot: StageSlot;
+  chapterTitle: string;
+  /** Temporary CG placeholder: restored / ninety / perfect plates, including monster form. */
+  cg: string;
+  cgMonster: string;
+}
+
+const SLOT_ORDER: readonly StageSlot[] = ['meet', 'gift', 'hidden'];
+const SLOT_LABEL: Record<StageSlot, string> = { meet: '初见', gift: '临别赠物', hidden: '隐藏' };
+const CHAPTER_NUMBERS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
+
+export function chapterNumberLabel(chapterId: number): string {
+  return CHAPTER_NUMBERS[chapterId - 1] ?? String(chapterId);
+}
+
+export function stageIdOf(chapterId: number, slot: StageSlot): number {
+  return (chapterId - 1) * 3 + SLOT_ORDER.indexOf(slot) + 1;
+}
+
+export function chapterIdOf(stageId: number): number {
+  return Math.min(LEVELS.length, Math.max(1, Math.ceil(stageId / 3)));
+}
+
+function cgFor(chapter: LevelDef, slot: StageSlot): { cg: string; cgMonster: string } {
+  const art = slot === 'meet' ? 'restored' : slot === 'gift' ? 'ninety' : 'perfect';
+  const human = slot === 'meet' ? chapter.restored : slot === 'gift' ? chapter.rewardNinety : chapter.rewardPerfect;
+  return { cg: human, cgMonster: `monster/${chapter.id}/${art}.webp` };
+}
+
+/** Sixty playable stages: two main encounters and one hidden stage in each chapter. */
+export const STAGES: StageDef[] = LEVELS.flatMap(chapter => SLOT_ORDER.map(slot => {
+  const place = chapter.title.replace(/^第.+?关 · /, '');
+  const cg = cgFor(chapter, slot);
+  return {
+    ...chapter,
+    id: stageIdOf(chapter.id, slot),
+    chapterId: chapter.id,
+    slot,
+    chapterTitle: chapter.title,
+    title: `第${chapterNumberLabel(chapter.id)}章 · ${SLOT_LABEL[slot]} · ${place}`,
+    ...cg,
+  };
+}));
+
+export const MAIN_STAGES = STAGES.filter(stage => stage.slot !== 'hidden');
+export const stageById = (id: number) => STAGES.find(stage => stage.id === id) ?? STAGES[0];
+export const chapterCombatId = (level: { id: number; chapterId?: number }) => level.chapterId ?? level.id;
+
 /** Early levels retain their starting population cap through every boss phase. */
 export function bossConfigFor(level: LevelDef): BossConfig {
-  const early = level.id <= 5;
+  const chapterId = chapterCombatId(level);
+  const early = chapterId <= 5;
   const count = level.squad.straight + level.squad.orbit + level.squad.zigzag;
   return {
     maxHealth: lakeBossConfig.maxHealth,
@@ -349,7 +404,7 @@ export function bossConfigFor(level: LevelDef): BossConfig {
       createAttack: level.attackPattern ? () => new LevelAttack(level.attackPattern!, stage) : phase.createAttack,
       reinforcements: phase.reinforcements ? {
         ...phase.reinforcements,
-        targetCount: Math.min(MAX_ENEMIES, early ? count : stage === 2 ? 13 + level.id : 8 + level.id),
+        targetCount: Math.min(MAX_ENEMIES, early ? count : stage === 2 ? 13 + chapterId : 8 + chapterId),
         batchSize: early ? 1 : phase.reinforcements.batchSize,
         interval: phase.reinforcements.interval * level.reinforceInterval,
         speed: phase.reinforcements.speed * level.reinforceSpeed,
@@ -360,12 +415,84 @@ export function bossConfigFor(level: LevelDef): BossConfig {
 
 /** Shared by the page and simulation tests, including restart and next-level. */
 export function gameOptionsFor(level: LevelDef, monster = false): GameOptions {
-  return { opening: true, openingFace: monster ? monsterFaceProtection(level.id) : faceProtection(level.restored), bossConfig: bossConfigFor(level), squad: level.squad,
+  const chapterId = chapterCombatId(level);
+  return { opening: true, openingFace: monster ? monsterFaceProtection(chapterId) : faceProtection(level.restored), bossConfig: bossConfigFor(level), squad: level.squad,
     speedScale: level.enemySpeed, bossSpeedScale: level.bossSpeed, enemyMotion: level.enemyMotion, powerUps: true };
 }
 
 export interface LevelProgress { unlocked: number; cleared: number[] }
 const KEY = 'linkblock.fenglin.levels';
+
+const uniqueSorted = (ids: readonly number[]) => [...new Set(ids)].sort((a, b) => a - b);
+
+/** Hidden stages open only after both main stages of that chapter are cleared. */
+export function hiddenUnlocked(progress: LevelProgress, chapterId: number): boolean {
+  return progress.cleared.includes(stageIdOf(chapterId, 'meet')) && progress.cleared.includes(stageIdOf(chapterId, 'gift'));
+}
+
+export function stageAvailable(progress: LevelProgress, stageId: number): boolean {
+  const stage = STAGES.find(item => item.id === stageId);
+  if (!stage) return false;
+  if (stage.slot === 'hidden') return hiddenUnlocked(progress, stage.chapterId);
+  return stage.id <= progress.unlocked || progress.cleared.includes(stage.id);
+}
+
+export function nextMainStage(stageId: number): number | undefined {
+  const stage = STAGES.find(item => item.id === stageId);
+  if (!stage || stage.slot === 'hidden') return undefined;
+  if (stage.slot === 'meet') return stageIdOf(stage.chapterId, 'gift');
+  if (stage.chapterId >= LEVELS.length) return undefined;
+  return stageIdOf(stage.chapterId + 1, 'meet');
+}
+
+export function chapterMainCleared(progress: LevelProgress, chapterId: number): boolean {
+  return hiddenUnlocked(progress, chapterId);
+}
+
+export function clearedChapterCount(progress: LevelProgress): number {
+  return LEVELS.filter(chapter => chapterMainCleared(progress, chapter.id)).length;
+}
+
+function migrateLegacyClears(parsed: { version?: number; unlocked?: unknown; cleared?: unknown }, storage: Pick<Storage, 'getItem'> | undefined): { unlockedChapter: number; clearedChapters: number[] } {
+  const unlocked = Math.round(Number(parsed.unlocked));
+  let available = Number.isFinite(unlocked) ? Math.min(LEVELS.length, Math.max(1, unlocked)) : 1;
+  let cleared: number[] = [];
+  if (parsed.version === 2 || parsed.version === 3) {
+    if (Array.isArray(parsed.cleared)) {
+      const saved = parsed.cleared;
+      cleared = LEVELS.map(level => level.id).filter(id => id <= available && saved.includes(id));
+    }
+  } else if (parsed.version === undefined) {
+    try {
+      const rewards = JSON.parse(storage?.getItem('linkblock.fenglin.codex') ?? 'null');
+      cleared = LEVELS.filter(level => level.id <= 5 && (level.id < available || level.id === 5 && available >= 5)
+        && (level.id === 1 ? rewards?.clear === true : rewards?.levels?.[level.id]?.clear === true)).map(level => level.id);
+    } catch { /* Keep available levels even if old gallery data is corrupt. */ }
+  }
+  available = Math.max(available, Math.min(LEVELS.length, Math.max(0, ...cleared) + 1));
+  return { unlockedChapter: available, clearedChapters: cleared };
+}
+
+function stagesFromLegacyChapters(clearedChapters: readonly number[], unlockedChapter: number): LevelProgress {
+  const cleared = clearedChapters.flatMap(chapterId => [stageIdOf(chapterId, 'meet'), stageIdOf(chapterId, 'gift')]);
+  const unlocked = stageIdOf(Math.min(LEVELS.length, Math.max(1, unlockedChapter)), 'meet');
+  return { unlocked, cleared: uniqueSorted(cleared) };
+}
+
+function sanitizeStageProgress(unlockedRaw: unknown, clearedRaw: unknown): LevelProgress {
+  const unlocked = Math.round(Number(unlockedRaw));
+  const available = Number.isFinite(unlocked) ? Math.min(MAIN_STAGES.at(-1)!.id, Math.max(1, unlocked)) : 1;
+  const cleared = Array.isArray(clearedRaw)
+    ? uniqueSorted(clearedRaw.map(Number).filter(id => STAGES.some(stage => stage.id === id)))
+    : [];
+  let next = available;
+  for (const id of cleared) {
+    const follow = nextMainStage(id);
+    if (follow) next = Math.max(next, follow);
+  }
+  if (!STAGES.some(stage => stage.id === next && stage.slot !== 'hidden')) next = 1;
+  return { unlocked: next, cleared };
+}
 
 export function readLevelProgress(storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): LevelProgress {
   const empty = (): LevelProgress => ({ unlocked: 1, cleared: [] });
@@ -373,38 +500,25 @@ export function readLevelProgress(storage: Pick<Storage, 'getItem'> | undefined 
     const raw = storage?.getItem(KEY);
     if (!raw) return empty();
     const parsed = JSON.parse(raw);
-    const unlocked = Math.round(Number(parsed.unlocked));
-    if (!Number.isFinite(unlocked)) return empty();
-    let available = Math.min(LEVELS.length, Math.max(1, unlocked));
-    let cleared: number[] = [];
-    if (parsed.version === 2 || parsed.version === 3) {
-      if (Array.isArray(parsed.cleared)) cleared = LEVELS.map(level => level.id)
-        .filter(id => id <= available && parsed.cleared.includes(id));
-    } else if (parsed.version === undefined) {
-      // Legacy gallery flags alone are not proof of a completed level. Import
-      // only when both the reward and subsequent level availability agree.
-      try {
-        const rewards = JSON.parse(storage?.getItem('linkblock.fenglin.codex') ?? 'null');
-        cleared = LEVELS.filter(level => level.id <= 5 && (level.id < available || level.id === 5 && available >= 5)
-          && (level.id === 1 ? rewards?.clear === true : rewards?.levels?.[level.id]?.clear === true)).map(level => level.id);
-      } catch { /* Keep available levels even if old gallery data is corrupt. */ }
-    }
-    // A five-level save may have finished its former final level. Advance to
-    // the next actual level without replaying it, while preserving all clears.
-    available = Math.max(available, Math.min(LEVELS.length, Math.max(0, ...cleared) + 1));
-    return { unlocked: available, cleared };
+    if (parsed.version === 4) return sanitizeStageProgress(parsed.unlocked, parsed.cleared);
+    const legacy = migrateLegacyClears(parsed, storage);
+    if (!Number.isFinite(Math.round(Number(parsed.unlocked))) && parsed.version !== undefined) return empty();
+    return stagesFromLegacyChapters(legacy.clearedChapters, legacy.unlockedChapter);
   } catch {
     return empty();
   }
 }
 
 export function writeLevelProgress(progress: LevelProgress, storage: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage) {
-  try { storage?.setItem(KEY, JSON.stringify({ version: 3, unlocked: progress.unlocked, cleared: progress.cleared })); } catch { /* Private mode can reject storage. */ }
+  try { storage?.setItem(KEY, JSON.stringify({ version: 4, unlocked: progress.unlocked, cleared: progress.cleared })); } catch { /* Private mode can reject storage. */ }
 }
 
-/** Only a completed run records a seal. Opening level 1 is not a completion. */
-export function noteClear(progress: LevelProgress, levelId: number): LevelProgress {
-  if (!LEVELS.some(level => level.id === levelId)) return progress;
-  return { unlocked: Math.max(progress.unlocked, Math.min(LEVELS.length, levelId + 1)),
-    cleared: [...new Set([...progress.cleared, levelId])].sort((a, b) => a - b) };
+/** Only a completed run records a seal. Opening the first stage is not a completion. */
+export function noteClear(progress: LevelProgress, stageId: number): LevelProgress {
+  const stage = STAGES.find(item => item.id === stageId);
+  if (!stage) return progress;
+  const cleared = uniqueSorted([...progress.cleared, stageId]);
+  const follow = nextMainStage(stageId);
+  const unlocked = follow ? Math.max(progress.unlocked, follow) : progress.unlocked;
+  return { unlocked, cleared };
 }

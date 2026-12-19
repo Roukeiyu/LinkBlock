@@ -20,7 +20,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     // A paused old run must not be resumed after its progress has been reset.
     await page.locator('#menu-start').click();
     await dismissAvgIfOpen(page);
-    await expect(page.locator('#level-title')).toContainText('第三关');
+    await expect(page.locator('#level-title')).toContainText('第三章');
     await page.locator('#home').click(); await page.locator('#menu-settings').click();
     await page.locator('#clear-progress').click();
     const dialog = page.getByRole('alertdialog', { name: '清空所有进度？' });
@@ -46,7 +46,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await expect(page.locator('.gallery-item.locked')).toHaveCount(60); await page.locator('#gallery-close').click();
     await page.locator('#menu-start').click();
     await dismissAvgIfOpen(page);
-    await expect(page.locator('#level-title')).toContainText('第一关');
+    await expect(page.locator('#level-title')).toContainText('第一章');
   });
 }
 

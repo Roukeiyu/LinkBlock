@@ -39,7 +39,7 @@ test('consistent previously earned progress survives an upgrade and refresh', as
   await expect(page.locator('#seal-count')).toHaveText('已解封 1/20');
   await expect(page.locator('#seal-row img[src$="wax_seal_broken.png"]')).toHaveCount(1);
   await page.locator('#menu-levels').click();
-  await expect(page.locator('#level-list button:not([disabled])')).toHaveCount(2);
+  await expect(page.locator('#level-list button:not([disabled])')).toHaveCount(4);
 });
 
 test('a real capture victory records one seal and retains it after reload and restart', async ({ page }) => {
@@ -60,7 +60,7 @@ test('a real capture victory records one seal and retains it after reload and re
   await page.clock.runFor(4000);
   await expect(page.locator('#state-label')).toHaveText('探索完成');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('linkblock.fenglin.levels')!));
-  expect(saved).toEqual({ version: 3, unlocked: 2, cleared: [1] });
+  expect(saved).toEqual({ version: 4, unlocked: 2, cleared: [1] });
   await page.reload();
   await expect(page.locator('#seal-count')).toHaveText('已解封 1/20');
   await page.locator('#menu-start').click();

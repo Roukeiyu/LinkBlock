@@ -38,17 +38,23 @@ export interface AvgLine {
   askName?: boolean;
 }
 
-export type SceneKind = 'opening' | 'main' | 'extra' | 'reward';
+export type SceneKind = 'meet' | 'meetClear' | 'gift' | 'giftClear' | 'hidden' | 'hiddenClear';
 
 export interface AvgChapter {
   levelId: number;
   name: string;
-  /** Arrival through the enter-level beat. */
-  opening: AvgLine[];
-  /** Closing: unsealing aftermath. Journal kind remains `main`. */
-  main: AvgLine[];
-  extra: AvgLine[];
-  reward: AvgLine[];
+  /** First meeting, ending on the stage-1 enter beat. */
+  meet: AvgLine[];
+  /** After the first stage: the seal loosens, and the visit is not over yet. */
+  meetClear: AvgLine[];
+  /** Preparing to leave. The NPC's gift is the reason to stay one more fight. */
+  gift: AvgLine[];
+  /** After the second stage: the gift is handed over, then the road continues. */
+  giftClear: AvgLine[];
+  /** Optional return after both main stages. */
+  hidden: AvgLine[];
+  /** Intimate post-clear beat for the hidden stage. */
+  hiddenClear: AvgLine[];
 }
 
 const CUTOUTS = new Set<string>(['human', 'human-ninety', 'human-perfect', 'monster', 'monster-ninety', 'monster-perfect', 'none']);
@@ -67,10 +73,21 @@ export function sceneHanCount(lines: readonly AvgLine[]): number {
 }
 
 export function linesOf(chapter: AvgChapter, kind: SceneKind): AvgLine[] {
-  if (kind === 'opening') return chapter.opening;
-  if (kind === 'main') return chapter.main;
-  if (kind === 'extra') return chapter.extra;
-  return chapter.reward;
+  return chapter[kind];
+}
+
+export function isOpeningKind(kind: SceneKind): boolean {
+  return kind === 'meet' || kind === 'gift' || kind === 'hidden';
+}
+
+export function openingKindForSlot(slot: 'meet' | 'gift' | 'hidden'): SceneKind {
+  return slot;
+}
+
+export function clearKindForSlot(slot: 'meet' | 'gift' | 'hidden'): SceneKind {
+  if (slot === 'meet') return 'meetClear';
+  if (slot === 'gift') return 'giftClear';
+  return 'hiddenClear';
 }
 
 interface ParsedHead {
@@ -197,21 +214,39 @@ export function parseScript(source: string, label = 'script', preserved: readonl
   return lines;
 }
 
-export function defineChapter(levelId: number, name: string, main: string, extra: string, reward: string): AvgChapter {
-  const preserved = dialogueSpansKeptWhole(levelId);
-  const lines = parseScript(main, `${levelId} main`, preserved);
+function requireEnter(lines: AvgLine[], label: string): AvgLine[] {
   const enterAt = lines.findIndex(line => line.enter);
-  if (enterAt < 0) throw new Error(`${levelId} main has no @enter beat`);
-  if (lines.slice(enterAt + 1).some(line => line.enter)) throw new Error(`${levelId} main has more than one @enter beat`);
-  const opening = lines.slice(0, enterAt + 1);
-  const closing = lines.slice(enterAt + 1);
-  if (!closing.length) throw new Error(`${levelId} main closing is empty`);
-  return {
+  if (enterAt < 0) throw new Error(`${label} has no @enter beat`);
+  if (lines.filter(line => line.enter).length > 1) throw new Error(`${label} has more than one @enter beat`);
+  return lines.map((line, index) => ({ ...line, enter: index === lines.length - 1 }));
+}
+
+export function defineChapter(
+  levelId: number,
+  name: string,
+  meet: string,
+  meetClear: string,
+  gift: string,
+  giftClear: string,
+  hidden: string,
+  hiddenClear: string,
+): AvgChapter {
+  const preserved = dialogueSpansKeptWhole(levelId);
+  const meetLines = requireEnter(parseScript(meet, `${levelId} meet`, preserved), `${levelId} meet`);
+  const giftLines = requireEnter(parseScript(gift, `${levelId} gift`, preserved), `${levelId} gift`);
+  const hiddenLines = requireEnter(parseScript(hidden, `${levelId} hidden`, preserved), `${levelId} hidden`);
+  const chapter: AvgChapter = {
     levelId,
     name,
-    opening,
-    main: closing,
-    extra: parseScript(extra, `${levelId} extra`, preserved),
-    reward: parseScript(reward, `${levelId} reward`, preserved),
+    meet: meetLines,
+    meetClear: parseScript(meetClear, `${levelId} meetClear`, preserved),
+    gift: giftLines,
+    giftClear: parseScript(giftClear, `${levelId} giftClear`, preserved),
+    hidden: hiddenLines,
+    hiddenClear: parseScript(hiddenClear, `${levelId} hiddenClear`, preserved),
   };
+  for (const kind of ['meetClear', 'giftClear', 'hiddenClear'] as const) {
+    if (chapter[kind].some(line => line.enter)) throw new Error(`${levelId} ${kind} must not enter a stage`);
+  }
+  return chapter;
 }

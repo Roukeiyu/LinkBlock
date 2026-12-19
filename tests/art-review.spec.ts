@@ -312,29 +312,29 @@ for (const width of [1280, 390]) {
     const visibleCards = page.locator('#levels section:visible figure:visible');
     await expect(visibleCards).toHaveCount(LEVELS.length * 3);
     await types.locator('summary').click();
-    await types.getByLabel('满血完成图').uncheck();
-    await types.getByLabel('Boss 击溃图').uncheck();
+    await types.getByLabel('临别赠物图').uncheck();
+    await types.getByLabel('隐藏亲密图').uncheck();
     await expect(visibleCards).toHaveCount(LEVELS.length);
     await expect(visibleCards.first()).toHaveAttribute('data-image-type', 'clear');
     await page.locator('#level-filter').selectOption('11');
     await expect(visibleCards).toHaveCount(1);
-    await types.getByLabel('Boss 击溃图').check();
+    await types.getByLabel('隐藏亲密图').check();
     await expect(visibleCards).toHaveCount(2);
     await types.locator('summary').click();
     await visibleCards.first().locator('button').first().click();
     await expect(page.locator('#position')).toHaveText('1 / 2');
     await page.locator('#next').click();
     await expect(page.locator('#position')).toHaveText('2 / 2');
-    await expect(page.locator('#caption')).toContainText('击败 Boss');
+    await expect(page.locator('#caption')).toContainText('隐藏亲密');
     await page.locator('#viewer-form-toggle').click();
     await expect(page.locator('#caption')).toContainText('魔物');
     await page.locator('#close').click();
     await types.locator('summary').click();
     await types.getByLabel('完成图', { exact: true }).uncheck();
-    await types.getByLabel('Boss 击溃图').uncheck();
+    await types.getByLabel('隐藏亲密图').uncheck();
     await expect(page.locator('#filter-empty')).toBeVisible();
     await expect(visibleCards).toHaveCount(0);
-    await types.getByLabel('满血完成图').check();
+    await types.getByLabel('临别赠物图').check();
     await expect(page.locator('#filter-empty')).toBeHidden();
     await expect(visibleCards).toHaveCount(1);
     await expect(visibleCards.first()).toHaveAttribute('data-image-type', 'full');
@@ -357,8 +357,8 @@ for (const width of [1280, 390]) {
     await expect(types.locator('summary')).toHaveText('图片类型：已选 3 项');
     await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'true');
     await expect(preset.getByRole('button', { name: '立绘', exact: true })).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('header')).toContainText('第 1–20 关人形另有满血通关、击败 Boss 立绘');
-    await expect(page.locator('header')).toContainText('第 1–20 关魔物形态另有满血通关、击败 Boss 立绘');
+    await expect(page.locator('header')).toContainText('第 1–20 章人形另有临别赠物、隐藏亲密立绘');
+    await expect(page.locator('header')).toContainText('第 1–20 章魔物形态另有临别赠物、隐藏亲密立绘');
     await expect(page.locator('#levels figure[data-image-type="tachie"]')).toHaveCount(TACHIE_CARD_COUNT);
     await expect(page.locator('#levels figure[data-image-type="tachie"] .mask-button')).toHaveCount(0);
     for (const id of LEVELS.map(level => level.id)) {
@@ -371,10 +371,10 @@ for (const width of [1280, 390]) {
       if (!outfit) continue;
       const monsterOutfit = TACHIE_MONSTER_OUTFIT_LEVELS.includes(id);
       await expect(cards.nth(1).locator('.file')).toHaveText(`review/tachie/${id}-human-ninety.webp`);
-      await expect(cards.nth(1).locator('figcaption > span').first()).toHaveText(monsterOutfit ? '立绘 · 满血通关 · 人形' : '立绘 · 满血通关');
+      await expect(cards.nth(1).locator('figcaption > span').first()).toHaveText(monsterOutfit ? '立绘 · 临别赠物 · 人形' : '立绘 · 临别赠物');
       await expect(cards.nth(1).locator('img')).toHaveAttribute('src', reviewed(`review/previews/${id}-tachie-human-ninety.webp`));
       await expect(cards.nth(2).locator('.file')).toHaveText(`review/tachie/${id}-human-perfect.webp`);
-      await expect(cards.nth(2).locator('figcaption > span').first()).toHaveText(monsterOutfit ? '立绘 · 击败 Boss · 人形' : '立绘 · 击败 Boss');
+      await expect(cards.nth(2).locator('figcaption > span').first()).toHaveText(monsterOutfit ? '立绘 · 隐藏亲密 · 人形' : '立绘 · 隐藏亲密');
       await expect(cards.nth(2).locator('img')).toHaveAttribute('src', reviewed(`review/previews/${id}-tachie-human-perfect.webp`));
     }
     const presetBox = (await preset.boundingBox())!;
@@ -415,8 +415,8 @@ for (const width of [1280, 390]) {
     await expect(visibleCards.first()).toHaveAttribute('data-image-type', 'tachie');
     const outfitCards = [
       { preview: 'review/previews/1-tachie-human.webp', full: 'review/tachie/1-human.webp', alt: /立绘 · 人形$/ },
-      { preview: 'review/previews/1-tachie-human-ninety.webp', full: 'review/tachie/1-human-ninety.webp', alt: /立绘 · 满血通关 · 人形$/ },
-      { preview: 'review/previews/1-tachie-human-perfect.webp', full: 'review/tachie/1-human-perfect.webp', alt: /立绘 · 击败 Boss · 人形$/ },
+      { preview: 'review/previews/1-tachie-human-ninety.webp', full: 'review/tachie/1-human-ninety.webp', alt: /立绘 · 临别赠物 · 人形$/ },
+      { preview: 'review/previews/1-tachie-human-perfect.webp', full: 'review/tachie/1-human-perfect.webp', alt: /立绘 · 隐藏亲密 · 人形$/ },
     ];
     for (const [index, card] of outfitCards.entries()) {
       const img = visibleCards.nth(index).locator('img');
@@ -452,10 +452,10 @@ for (const width of [1280, 390]) {
     await expect(visibleCards.first().locator('img')).toHaveAttribute('src', '../review/previews/1-tachie-monster.webp');
     await expect(visibleCards.nth(1).locator('img')).toHaveAttribute('src', reviewed('review/previews/1-tachie-monster-ninety.webp'));
     await expect(visibleCards.nth(1).locator('.file')).toHaveText('review/tachie/1-monster-ninety.webp');
-    await expect(visibleCards.nth(1).locator('figcaption > span').first()).toHaveText('立绘 · 满血通关 · 魔物形态');
+    await expect(visibleCards.nth(1).locator('figcaption > span').first()).toHaveText('立绘 · 临别赠物 · 魔物形态');
     await expect(visibleCards.nth(2).locator('img')).toHaveAttribute('src', reviewed('review/previews/1-tachie-monster-perfect.webp'));
     await expect(visibleCards.nth(2).locator('.file')).toHaveText('review/tachie/1-monster-perfect.webp');
-    await expect(visibleCards.nth(2).locator('figcaption > span').first()).toHaveText('立绘 · 击败 Boss · 魔物形态');
+    await expect(visibleCards.nth(2).locator('figcaption > span').first()).toHaveText('立绘 · 隐藏亲密 · 魔物形态');
     await expect(visibleCards.nth(12).locator('img')).toHaveAttribute('src', '../review/previews/5-tachie-monster.webp');
     await expect(visibleCards.nth(13).locator('img')).toHaveAttribute('src', reviewed('review/previews/5-tachie-monster-ninety.webp'));
     await expect(visibleCards.nth(13).locator('.file')).toHaveText('review/tachie/5-monster-ninety.webp');
@@ -468,7 +468,7 @@ for (const width of [1280, 390]) {
     await expect(visibleCards.nth(47).locator('.file')).toHaveText('review/tachie/16-monster-perfect.webp');
     await visibleCards.nth(1).locator(':scope > button').click();
     await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/tachie/1-monster-ninety.webp'));
-    await expect(page.locator('#caption')).toHaveText(/立绘 · 满血通关 · 魔物形态$/);
+    await expect(page.locator('#caption')).toHaveText(/立绘 · 临别赠物 · 魔物形态$/);
     await page.locator('#close').click();
     await page.locator('#level-filter').selectOption('3');
     await expect(visibleCards).toHaveCount(3);
@@ -502,7 +502,7 @@ for (const width of [1280, 390]) {
     await expect(page.locator('#levels figure[data-image-type="tachie"]:visible')).toHaveCount(0);
     expect(await visibleCards.evaluateAll(figures => figures.map(figure => figure.getAttribute('data-image-type')))).toEqual(['clear', 'full', 'boss']);
     await types.locator('summary').click();
-    await types.getByLabel('满血完成图').uncheck();
+    await types.getByLabel('临别赠物图').uncheck();
     await types.getByLabel('立绘').check();
     await expect(types.locator('summary')).toHaveText('图片类型：已选 3 项');
     await expect(preset.getByRole('button', { name: '关卡图' })).toHaveAttribute('aria-pressed', 'false');
@@ -515,7 +515,7 @@ for (const width of [1280, 390]) {
     await expect(types.locator('input[value="boss"]')).toBeChecked();
     await expect(form).toHaveAttribute('aria-pressed', 'true');
     await types.locator('summary').click();
-    await types.getByLabel('满血完成图').check();
+    await types.getByLabel('临别赠物图').check();
     await expect(types.locator('summary')).toHaveText('图片类型：已选 4 项');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
@@ -528,7 +528,7 @@ for (const width of [1280, 390]) {
     const types = page.locator('#image-type-filter');
     const preset = page.locator('#type-preset');
     const visible = page.locator('#levels figure:visible');
-    await expect(page.locator('header')).toContainText('透明扣图（立绘、立绘·满血通关、立绘·击败 Boss）');
+    await expect(page.locator('header')).toContainText('透明扣图（立绘、立绘·临别赠物、立绘·隐藏亲密）');
     await expect(page.locator('header')).toContainText('背景·满血+完成、背景·击败 Boss');
     await expect(page.locator('#levels figure[data-image-type="cutout"]')).toHaveCount(LEVELS.length * 3);
     await expect(page.locator('#levels figure[data-image-type="bg-clear"]')).toHaveCount(LEVELS.length);
@@ -544,9 +544,9 @@ for (const width of [1280, 390]) {
       await expect(cutouts.nth(0).locator('figcaption > span').first()).toHaveText('立绘 · 人形');
       await expect(cutouts.nth(0).locator('img')).toHaveAttribute('src', reviewed(`review/previews/${id}-cutout-human.webp`));
       await expect(cutouts.nth(1).locator('.file')).toHaveText(`review/cutouts/${id}-human-ninety.webp`);
-      await expect(cutouts.nth(1).locator('figcaption > span').first()).toHaveText('立绘·满血通关 · 人形');
+      await expect(cutouts.nth(1).locator('figcaption > span').first()).toHaveText('立绘·临别赠物 · 人形');
       await expect(cutouts.nth(2).locator('.file')).toHaveText(`review/cutouts/${id}-human-perfect.webp`);
-      await expect(cutouts.nth(2).locator('figcaption > span').first()).toHaveText('立绘·击败 Boss · 人形');
+      await expect(cutouts.nth(2).locator('figcaption > span').first()).toHaveText('立绘·隐藏亲密 · 人形');
       const clear = page.locator(`#levels section[data-level="${id}"] figure[data-image-type="bg-clear"]`);
       const boss = page.locator(`#levels section[data-level="${id}"] figure[data-image-type="bg-boss"]`);
       await expect(clear.locator('.file')).toHaveText(`review/backgrounds/${id}-bg-clear.webp`);
@@ -582,10 +582,10 @@ for (const width of [1280, 390]) {
     await expect(page.locator('#download')).toHaveAttribute('download', 'level-1-1-human.webp');
     await page.locator('#next').click();
     await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/cutouts/1-human-ninety.webp'));
-    await expect(page.locator('#caption')).toHaveText(/立绘·满血通关 · 人形$/);
+    await expect(page.locator('#caption')).toHaveText(/立绘·临别赠物 · 人形$/);
     await page.locator('#viewer-form-toggle').click();
     await expect(page.locator('#full')).toHaveAttribute('src', reviewed('review/cutouts/1-monster-ninety.webp'));
-    await expect(page.locator('#caption')).toHaveText(/立绘·满血通关 · 魔物形态$/);
+    await expect(page.locator('#caption')).toHaveText(/立绘·临别赠物 · 魔物形态$/);
     await expect(page.locator('#full')).toHaveClass(/checker/);
     await page.locator('#close').click();
     await expect(visible.nth(1).locator('.file')).toHaveText('review/cutouts/1-monster-ninety.webp');
@@ -1221,14 +1221,14 @@ test('BGM tab lists menu, combat, and the four AVG stems', async ({ page }) => {
   }[];
   const liveStem = (row: { outputs: { file: string }[] }) => row.outputs.find(output => output.file.endsWith('.ogg') && !output.file.includes('/variants/'))!.file.split('/').pop()!.replace(/\.ogg$/, '');
   const required = ['avg-night-water-suno-v1', 'avg-unseal-soft-suno-v1', 'avg-afterglow-near-suno-v1', 'avg-trueform-gaze-suno-v1'];
-  const kinds = ['opening', 'main', 'extra', 'reward'] as const;
-  const kindLabel = { opening: '初见', main: '通关解封', extra: '满血余韵', reward: '魔物相认' };
+  const kinds = ['meet', 'meetClear', 'giftClear', 'hiddenClear'] as const;
+  const kindLabel = { meet: '初见', meetClear: '解封', giftClear: '赠物', hiddenClear: '亲密' };
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/review/rewards.html');
   await expect(page.locator('nav a[aria-current="page"]')).toHaveText('奖励图片');
   const levelOne = page.locator('#levels section[data-level="1"] .bgm-row');
-  for (const label of ['背景音乐', '初见', '通关解封', '满血余韵', '魔物相认']) {
+  for (const label of ['背景音乐', '初见', '解封', '临别', '赠物', '再访', '亲密']) {
     await expect(levelOne.getByRole('button', { name: new RegExp(label) })).toBeVisible();
   }
   await page.locator('nav a[href="music.html"]').click();

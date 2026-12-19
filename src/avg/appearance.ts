@@ -207,7 +207,7 @@ export function dialogueSpansKeptWhole(levelId: number): string[] {
 
 /** Human form and 魔物相认 keep the written line. Monster form swaps appearance phrases only. */
 export function applyAppearance(levelId: number, kind: SceneKind, text: string, form: CharacterForm): string {
-  if (form !== 'monster' || kind === 'reward') return text;
+  if (form !== 'monster') return text;
   const pairs = [...appearancePairs(levelId)].sort((a, b) => b[0].length - a[0].length);
   if (pairs.some(([from]) => from && text.includes(from))) {
     return pairs.reduce((next, [from, to]) => next.split(from).join(to), text);
@@ -225,7 +225,7 @@ export function applyAppearance(levelId: number, kind: SceneKind, text: string, 
 }
 
 export function presentFormLine(levelId: number, kind: SceneKind, line: AvgLine, form: CharacterForm): AvgLine {
-  if (form !== 'monster' || kind === 'reward') return line;
+  if (form !== 'monster' || line.cutout === 'monster' || line.cutout === 'monster-ninety' || line.cutout === 'monster-perfect') return line;
   const text = applyAppearance(levelId, kind, line.text, form);
   const choice = line.choice?.map(option => ({
     ...option,

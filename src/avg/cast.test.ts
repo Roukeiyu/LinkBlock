@@ -7,7 +7,7 @@ import { chapterById } from './story';
 function castAt(lines: readonly AvgLine[], lineIndex: number, extras: Partial<Parameters<typeof stageCast>[0]> = {}) {
   return stageCast({
     levelId: 1,
-    kind: 'opening',
+    kind: 'meet',
     playerName: '沈照微',
     lines,
     lineIndex,
@@ -37,7 +37,7 @@ describe('standee fade phases', () => {
 });
 
 describe('two-character stage cast', () => {
-  const opening = chapterById(1).opening;
+  const opening = chapterById(1).meet;
   const alone = opening.findIndex(line => line.speaker === '卢坎' && line.text.includes('谁在路上'));
   const mine = opening.findIndex(line => line.speaker === '我');
   const ask = opening.findIndex(line => line.askName);

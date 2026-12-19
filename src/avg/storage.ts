@@ -28,8 +28,12 @@ export function readAvg(storage: Pick<Storage, 'getItem'> | undefined = globalTh
     if (!Array.isArray(parsed.seen)) return { seen: [] };
     const seen: string[] = [];
     for (const key of parsed.seen) {
-      if (typeof key !== 'string' || !parseSceneKey(key) || seen.includes(key)) continue;
-      seen.push(key);
+      if (typeof key !== 'string') continue;
+      const ref = parseSceneKey(key);
+      if (!ref) continue;
+      const canonical = sceneKey(ref);
+      if (seen.includes(canonical)) continue;
+      seen.push(canonical);
     }
     const name = normalizePlayerName(parsed.name);
     return name ? { seen, name } : { seen };

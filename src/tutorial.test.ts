@@ -78,9 +78,9 @@ describe('unlock schedule', () => {
 
   it('keeps an unlock once the campaign has reached it, including a replay of an earlier level', () => {
     expect(campaignReach({ unlocked: 1, cleared: [] })).toBe(1);
-    expect(campaignReach({ unlocked: 6, cleared: [1, 2, 3, 4, 5] })).toBe(6);
-    expect(campaignReach({ unlocked: 8, cleared: [15] })).toBe(15);
-    expect(unlockedPowerUps(campaignReach({ unlocked: 10, cleared: [6] }))).toEqual(['speed', 'slow', 'shield', 'stop', 'ward']);
+    expect(campaignReach({ unlocked: 16, cleared: [1, 2, 4, 5, 7, 8, 10, 11, 13, 14] })).toBe(6);
+    expect(campaignReach({ unlocked: 22, cleared: [43] })).toBe(15);
+    expect(unlockedPowerUps(campaignReach({ unlocked: 28, cleared: [16] }))).toEqual(['speed', 'slow', 'shield', 'stop', 'ward']);
     expect(pendingLesson(1, 10, blank)).toBeUndefined();
     expect(pendingLesson(6, 10, blank)).toBeUndefined();
     expect(pendingLesson(10, 10, blank)?.firstDrops).toEqual(['stop', 'ward']);
@@ -220,8 +220,8 @@ describe('tutorial persistence for returning saves', () => {
     expect(campaignReach(readLevelProgress(storage))).toBe(1);
     expect(powerUpSpawnFor(1, 1, blank)).toEqual({ powerUps: false, powerUpKinds: [] });
 
-    const cleared = Array.from({ length: 15 }, (_, index) => index + 1);
-    writeLevelProgress({ unlocked: 16, cleared }, storage);
+    const cleared = Array.from({ length: 15 }, (_, index) => [(index) * 3 + 1, index * 3 + 2]).flat();
+    writeLevelProgress({ unlocked: 46, cleared }, storage);
     const veteran = readLevelProgress(storage);
     const reach = campaignReach(veteran);
     expect(reach).toBe(16);
@@ -232,7 +232,7 @@ describe('tutorial persistence for returning saves', () => {
     expect(pendingLesson(6, reach, blank)).toBeUndefined();
     expect(pendingLesson(15, reach, blank)).toBeUndefined();
 
-    writeLevelProgress({ unlocked: 8, cleared: [1, 2, 3, 4, 5, 6, 7] }, storage);
+    writeLevelProgress({ unlocked: 22, cleared: [1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20] }, storage);
     const mid = campaignReach(readLevelProgress(storage));
     expect(mid).toBe(8);
     expect(unlockedStats(mid)).toEqual(['speed', 'range']);
@@ -346,7 +346,7 @@ describe('locked systems cannot spawn or be spent', () => {
     expect(merged.duration).toBe(3);
 
     const storage = memory();
-    const progress: LevelProgress = { unlocked: 8, cleared: [1, 2, 3, 4, 5, 6, 7] };
+    const progress: LevelProgress = { unlocked: 22, cleared: [1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20] };
     writeLevelProgress(progress, storage);
     writeAllocation(banked, storage);
     expect(campaignReach(readLevelProgress(storage))).toBe(8);

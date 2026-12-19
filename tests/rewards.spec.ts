@@ -29,17 +29,21 @@ for (const scenario of [
   } }).rewardWin(args), { lives: scenario.lives, bossHealth: scenario.bossHealth });
   expect(result).toEqual({ phase: 'won', lives: scenario.lives + 1, healed: true, reason: scenario.boss ? 'boss' : 'territory' });
   await page.clock.runFor(4000);
-  await expect(page.locator('#charms [data-reward="ninety"]')).toHaveAttribute('aria-label', '满血');
-  await expect(page.locator('#charms [data-reward="perfect"]')).toHaveAttribute('aria-label', '击破');
-  await expect(page.locator('#charms [data-reward="ninety"]')).toHaveAttribute('aria-pressed', String(scenario.full));
-  await expect(page.locator('#charms [data-reward="perfect"]')).toHaveAttribute('aria-pressed', String(scenario.boss));
+  await expect(page.locator('#charms [data-reward="clear"]')).toHaveAttribute('aria-label', '初见');
+  await expect(page.locator('#charms [data-reward="ninety"]')).toHaveAttribute('aria-label', '赠物');
+  await expect(page.locator('#charms [data-reward="perfect"]')).toHaveAttribute('aria-label', '隐藏');
+  await expect(page.locator('#charms [data-reward="clear"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#charms [data-reward="ninety"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#charms [data-reward="perfect"]')).toHaveAttribute('aria-pressed', 'false');
   const note = await page.locator('#reward-note').textContent();
-  if (scenario.full) expect(note).toContain('满血'); else expect(note).not.toContain('满血');
-  if (scenario.boss) expect(note).toContain('击破'); else expect(note).not.toContain('击破');
+  expect(note).toContain('初见画像');
+  expect(note).not.toContain('满血');
+  expect(note).not.toContain('击破');
   await page.reload(); await page.locator('#menu-gallery').click();
-  for (const [reward, earned, label] of [['ninety', scenario.full, '通关时生命全满'], ['perfect', scenario.boss, '击败 Boss 通关']] as const) {
+  await expect(page.locator('.gallery-item[data-level="1"][data-reward="clear"]')).toBeEnabled();
+  for (const [reward, label] of [['ninety', '通过本章临别赠物'], ['perfect', '通过本章隐藏关']] as const) {
     const card = page.locator(`.gallery-item[data-level="1"][data-reward="${reward}"]`);
-    if (earned) await expect(card).toBeEnabled(); else await expect(card).toBeDisabled();
+    await expect(card).toBeDisabled();
     await expect(card).toContainText(label);
   }
   expect(errors).toEqual([]);

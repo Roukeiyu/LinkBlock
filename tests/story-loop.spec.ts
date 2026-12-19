@@ -37,10 +37,10 @@ test('a new level opens on its chapter, then a clear walks into the next one', a
   await page.evaluate(() => (window as unknown as { storyWin: () => void }).storyWin());
   await page.clock.runFor(4000);
   await expect(story).toBeVisible();
-  await expect(page.locator('#avg-meta')).toContainText('通关解封');
+  await expect(page.locator('#avg-meta')).toContainText('解封');
   await expect(page.locator('#avg-skip-all')).toBeVisible();
   await skipAvg(page);
-  await expect(page.locator('#level-title')).toContainText('第二关');
+  await expect(page.locator('#level-title')).toContainText('临别赠物');
   await expect(page.locator('#state-label')).toHaveText('选择起点');
   await expect(page.locator('#next-level')).toBeHidden();
 });
@@ -75,7 +75,7 @@ test('choices wait for a click, skip uses the default, and the journal can choos
   await skipAvg(page);
   await page.locator('#home').click();
   await page.locator('#menu-story').click();
-  await page.locator('#story-list button[data-level="1"][data-kind="opening"]').click();
+  await page.locator('#story-list button[data-level="1"][data-kind="meet"]').click();
   await expect(story).toBeVisible();
   for (let i = 0; i < 120 && !(await choices.first().isVisible()); i++) await page.locator('#avg-advance').click();
   await expect(choices.first()).toBeVisible();
@@ -106,7 +106,7 @@ test('monster form shows a monster standee and monster wording, and toggles back
   await expect(story).toBeHidden();
   await page.locator('#home').click();
   await page.locator('#menu-story').click();
-  await page.locator('#story-list button[data-level="1"][data-kind="opening"]').click();
+  await page.locator('#story-list button[data-level="1"][data-kind="meet"]').click();
   for (let i = 0; i < 40 && !(await text.textContent())?.includes('长发又深又乱'); i++) await page.locator('#avg-advance').click();
   await expect(text).toContainText('狼耳立着');
   await expect(page.locator('#avg-figure')).toHaveAttribute('src', /\/1-human\.webp/);
@@ -123,18 +123,18 @@ test('human form keeps a human standee on 魔物相认, including the two-moon l
   });
   await page.goto('/');
   await page.locator('#menu-story').click();
-  await page.locator('#story-list button[data-level="5"][data-kind="reward"]').click();
+  await page.locator('#story-list button[data-level="5"][data-kind="hiddenClear"]').click();
   const text = page.locator('#avg-text');
   const figure = page.locator('#avg-figure');
   const advance = page.locator('#avg-advance');
   for (let i = 0; i < 30 && (await text.textContent()) !== '天上有两轮月亮。'; i++) await advance.click();
   await expect(text).toHaveText('天上有两轮月亮。');
-  await expect(page.locator('#avg-meta')).toContainText('魔物相认');
-  await expect(figure).toHaveAttribute('src', /\/5-human\.webp/);
+  await expect(page.locator('#avg-meta')).toContainText('亲密');
+  await expect(figure).toHaveAttribute('src', /\/5-human/);
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
   await page.locator('#menu-form').evaluate(button => (button as HTMLButtonElement).click());
   await expect(text).toHaveText('天上有两轮月亮。');
-  await expect(figure).toHaveAttribute('src', /\/5-monster\.webp/);
+  await expect(figure).toHaveAttribute('src', /\/5-monster/);
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
 });
 
@@ -145,7 +145,7 @@ test('level 17 unsealing narration keeps the white shirt under tense and soft', 
   })));
   await page.goto('/');
   await page.locator('#menu-story').click();
-  await page.locator('#story-list button[data-level="17"][data-kind="main"]').click();
+  await page.locator('#story-list button[data-level="17"][data-kind="meetClear"]').click();
   const figure = page.locator('#avg-figure');
   const text = page.locator('#avg-text');
   await expect(text).toContainText('空椅子还空着');
@@ -158,7 +158,7 @@ test('level 17 unsealing narration keeps the white shirt under tense and soft', 
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
   await page.locator('#avg-leave').click();
   await page.locator('#menu-story').click();
-  await page.locator('#story-list button[data-level="17"][data-kind="opening"]').click();
+  await page.locator('#story-list button[data-level="17"][data-kind="meet"]').click();
   const advance = page.locator('#avg-advance');
   const choices = page.locator('#avg-choices button');
   async function nextLine() {
@@ -182,7 +182,7 @@ test('level 17 sheet-music exchange and the soft reply keep the white shirt', as
   })));
   await page.goto('/');
   await page.locator('#menu-story').click();
-  await page.locator('#story-list button[data-level="17"][data-kind="main"]').click();
+  await page.locator('#story-list button[data-level="17"][data-kind="meetClear"]').click();
   const figure = page.locator('#avg-figure');
   const text = page.locator('#avg-text');
   const advance = page.locator('#avg-advance');
@@ -232,7 +232,7 @@ test('level 20 still ends on the existing campaign settlement', async ({ page })
   await page.reload();
   await page.clock.install();
   await page.locator('#menu-start').click();
-  await expect(page.locator('#avg-meta')).toContainText('第二十关');
+  await expect(page.locator('#avg-meta')).toContainText('万象封门');
   await expect(page.locator('#avg-meta')).toContainText('初见');
   await page.locator('#avg-skip').click();
   await expect(page.locator('#state-label')).toHaveText('选择起点');
@@ -241,6 +241,11 @@ test('level 20 still ends on the existing campaign settlement', async ({ page })
   await expect(page.locator('#avg')).toBeVisible();
   await skipAvg(page);
   await expect(page.locator('#next-level')).toBeHidden();
-  await expect(page.locator('#overlay-title')).toHaveText('20 关都解开了。');
-  await expect(page.locator('#primary')).toContainText('从第一关再来');
+  await expect(page.locator('#level-title')).toContainText('临别赠物');
+  await page.evaluate(() => (window as unknown as { storyWin: () => void }).storyWin());
+  await page.clock.runFor(4000);
+  await skipAvg(page);
+  await expect(page.locator('#next-level')).toBeHidden();
+  await expect(page.locator('#overlay-title')).toHaveText('20 章都解开了。');
+  await expect(page.locator('#primary')).toContainText('从第一章再来');
 });

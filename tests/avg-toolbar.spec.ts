@@ -64,7 +64,7 @@ test('phone story controls are one icon row and the desktop stage keeps labels',
   }
   const desktopIcon = await page.locator('#avg-back svg').evaluate(svg => getComputedStyle(svg).display);
   expect(desktopIcon).toBe('none');
-  await expect(page.locator('#avg-meta')).toContainText('第一关');
+  await expect(page.locator('#avg-meta')).toContainText('第一章');
 
   for (const viewport of [
     { width: 320, height: 640 },
