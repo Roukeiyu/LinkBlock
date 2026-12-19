@@ -1,0 +1,121 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "earNaming": "earLeft = viewer's left fox ear (x≈344..414); earRight = viewer's right fox ear (x≈434..508).",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "tail",
+      "file": "7-monster-tail.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "7-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "earLeft",
+      "file": "7-monster-ear-left.webp"
+    },
+    {
+      "z": 3,
+      "id": "earRight",
+      "file": "7-monster-ear-right.webp"
+    },
+    {
+      "z": 4,
+      "id": "head",
+      "file": "7-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4792,
+        0.1667
+      ],
+      "pivotPx": [
+        414,
+        192
+      ],
+      "note": "neck joint centered beneath fox muzzle in white chest fur"
+    },
+    "earLeft": {
+      "pivot": [
+        0.4421,
+        0.0764
+      ],
+      "tip": [
+        0.4213,
+        0.0191
+      ],
+      "pivotPx": [
+        382,
+        88
+      ],
+      "tipPx": [
+        364,
+        22
+      ],
+      "note": "base where viewer's left fox ear attaches to skull"
+    },
+    "earRight": {
+      "pivot": [
+        0.5324,
+        0.0781
+      ],
+      "tip": [
+        0.5718,
+        0.026
+      ],
+      "pivotPx": [
+        460,
+        90
+      ],
+      "tipPx": [
+        494,
+        30
+      ],
+      "note": "base where viewer's right fox ear attaches to skull"
+    }
+  },
+  "tailBones": {
+    "sigma": 85,
+    "phaseLag": 0.8,
+    "mesh": {
+      "cols": 22,
+      "rows": 32,
+      "x0": 555,
+      "y0": 455,
+      "x1": 822,
+      "y1": 905
+    },
+    "joints": [
+      [
+        600,
+        535
+      ],
+      [
+        672,
+        540
+      ],
+      [
+        735,
+        610
+      ],
+      [
+        755,
+        725
+      ],
+      [
+        768,
+        845
+      ]
+    ],
+    "note": "Big fluffy red-and-white fox tail at z=0 behind right haori flap and right arm."
+  }
+}

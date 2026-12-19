@@ -27,6 +27,17 @@ describe('monster standee rig lookup', () => {
       talk: '1-monster-head-talk.webp',
       blink: '1-monster-head-blink.webp',
     });
+    for (const id of ['2-monster', '3-monster', '4-monster', '5-monster', '6-monster', '7-monster']) {
+      expect(resolveStandeeRig(`review/cutouts/${id}.webp`)).toBe(id);
+      expect(resolveStandeeRig(`review/expressions/${id}-mood-soft.webp`)).toBe(id);
+      expect(standeeRigFolder(id)).toBe(`review/rigs/${id}`);
+      expect(standeeRigMetaFile(id)).toBe(`review/rigs/${id}/rig-meta.json`);
+      expect(headDiffFiles(`${id}-head.webp`)).toEqual({
+        half: `${id}-head-talk-half.webp`,
+        talk: `${id}-head-talk.webp`,
+        blink: `${id}-head-blink.webp`,
+      });
+    }
   });
 
   it('maps AVG moods onto airplane, idle, and perked ear postures', () => {
@@ -76,5 +87,40 @@ describe('five-bone linear blend skinning', () => {
     const weights = boneWeightsAt(chain, 522, 526, spec.sigma);
     const pinned = skinPoint(chain, 522, 526, weights, rootPin(chain, 522, 526), solveBones(chain, [0.4, 0.2, -0.1, 0.1, -0.2]));
     expect(Math.hypot(pinned.x - 522, pinned.y - 526)).toBeLessThan(0.75);
+  });
+});
+
+describe('published monster rigs 02-07', () => {
+  const ids = ['2-monster', '3-monster', '4-monster', '5-monster', '6-monster', '7-monster'] as const;
+
+  it('loads every new rig-meta and builds each bone chain', () => {
+    for (const id of ids) {
+      const raw = JSON.parse(readFileSync(new URL(`../../art/review/rigs/${id}/rig-meta.json`, import.meta.url), 'utf8'));
+      const meta = parseRigMeta(raw);
+      expect(meta.canvas).toEqual({ width: 864, height: 1152 });
+      expect(meta.zOrder.some(layer => layer.id === 'head')).toBe(true);
+      expect(meta.zOrder.some(layer => layer.id === 'body')).toBe(true);
+      const head = meta.zOrder.find(layer => layer.id === 'head')!;
+      expect(headDiffFiles(head.file).blink).toBe(`${id}-head-blink.webp`);
+      for (const layer of meta.zOrder) {
+        const spec = boneChainFor(meta, layer.id);
+        if (!spec) continue;
+        const chain = buildBoneChain(spec.joints);
+        expect(chain.bones.length).toBeGreaterThanOrEqual(1);
+        expect(spec.sigma).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('keeps 不知火 on a four-bone tail and 涅里翁 on a single left fin', () => {
+    const fox = parseRigMeta(JSON.parse(readFileSync(new URL('../../art/review/rigs/7-monster/rig-meta.json', import.meta.url), 'utf8')));
+    expect(fox.zOrder.map(layer => layer.id)).toEqual(['tail', 'body', 'earLeft', 'earRight', 'head']);
+    expect(buildBoneChain(boneChainFor(fox, 'tail')!.joints).bones).toHaveLength(4);
+    const nereion = parseRigMeta(JSON.parse(readFileSync(new URL('../../art/review/rigs/6-monster/rig-meta.json', import.meta.url), 'utf8')));
+    expect(nereion.zOrder.map(layer => layer.id)).toEqual(['coatLeft', 'coatRight', 'body', 'earLeft', 'head']);
+    expect(nereion.pivots.earRight).toBeUndefined();
+    expect(boneChainFor(nereion, 'coatLeft')?.joints.length).toBe(5);
+    const lucian = parseRigMeta(JSON.parse(readFileSync(new URL('../../art/review/rigs/4-monster/rig-meta.json', import.meta.url), 'utf8')));
+    expect(boneChainFor(lucian, 'capeBack')?.joints.length).toBe(5);
   });
 });

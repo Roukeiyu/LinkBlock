@@ -1,0 +1,114 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "coatLeft",
+      "file": "3-monster-coat-left.webp"
+    },
+    {
+      "z": 1,
+      "id": "coatRight",
+      "file": "3-monster-coat-right.webp"
+    },
+    {
+      "z": 2,
+      "id": "body",
+      "file": "3-monster-body.webp"
+    },
+    {
+      "z": 3,
+      "id": "head",
+      "file": "3-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4977,
+        0.1545
+      ],
+      "pivotPx": [
+        430,
+        178
+      ],
+      "note": "neck joint centered under chin between neck bolts"
+    }
+  },
+  "bones": {
+    "coatLeft": {
+      "sigma": 55,
+      "phaseLag": 0.75,
+      "mesh": {
+        "cols": 16,
+        "rows": 32,
+        "x0": 95,
+        "y0": 530,
+        "x1": 340,
+        "y1": 1095
+      },
+      "joints": [
+        [
+          245,
+          560
+        ],
+        [
+          225,
+          690
+        ],
+        [
+          200,
+          825
+        ],
+        [
+          175,
+          955
+        ],
+        [
+          150,
+          1065
+        ]
+      ],
+      "note": "Viewer's left lower coat tail behind hip and left leg."
+    },
+    "coatRight": {
+      "sigma": 50,
+      "phaseLag": 0.85,
+      "mesh": {
+        "cols": 14,
+        "rows": 30,
+        "x0": 540,
+        "y0": 585,
+        "x1": 725,
+        "y1": 1095
+      },
+      "joints": [
+        [
+          615,
+          625
+        ],
+        [
+          625,
+          740
+        ],
+        [
+          642,
+          855
+        ],
+        [
+          662,
+          960
+        ],
+        [
+          678,
+          1060
+        ]
+      ],
+      "note": "Viewer's right lower coat tail behind right hand and right leg."
+    }
+  }
+}

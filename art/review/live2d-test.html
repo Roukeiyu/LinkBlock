@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>封林 · 卢坎魔物版</title>
+<title>封林 · 魔物动态</title>
 <style>
 *{box-sizing:border-box}
 html{color-scheme:dark}
@@ -20,7 +20,10 @@ button,summary{font:inherit;border:1px solid #645a48;background:#2c2924;color:#f
 button:hover,nav a:hover,summary:hover{color:#fff2d5}
 button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid #f4cd7c;outline-offset:4px}
 button[aria-pressed="true"]{background:#584024;border-color:#bd9b61;color:#fff0cf}
+.cast{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.cast button{min-height:40px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start;padding-top:0}
+.layout > .cast{grid-column:1/-1}
 .stage-wrap{position:relative;display:flex;justify-content:center;align-items:center;background-color:#12141a;background-image:linear-gradient(45deg,#1c1e26 25%,transparent 25%),linear-gradient(-45deg,#1c1e26 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1c1e26 75%),linear-gradient(-45deg,transparent 75%,#1c1e26 75%);background-size:28px 28px;background-position:0 0,0 14px,14px -14px,-14px 0;border:1px solid #3a3740;border-radius:12px;overflow:hidden;min-width:0}
 .stage-frame{position:relative;width:min(100%,calc((100dvh - 220px)*864/1152));aspect-ratio:864/1152;max-width:100%}
 .stage-frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:transparent;touch-action:none}
@@ -53,8 +56,8 @@ summary::-webkit-details-marker{display:none}
 <body>
 <header>
   <p>封林 / 美术审阅</p>
-  <h1>卢坎魔物版</h1>
-  <p>分层伪 Live2D 预览。尾巴是五节骨骼的线性混合蒙皮，弹簧从尾根一节节传到绒尖；胸口单独起伏；头顶绒毛画在双耳后面，双耳再画在头后面，并和头、口型、眨眼锁在同一套头部运动上，倾斜和呼吸时不会分开。这是审阅页，不进入对局。</p>
+  <h1 id="page-title">卢坎魔物版</h1>
+  <p id="page-lead">分层伪 Live2D 预览。可切换 01 卢坎至 07 不知火。尾巴、披风、衣摆和绷带按各自骨骼链做线性混合蒙皮；胸口单独起伏；有耳朵的角色把耳朵和头、口型、眨眼锁在同一套头部运动上。这是审阅页，不进入对局。</p>
   <nav aria-label="审阅">
     <a href="rewards.html">奖励图片</a>
     <a href="enemies.html">Boss / 小怪 / 玩家</a>
@@ -63,10 +66,11 @@ summary::-webkit-details-marker{display:none}
   </nav>
 </header>
 <main class="layout">
+  <div class="cast" id="cast" role="group" aria-label="魔物角色"></div>
   <div>
     <div class="stage-wrap">
       <div class="stage-frame">
-        <canvas id="stage" width="864" height="1152" aria-label="卢坎魔物版分层动画"></canvas>
+        <canvas id="stage" width="864" height="1152" aria-label="魔物分层动画"></canvas>
         <canvas id="bones" width="864" height="1152" aria-hidden="true"></canvas>
       </div>
       <p id="hud" aria-hidden="true"></p>
@@ -110,7 +114,7 @@ summary::-webkit-details-marker{display:none}
       </label>
       <button type="button" id="reset">重置默认</button>
     </details>
-    <p class="layers">层次：尾巴 → 身体 → 头顶后层 → 左耳 → 右耳 → 头 / 口型 / 眨眼</p>
+    <p class="layers" id="layer-list">层次：尾巴 → 身体 → 头顶后层 → 左耳 → 右耳 → 头 / 口型 / 眨眼</p>
   </aside>
 </main>
 <script type="module">
@@ -134,6 +138,44 @@ const outputs = {
   tail: document.querySelector('#tail-out'),
   breath: document.querySelector('#breath-out'),
 };
+const CAST = [
+  { id: '1-monster', num: '01', name: '卢坎' },
+  { id: '2-monster', num: '02', name: '门赫特' },
+  { id: '3-monster', num: '03', name: '康拉德' },
+  { id: '4-monster', num: '04', name: '卢希安' },
+  { id: '5-monster', num: '05', name: '哈伦' },
+  { id: '6-monster', num: '06', name: '涅里翁' },
+  { id: '7-monster', num: '07', name: '不知火' },
+];
+function currentRigId() {
+  const value = new URLSearchParams(location.search).get('rig');
+  return CAST.some(item => item.id === value) ? value : '1-monster';
+}
+function mountCast(active) {
+  const host = document.querySelector('#cast');
+  host.replaceChildren();
+  for (const item of CAST) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.rig = item.id;
+    button.textContent = `${item.num} ${item.name}`;
+    button.setAttribute('aria-pressed', String(item.id === active));
+    button.addEventListener('click', () => {
+      if (item.id === active) return;
+      const url = new URL(location.href);
+      if (item.id === '1-monster') url.searchParams.delete('rig');
+      else url.searchParams.set('rig', item.id);
+      location.href = url.toString();
+    });
+    host.append(button);
+  }
+  const chosen = CAST.find(item => item.id === active);
+  document.querySelector('#page-title').textContent = `${chosen.name}魔物版`;
+  document.title = `封林 · ${chosen.name}魔物版`;
+  statusEl.textContent = `正在加载${chosen.name}分层…`;
+}
+const RIG_ID = currentRigId();
+mountCast(RIG_ID);
 const NOTES = {
   idle: '立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢地走出一浪接一浪的 S 形。',
   sad: '双耳向外摊成飞机耳，头稍低下，尾巴低垂并向小腿后面收紧，只有绒尖在慢慢叹一下。',
@@ -1089,7 +1131,797 @@ function resize() {
   }
 }
 
-try {
+async function startGenericRig(id) {
+  const chosen = CAST.find(item => item.id === id);
+  const base = `rigs/${id}/`;
+  const meta = await fetch(base + 'rig-meta.json').then(response => {
+    if (!response.ok) throw new Error('rig-meta.json');
+    return response.json();
+  });
+  W = meta.canvas.width;
+  H = meta.canvas.height;
+  const layers = [...meta.zOrder].sort((a, b) => a.z - b.z);
+  const images = {};
+  await Promise.all(layers.map(async layer => {
+    const image = await loadImage(base + layer.file);
+    if (image.naturalWidth !== W || image.naturalHeight !== H) throw new Error(`${layer.file} 尺寸与画布不一致`);
+    images[layer.id] = image;
+  }));
+  const headLayer = layers.find(layer => layer.id === 'head') || layers[layers.length - 1];
+  const stem = String(headLayer.file).replace(/\.webp$/i, '');
+  const optional = async name => {
+    try {
+      const image = await loadImage(base + name);
+      if (image.naturalWidth !== W || image.naturalHeight !== H) return images[headLayer.id];
+      return image;
+    } catch {
+      return images[headLayer.id];
+    }
+  };
+  images.half = await optional(`${stem}-talk-half.webp`);
+  images.talk = await optional(`${stem}-talk.webp`);
+  images.blink = await optional(`${stem}-blink.webp`);
+  const layerList = document.querySelector('#layer-list');
+  if (layerList) layerList.textContent = `层次：${layers.map(layer => layer.id).join(' → ')} → 口型 / 眨眼`;
+  const pivotOf = (key, fallback) => {
+    const pivot = meta.pivots?.[key]?.pivot;
+    return pivot ? [pivot[0] * W, pivot[1] * H] : fallback;
+  };
+  const headPivot = pivotOf('head', [W * 0.45, H * 0.2]);
+  const pivots = {
+    head: headPivot,
+    earL: pivotOf('earLeft', headPivot),
+    earR: pivotOf('earRight', headPivot),
+  };
+  function chainFor(layerId) {
+    if (meta.bones?.[layerId]) return meta.bones[layerId];
+    if (layerId === 'tail' && meta.tailBones) return meta.tailBones;
+    return null;
+  }
+  function buildChain(joints) {
+    const bones = [];
+    for (let k = 0; k < joints.length - 1; k++) {
+      const ax = joints[k][0], ay = joints[k][1];
+      const bx = joints[k + 1][0], by = joints[k + 1][1];
+      const dx = bx - ax, dy = by - ay;
+      const len = Math.hypot(dx, dy) || 1;
+      const angle = Math.atan2(dy, dx);
+      const parent = k === 0 ? 0 : bones[k - 1].angle;
+      bones.push({ ax, ay, bx, by, dx, dy, len, angle, localRest: angle - parent, ux: dx / len, uy: dy / len });
+    }
+    let len = 0;
+    for (const bone of bones) len += bone.len;
+    return { joints, bones, len };
+  }
+  function distToBone(px, py, bone) {
+    const vx = px - bone.ax, vy = py - bone.ay;
+    let t = (vx * bone.dx + vy * bone.dy) / (bone.len * bone.len);
+    if (t < 0) t = 0;
+    else if (t > 1) t = 1;
+    return Math.hypot(px - (bone.ax + bone.dx * t), py - (bone.ay + bone.dy * t));
+  }
+  function makeSkin(layerId, spec, image) {
+    const joints = spec.joints.map(joint => [Number(joint[0]), Number(joint[1])]);
+    if (joints.length < 2) throw new Error(`${layerId} 骨骼不足`);
+    const chain = buildChain(joints);
+    const mesh = spec.mesh || {};
+    const cols = mesh.cols || 28, rows = mesh.rows || 40;
+    const box = { x0: mesh.x0 ?? 0, y0: mesh.y0 ?? 0, x1: mesh.x1 ?? W, y1: mesh.y1 ?? H };
+    const sigma = spec.sigma > 0 ? spec.sigma : 48;
+    const lag = spec.phaseLag > 0 ? spec.phaseLag : 0.75;
+    const count = (cols + 1) * (rows + 1);
+    const rest = new Float32Array(count * 2);
+    const weights = new Float32Array(count * chain.bones.length);
+    const pin = new Float32Array(count);
+    const deformed = new Float32Array(count * 2);
+    const bones = chain.bones.length;
+    let index = 0;
+    for (let row = 0; row <= rows; row++) {
+      for (let col = 0; col <= cols; col++) {
+        const x = box.x0 + (col / cols) * (box.x1 - box.x0);
+        const y = box.y0 + (row / rows) * (box.y1 - box.y0);
+        rest[index * 2] = x;
+        rest[index * 2 + 1] = y;
+        deformed[index * 2] = x;
+        deformed[index * 2 + 1] = y;
+        const raw = new Float32Array(bones);
+        let sum = 0;
+        for (let k = 0; k < bones; k++) {
+          const d = distToBone(x, y, chain.bones[k]);
+          const w = Math.exp(-(d * d) / (2 * sigma * sigma));
+          raw[k] = w;
+          sum += w;
+        }
+        if (sum > 0) for (let k = 0; k < bones; k++) raw[k] /= sum;
+        for (let k = 0; k < bones; k++) weights[index * bones + k] = raw[k];
+        const root = chain.bones[0];
+        const vx = x - root.ax, vy = y - root.ay;
+        const along = vx * root.ux + vy * root.uy;
+        const side = Math.hypot(vx - along * root.ux, vy - along * root.uy);
+        let glued = 0;
+        if (!(side > 64 || along > 10)) {
+          const axial = along <= 0 ? 1 : 1 - along / 10;
+          const radial = side <= 38 ? 1 : Math.max(0, 1 - (side - 38) / 26);
+          glued = axial * radial;
+        }
+        pin[index] = glued;
+        index += 1;
+      }
+    }
+    const scratch = document.createElement('canvas');
+    scratch.width = W;
+    scratch.height = H;
+    const ctx = scratch.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('无法读取分层贴图');
+    ctx.drawImage(image, 0, 0, W, H);
+    const data = ctx.getImageData(0, 0, W, H).data;
+    const ink = new Uint8Array(cols * rows);
+    const nx = cols + 1;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const a = row * nx + col;
+        if (quadInk(data, rest[a * 2], rest[a * 2 + 1], rest[(a + 1) * 2], rest[(a + nx) * 2 + 1])) ink[row * cols + col] = 1;
+      }
+    }
+    const quads = ink.slice();
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        if (!ink[row * cols + col]) continue;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const yy = row + dy, xx = col + dx;
+            if (yy >= 0 && xx >= 0 && yy < rows && xx < cols) quads[yy * cols + xx] = 1;
+          }
+        }
+      }
+    }
+    return {
+      layerId, chain, cols, rows, box, sigma, lag, rest, weights, pin, deformed, quads,
+      theta: new Float32Array(bones), vel: new Float32Array(bones), targets: new Float32Array(bones),
+      omegaN: new Float32Array(bones), zeta: new Float32Array(bones),
+      live: null, phase: 0, image,
+    };
+  }
+  const skins = [];
+  for (const layer of layers) {
+    const spec = chainFor(layer.id);
+    if (spec?.joints?.length) skins.push(makeSkin(layer.id, spec, images[layer.id]));
+  }
+  const primary = skins.find(skin => skin.layerId === 'tail') || skins[0] || null;
+  function solveSkin(skin, theta) {
+    const bones = skin.chain.bones;
+    const live = new Array(bones.length + 1);
+    live[0] = { x: bones[0].ax, y: bones[0].ay, angle: 0 };
+    let world = 0;
+    for (let k = 0; k < bones.length; k++) {
+      const local = bones[k].localRest + theta[k];
+      world = k === 0 ? local : world + local;
+      live[k].angle = world;
+      live[k + 1] = { x: live[k].x + Math.cos(world) * bones[k].len, y: live[k].y + Math.sin(world) * bones[k].len, angle: 0 };
+    }
+    return live;
+  }
+  function skinAt(skin, px, py, weights, glued, live) {
+    const bones = skin.chain.bones;
+    let x = 0, y = 0;
+    for (let k = 0; k < bones.length; k++) {
+      const w = weights[k];
+      if (w < 1e-5) continue;
+      const delta = live[k].angle - bones[k].angle;
+      const c = Math.cos(delta), s = Math.sin(delta);
+      const dx = px - bones[k].ax, dy = py - bones[k].ay;
+      x += w * (live[k].x + c * dx - s * dy);
+      y += w * (live[k].y + s * dx + c * dy);
+    }
+    if (glued > 0) {
+      x = px * glued + x * (1 - glued);
+      y = py * glued + y * (1 - glued);
+    }
+    return { x, y };
+  }
+  function deformSkin(skin) {
+    const live = solveSkin(skin, skin.theta);
+    skin.live = live;
+    const bones = skin.chain.bones.length;
+    const count = skin.rest.length / 2;
+    let maxMove = 0, rootMove = 0;
+    for (let i = 0; i < count; i++) {
+      const px = skin.rest[i * 2], py = skin.rest[i * 2 + 1];
+      const point = skinAt(skin, px, py, skin.weights.subarray(i * bones, (i + 1) * bones), skin.pin[i], live);
+      skin.deformed[i * 2] = point.x;
+      skin.deformed[i * 2 + 1] = point.y;
+      const moved = Math.hypot(point.x - px, point.y - py);
+      if (moved > maxMove) maxMove = moved;
+      if (skin.pin[i] >= 0.99 && moved > rootMove) rootMove = moved;
+    }
+    skin.probe = {
+      anchor: rootMove, near: rootMove, root: Math.hypot(live[0].x - skin.chain.bones[0].ax, live[0].y - skin.chain.bones[0].ay),
+      maxMove, len: skin.chain.len,
+      tipX: skin.chain.joints[skin.chain.joints.length - 1][0],
+      tipY: skin.chain.joints[skin.chain.joints.length - 1][1],
+      rootX: skin.chain.joints[0][0], rootY: skin.chain.joints[0][1],
+      bones, theta: Array.from(skin.theta), vel: Array.from(skin.vel),
+      live: live.map(joint => [joint.x, joint.y]),
+    };
+  }
+  function stepSkin(skin, dt) {
+    const bones = skin.chain.bones.length;
+    const steps = Math.max(1, Math.ceil(dt / 0.008));
+    const h = dt / steps;
+    for (let step = 0; step < steps; step++) {
+      for (let k = 0; k < bones; k++) {
+        const tip = bones === 1 ? 1 : k / (bones - 1);
+        const omegaN = Math.max(3.2, skin.omegaN[k] || 12);
+        const zeta = skin.zeta[k] || 0.5;
+        const parentErr = k === 0 ? 0 : skin.theta[k - 1] - skin.targets[k - 1];
+        const parentVel = k === 0 ? 0 : skin.vel[k - 1];
+        const impulse = Math.min(1, Math.abs(parentVel) / 6);
+        const eq = skin.targets[k] + parentErr * (0.24 + 0.16 * tip) * (1 + 3 * impulse);
+        const couple = (0.4 + 0.7 * tip) * omegaN * (0.2 + 1.65 * impulse);
+        const accel = omegaN * omegaN * (eq - skin.theta[k]) - 2 * zeta * omegaN * skin.vel[k] + (parentVel - skin.vel[k]) * couple;
+        skin.vel[k] += accel * h;
+        skin.theta[k] += skin.vel[k] * h;
+        const limit = 1.55;
+        if (skin.theta[k] > limit) { skin.theta[k] = limit; if (skin.vel[k] > 0) skin.vel[k] *= -0.12; }
+        if (skin.theta[k] < -limit) { skin.theta[k] = -limit; if (skin.vel[k] < 0) skin.vel[k] *= -0.12; }
+      }
+    }
+  }
+  for (const skin of skins) deformSkin(skin);
+
+  let mood = 'idle';
+  let talking = false;
+  let paused = reducedMotion.matches;
+  let sadBlend = 0, happyBlend = 0, breathPhase = 0, phaseA = 0, phaseB = 1.2;
+  let followLift = 0, blinkT = -1, blinkAlpha = 0, blinkDouble = false, blinkClock = 0, blinkNext = 2.2;
+  let twitchClock = 0, twitchNext = 1.1, talkFrom = 0, talkTo = 1, talkU = 0, talkDur = 0.12, talkSeq = 0;
+  const mouth = [1, 0, 0];
+  const earL = { x: 0, v: 0 }, earR = { x: 0, v: 0 };
+  const SYLLABLES = [1, 2, 1, 0, 2, 1, 2, 1, 0, 1, 2, 0];
+  let separation = 0, tailBias = 0, shownBreath = 0, rendererName = '', fps = 0, shownTailOmega = 2.4, shownTailAmp = 1;
+  function num(input) { return Number(input.value); }
+  function syncOutputs() {
+    outputs.airplane.textContent = `${Math.round(num(airplaneInput))}°`;
+    outputs.tilt.textContent = `${num(tiltInput).toFixed(1)}°`;
+    outputs.tail.textContent = `${num(tailInput).toFixed(1)}°`;
+    outputs.breath.textContent = num(breathInput).toFixed(2);
+  }
+  function syncMood() {
+    for (const button of moodButtons) button.setAttribute('aria-pressed', String(button.dataset.mood === mood));
+    moodNote.textContent = NOTES[mood];
+  }
+  function syncTalk() { talkButton.setAttribute('aria-pressed', String(talking)); }
+  function syncPause() {
+    pauseButton.textContent = paused ? '继续' : '暂停';
+    pauseButton.setAttribute('aria-pressed', String(paused));
+    pauseButton.setAttribute('aria-label', paused ? '继续' : '暂停');
+  }
+  function stepSpring(spring, dt) {
+    const omega = 16, zeta = 0.7;
+    const accel = -omega * omega * spring.x - 2 * zeta * omega * spring.v;
+    spring.v += accel * dt;
+    spring.x += spring.v * dt;
+    if (spring.x > 0.55) { spring.x = 0.55; if (spring.v > 0) spring.v = 0; }
+    if (spring.x < -0.55) { spring.x = -0.55; if (spring.v < 0) spring.v = 0; }
+  }
+  function triggerBlink(doubleBlink) { blinkT = 0; blinkDouble = doubleBlink; }
+  function advanceBlink(dt, allowAuto) {
+    if (blinkT < 0 && allowAuto) {
+      blinkClock += dt;
+      if (blinkClock >= blinkNext) {
+        triggerBlink(Math.random() < 0.22);
+        blinkClock = 0;
+        blinkNext = 2.5 + Math.random() * 3.6;
+      }
+    }
+    if (blinkT < 0) { blinkAlpha = 0; return; }
+    blinkT += dt;
+    const close = 0.07, hold = 0.045, open = 0.11, total = close + hold + open;
+    if (blinkT >= total) {
+      if (blinkDouble) { blinkDouble = false; blinkT = 0; }
+      else { blinkT = -1; blinkAlpha = 0; return; }
+    }
+    const t = blinkT;
+    if (t < close) blinkAlpha = smoothstep(t / close);
+    else if (t < close + hold) blinkAlpha = 1;
+    else blinkAlpha = 1 - smoothstep((t - close - hold) / open);
+  }
+  function advanceTalk(dt) {
+    talkU += dt / talkDur;
+    if (talkU < 1) return;
+    talkFrom = talkTo;
+    talkTo = SYLLABLES[talkSeq % SYLLABLES.length];
+    talkSeq += 1;
+    talkU = 0;
+    talkDur = 0.08 + Math.random() * 0.14;
+    if (Math.random() < 0.18) talkDur += 0.09;
+  }
+  function mouthTarget() {
+    if (!talking) return [1, 0, 0];
+    const eased = smoothstep(Math.min(1, talkU));
+    const weights = [0, 0, 0];
+    weights[talkFrom] += 1 - eased;
+    weights[talkTo] += eased;
+    return weights;
+  }
+  function update(frameDt, motionDt) {
+    sadBlend = damp(sadBlend, mood === 'sad' ? 1 : 0, frameDt, 5.5);
+    happyBlend = damp(happyBlend, mood === 'happy' ? 1 : 0, frameDt, 5.5);
+    breathPhase += motionDt * (Math.PI * 2 / 3.55);
+    phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
+    phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
+    const breath = 0.5 - 0.5 * Math.cos(breathPhase);
+    shownBreath = breath;
+    const breathAmp = num(breathInput);
+    const tiltAmp = num(tiltInput);
+    const airplane = num(airplaneInput);
+    const seamY = SEAM.y * H;
+    const seam = deform(SEAM.x * W, seamY, breath, breathAmp);
+    const lift = Math.max(0, seamY - seam.y);
+    followLift = paused ? lift : damp(followLift, lift, frameDt, 7);
+    const headDy = -followLift * (1 + 0.05 * (1 - sadBlend));
+    const sway = Math.sin(phaseA) * 0.72 + Math.sin(phaseB) * 0.28;
+    const droop = (7 * Math.PI / 180) * sadBlend;
+    const nod = Math.sin(breathPhase - 0.55) * (1.15 * Math.PI / 180) * breathAmp;
+    const headRot = sway * (tiltAmp * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
+    const droopY = 8 * sadBlend;
+    const omega = 2.4 + happyBlend * 4.4 - sadBlend * 1.55;
+    const ampScale = 1 + happyBlend * 0.55 - sadBlend * 0.72;
+    shownTailOmega = omega;
+    shownTailAmp = ampScale;
+    tailBias = -16 * sadBlend + 14 * happyBlend;
+    const amp = num(tailInput) * Math.PI / 180 * ampScale;
+    for (const skin of skins) {
+      const bones = skin.chain.bones.length;
+      skin.phase += omega * motionDt;
+      for (let k = 0; k < bones; k++) {
+        const tip = bones === 1 ? 1 : k / (bones - 1);
+        let waveAmp = amp * (0.92 + tip * 0.3);
+        if (sadBlend > 0) {
+          const sigh = (k >= Math.max(0, bones - 2) ? 0.3 : 0.05) * amp;
+          waveAmp = waveAmp * (1 - sadBlend) + sigh * sadBlend;
+        }
+        const wave = Math.sin(skin.phase - k * skin.lag);
+        const wave2 = Math.sin(skin.phase * 2 + 0.7 - k * skin.lag);
+        skin.targets[k] = wave * waveAmp + wave2 * waveAmp * (0.1 + 0.1 * happyBlend);
+      }
+      skin.targets[0] += -tailBias * Math.PI / 180;
+      for (let k = 1; k < bones; k++) skin.targets[k] += -0.16 * happyBlend * (0.35 + 0.16 * k);
+      for (let k = 2; k < bones; k++) skin.targets[k] += 0.34 * sadBlend * (k === bones - 1 ? 1.15 : 1);
+      for (let k = 0; k < bones; k++) {
+        const tip = bones === 1 ? 1 : k / (bones - 1);
+        const idleW = 16 - tip * 2, happyW = 19 - tip * 11, sadW = 5.2;
+        skin.omegaN[k] = idleW + (happyW - idleW) * happyBlend + (sadW - idleW) * sadBlend;
+        skin.zeta[k] = Math.min(1.45, Math.max(0.16, 0.56 + ((0.24 + tip * 0.08) - 0.56) * happyBlend + (1.2 - 0.56) * sadBlend));
+      }
+      if (paused) { skin.theta.fill(0); skin.vel.fill(0); }
+      else stepSkin(skin, frameDt);
+      deformSkin(skin);
+    }
+    if (motionDt > 0) {
+      twitchClock += motionDt;
+      if (twitchClock >= twitchNext) {
+        twitchClock = 0;
+        twitchNext = 1.15 + Math.random() * 2.6;
+        const power = (7.5 + Math.random() * 6.5) * (1 - sadBlend * 0.45);
+        const sign = Math.random() < 0.5 ? -1 : 1;
+        const roll = Math.random();
+        if (roll < 0.4) earL.v += sign * power;
+        else if (roll < 0.8) earR.v += sign * power;
+        else { earL.v += sign * power * 0.8; earR.v -= sign * power * 0.8; }
+      }
+      if (talking) advanceTalk(motionDt);
+    }
+    stepSpring(earL, frameDt);
+    stepSpring(earR, frameDt);
+    advanceBlink(frameDt, motionDt > 0);
+    const targetMouth = mouthTarget();
+    for (let i = 0; i < 3; i++) mouth[i] = damp(mouth[i], targetMouth[i], frameDt, talking ? 20 : 12);
+    const mouthSum = mouth[0] + mouth[1] + mouth[2];
+    if (mouthSum > 0.0001) for (let i = 0; i < 3; i++) mouth[i] /= mouthSum;
+    return {
+      breath, breathAmp, headDy, headRot, droop, droopY,
+      leftRot: (-airplane * sadBlend) * Math.PI / 180 + earL.x,
+      rightRot: (airplane * sadBlend) * Math.PI / 180 + earR.x,
+      earScaleX: 1 + 0.055 * sadBlend, earScaleY: 1 - 0.08 * sadBlend,
+      mouth: mouth.slice(), blink: blinkAlpha,
+    };
+  }
+  function resizeStage() {
+    const rect = stage.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.max(2, Math.round(rect.width * dpr));
+    const height = Math.max(2, Math.round(rect.height * dpr));
+    if (stage.width !== width || stage.height !== height) {
+      stage.width = width;
+      stage.height = height;
+    }
+    if (boneCanvas && (boneCanvas.width !== stage.width || boneCanvas.height !== stage.height)) {
+      boneCanvas.width = stage.width;
+      boneCanvas.height = stage.height;
+    }
+  }
+  function createGenericWebGL() {
+    const gl = stage.getContext('webgl', GL_ATTRS);
+    if (!gl) return null;
+    const vsSource = `attribute vec2 a_pos;attribute vec2 a_uv;uniform mat3 u_mvp;uniform vec2 u_fb;varying vec2 v_uv;void main(){vec3 q=u_mvp*vec3(a_pos,1.0);gl_Position=vec4(q.x/u_fb.x*2.0-1.0,1.0-q.y/u_fb.y*2.0,0.0,1.0);v_uv=a_uv;}`;
+    const singleSource = `precision mediump float;uniform sampler2D u_tex;uniform float u_alpha;varying vec2 v_uv;void main(){gl_FragColor=texture2D(u_tex,v_uv)*u_alpha;}`;
+    const headSource = `precision mediump float;uniform sampler2D u_base;uniform sampler2D u_half;uniform sampler2D u_talk;uniform sampler2D u_blink;uniform vec4 u_w;varying vec2 v_uv;void main(){vec4 face=texture2D(u_base,v_uv)*u_w.x+texture2D(u_half,v_uv)*u_w.y+texture2D(u_talk,v_uv)*u_w.z;vec4 blink=texture2D(u_blink,v_uv)*u_w.w;gl_FragColor=blink+face*(1.0-blink.a);}`;
+    function program(fragment) {
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, vsSource));
+      gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, fragment));
+      gl.bindAttribLocation(prog, 0, 'a_pos');
+      gl.bindAttribLocation(prog, 1, 'a_uv');
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link');
+      return prog;
+    }
+    const single = program(singleSource);
+    const head = program(headSource);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    function upload(image) {
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      return texture;
+    }
+    const textures = new Map(layers.map(layer => [layer.id, upload(images[layer.id])]));
+    const headTex = [upload(images[headLayer.id]), upload(images.half), upload(images.talk), upload(images.blink)];
+    function mesh(cols, rows, bounds) {
+      const x0 = bounds ? bounds.x0 : 0, y0 = bounds ? bounds.y0 : 0, x1 = bounds ? bounds.x1 : W, y1 = bounds ? bounds.y1 : H;
+      const nx = cols + 1, count = (cols + 1) * (rows + 1);
+      const pos = new Float32Array(count * 2), uv = new Float32Array(count * 2);
+      let k = 0;
+      for (let y = 0; y <= rows; y++) {
+        for (let x = 0; x <= cols; x++) {
+          const px = x0 + (x / cols) * (x1 - x0), py = y0 + (y / rows) * (y1 - y0);
+          pos[k] = px; pos[k + 1] = py; uv[k] = px / W; uv[k + 1] = 1 - py / H; k += 2;
+        }
+      }
+      const idx = new Uint16Array(cols * rows * 6);
+      let i = 0;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const a = y * nx + x, b = a + 1, c = a + nx, d = c + 1;
+          idx[i++] = a; idx[i++] = c; idx[i++] = b; idx[i++] = b; idx[i++] = c; idx[i++] = d;
+        }
+      }
+      const posBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+      const uvBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+      const idxBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+      return { pos, posBuf, uvBuf, idxBuf, count: idx.length, cols, rows };
+    }
+    const quad = mesh(1, 1);
+    const body = mesh(24, 36);
+    const skinMeshes = new Map(skins.map(skin => [skin.layerId, mesh(skin.cols, skin.rows, skin.box)]));
+    function viewMatrix() {
+      const fbW = stage.width, fbH = stage.height;
+      const s = Math.min(fbW / W, fbH / H) * 0.98;
+      return Float32Array.of(s, 0, 0, 0, s, 0, (fbW - W * s) / 2, (fbH - H * s) / 2, 1);
+    }
+    function bindMesh(item) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, item.posBuf);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, item.uvBuf);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, item.idxBuf);
+    }
+    function drawSingle(texture, item, mvp) {
+      gl.useProgram(single);
+      gl.uniformMatrix3fv(gl.getUniformLocation(single, 'u_mvp'), false, mvp);
+      gl.uniform2f(gl.getUniformLocation(single, 'u_fb'), stage.width, stage.height);
+      gl.uniform1f(gl.getUniformLocation(single, 'u_alpha'), 1);
+      gl.uniform1i(gl.getUniformLocation(single, 'u_tex'), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      bindMesh(item);
+      gl.drawElements(gl.TRIANGLES, item.count, gl.UNSIGNED_SHORT, 0);
+    }
+    return {
+      name: 'WebGL',
+      draw(pose) {
+        let k = 0;
+        for (let y = 0; y <= body.rows; y++) {
+          for (let x = 0; x <= body.cols; x++) {
+            const point = deform((x / body.cols) * W, (y / body.rows) * H, pose.breath, pose.breathAmp);
+            body.pos[k++] = point.x;
+            body.pos[k++] = point.y;
+          }
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, body.posBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, body.pos);
+        for (const skin of skins) {
+          const item = skinMeshes.get(skin.layerId);
+          if (!item || skin.deformed.length !== item.pos.length) continue;
+          item.pos.set(skin.deformed);
+          gl.bindBuffer(gl.ARRAY_BUFFER, item.posBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, item.pos);
+        }
+        const view = viewMatrix();
+        const headM = mul(translated(0, pose.headDy + pose.droopY), around(pivots.head[0], pivots.head[1], pose.headRot, 1, 1));
+        const earLM = mul(headM, around(pivots.earL[0], pivots.earL[1], pose.leftRot, pose.earScaleX, pose.earScaleY));
+        const earRM = mul(headM, around(pivots.earR[0], pivots.earR[1], pose.rightRot, pose.earScaleX, pose.earScaleY));
+        const earOnHead = transformPoint(headM, pivots.earL[0], pivots.earL[1]);
+        const earOnSelf = transformPoint(earLM, pivots.earL[0], pivots.earL[1]);
+        separation = images.earLeft ? Math.hypot(earOnHead[0] - earOnSelf[0], earOnHead[1] - earOnSelf[1]) : 0;
+        gl.viewport(0, 0, stage.width, stage.height);
+        gl.disable(gl.DEPTH_TEST);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        for (const layer of layers) {
+          const texture = textures.get(layer.id);
+          if (!texture) continue;
+          if (layer.id === 'head') {
+            gl.useProgram(head);
+            gl.uniformMatrix3fv(gl.getUniformLocation(head, 'u_mvp'), false, mul(view, headM));
+            gl.uniform2f(gl.getUniformLocation(head, 'u_fb'), stage.width, stage.height);
+            gl.uniform4f(gl.getUniformLocation(head, 'u_w'), pose.mouth[0], pose.mouth[1], pose.mouth[2], pose.blink);
+            const names = ['u_base', 'u_half', 'u_talk', 'u_blink'];
+            for (let i = 0; i < 4; i++) {
+              gl.uniform1i(gl.getUniformLocation(head, names[i]), i);
+              gl.activeTexture(gl.TEXTURE0 + i);
+              gl.bindTexture(gl.TEXTURE_2D, headTex[i]);
+            }
+            bindMesh(quad);
+            gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
+            continue;
+          }
+          const skinMesh = skinMeshes.get(layer.id);
+          if (skinMesh) { drawSingle(texture, skinMesh, view); continue; }
+          if (layer.id === 'body') { drawSingle(texture, body, view); continue; }
+          const mvp = layer.id === 'earLeft' ? mul(view, earLM)
+            : layer.id === 'earRight' ? mul(view, earRM)
+            : layer.id === 'crownBack' || layer.id.endsWith('Back') ? mul(view, headM)
+            : view;
+          drawSingle(texture, quad, mvp);
+        }
+      },
+    };
+  }
+  function createGeneric2D() {
+    const scene = document.createElement('canvas');
+    scene.width = W; scene.height = H;
+    const face = document.createElement('canvas');
+    face.width = W; face.height = H;
+    const sceneCtx = scene.getContext('2d');
+    const faceCtx = face.getContext('2d');
+    const screen = stage.getContext('2d');
+    for (const ctx of [sceneCtx, faceCtx, screen]) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+    }
+    function paint(ctx, image, matrix, alpha) {
+      if (alpha <= 0.004) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.setTransform(matrix[0], matrix[1], matrix[3], matrix[4], matrix[6], matrix[7]);
+      ctx.drawImage(image, 0, 0, W, H);
+      ctx.restore();
+    }
+    function drawBody(amount, amp) {
+      const body = images.body;
+      if (!body) return;
+      const bands = 72, y0 = 170, span = H - y0, cx = BREATH.chestX * W;
+      for (let i = 0; i < bands; i++) {
+        const top = y0 + (span * i) / bands, bot = y0 + (span * (i + 1)) / bands, mid = (top + bot) / 2;
+        const left = deform(cx - 120, mid, amount, amp), right = deform(cx + 120, mid, amount, amp), center = deform(cx, mid, amount, amp);
+        const sx = (right.x - left.x) / 240, dy = center.y - mid;
+        sceneCtx.save();
+        sceneCtx.beginPath();
+        sceneCtx.rect(0, Math.min(top, top + dy) - 3, W, bot - top + 8);
+        sceneCtx.clip();
+        sceneCtx.setTransform(sx, 0, 0, 1, cx - sx * cx, dy);
+        sceneCtx.drawImage(body, 0, 0, W, H);
+        sceneCtx.restore();
+      }
+    }
+    function drawMappedTri(ctx, image, skin, i0, i1, i2) {
+      const x0 = skin.rest[i0 * 2], y0 = skin.rest[i0 * 2 + 1];
+      const x1 = skin.rest[i1 * 2], y1 = skin.rest[i1 * 2 + 1];
+      const x2 = skin.rest[i2 * 2], y2 = skin.rest[i2 * 2 + 1];
+      const dx0 = skin.deformed[i0 * 2], dy0 = skin.deformed[i0 * 2 + 1];
+      const dx1 = skin.deformed[i1 * 2], dy1 = skin.deformed[i1 * 2 + 1];
+      const dx2 = skin.deformed[i2 * 2], dy2 = skin.deformed[i2 * 2 + 1];
+      const denom = x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1);
+      if (Math.abs(denom) < 1e-3) return;
+      const a = (dx0 * (y1 - y2) + dx1 * (y2 - y0) + dx2 * (y0 - y1)) / denom;
+      const b = (dx0 * (x2 - x1) + dx1 * (x0 - x2) + dx2 * (x1 - x0)) / denom;
+      const c = (dx0 * (x1 * y2 - x2 * y1) + dx1 * (x2 * y0 - x0 * y2) + dx2 * (x0 * y1 - x1 * y0)) / denom;
+      const d = (dy0 * (y1 - y2) + dy1 * (y2 - y0) + dy2 * (y0 - y1)) / denom;
+      const e = (dy0 * (x2 - x1) + dy1 * (x0 - x2) + dy2 * (x1 - x0)) / denom;
+      const f = (dy0 * (x1 * y2 - x2 * y1) + dy1 * (x2 * y0 - x0 * y2) + dy2 * (x0 * y1 - x1 * y0)) / denom;
+      const cx = (dx0 + dx1 + dx2) / 3, cy = (dy0 + dy1 + dy2) / 3;
+      const grow = (x, y) => { const vx = x - cx, vy = y - cy, len = Math.hypot(vx, vy) || 1; return [x + vx / len * 0.6, y + vy / len * 0.6]; };
+      const p0 = grow(dx0, dy0), p1 = grow(dx1, dy1), p2 = grow(dx2, dy2);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.closePath();
+      ctx.clip();
+      ctx.transform(a, d, b, e, c, f);
+      ctx.drawImage(image, 0, 0, W, H);
+      ctx.restore();
+    }
+    function drawSkin(ctx, skin) {
+      const cols = skin.cols, rows = skin.rows, nx = cols + 1;
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          if (!skin.quads[row * cols + col]) continue;
+          const a = row * nx + col, b = a + 1, c = a + nx, d = c + 1;
+          drawMappedTri(ctx, skin.image, skin, a, c, b);
+          drawMappedTri(ctx, skin.image, skin, b, c, d);
+        }
+      }
+    }
+    return {
+      name: 'Canvas2D',
+      draw(pose) {
+        const headM = mul(translated(0, pose.headDy + pose.droopY), around(pivots.head[0], pivots.head[1], pose.headRot, 1, 1));
+        const earLM = mul(headM, around(pivots.earL[0], pivots.earL[1], pose.leftRot, pose.earScaleX, pose.earScaleY));
+        const earRM = mul(headM, around(pivots.earR[0], pivots.earR[1], pose.rightRot, pose.earScaleX, pose.earScaleY));
+        separation = images.earLeft ? Math.hypot(...transformPoint(headM, pivots.earL[0], pivots.earL[1]).map((v, i) => v - transformPoint(earLM, pivots.earL[0], pivots.earL[1])[i])) : 0;
+        sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+        sceneCtx.clearRect(0, 0, W, H);
+        faceCtx.setTransform(1, 0, 0, 1, 0, 0);
+        faceCtx.clearRect(0, 0, W, H);
+        faceCtx.globalCompositeOperation = 'lighter';
+        paint(faceCtx, images[headLayer.id], headM, pose.mouth[0]);
+        paint(faceCtx, images.half, headM, pose.mouth[1]);
+        paint(faceCtx, images.talk, headM, pose.mouth[2]);
+        faceCtx.globalCompositeOperation = 'source-over';
+        paint(faceCtx, images.blink, headM, pose.blink);
+        const skinById = new Map(skins.map(skin => [skin.layerId, skin]));
+        for (const layer of layers) {
+          if (layer.id === 'head') continue;
+          const skin = skinById.get(layer.id);
+          if (skin) { drawSkin(sceneCtx, skin); continue; }
+          if (layer.id === 'body') { drawBody(pose.breath, pose.breathAmp); continue; }
+          const matrix = layer.id === 'earLeft' ? earLM
+            : layer.id === 'earRight' ? earRM
+            : layer.id === 'crownBack' || layer.id.endsWith('Back') ? headM
+            : Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+          paint(sceneCtx, images[layer.id], matrix, 1);
+        }
+        sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+        sceneCtx.drawImage(face, 0, 0);
+        const fbW = stage.width, fbH = stage.height;
+        const s = Math.min(fbW / W, fbH / H) * 0.98;
+        screen.setTransform(1, 0, 0, 1, 0, 0);
+        screen.clearRect(0, 0, fbW, fbH);
+        screen.setTransform(s, 0, 0, s, (fbW - W * s) / 2, (fbH - H * s) / 2);
+        screen.drawImage(scene, 0, 0);
+      },
+    };
+  }
+  function drawBones() {
+    if (!boneCanvas) return;
+    const ctx = boneCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, boneCanvas.width, boneCanvas.height);
+    if (!showBonesInput?.checked) return;
+    const fbW = boneCanvas.width, fbH = boneCanvas.height;
+    const s = Math.min(fbW / W, fbH / H) * 0.98;
+    ctx.setTransform(s, 0, 0, s, (fbW - W * s) / 2, (fbH - H * s) / 2);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const colors = ['#ff5d78', '#ffb020', '#8dff6a', '#3ecbff', '#d09bff'];
+    for (const skin of skins) {
+      if (!skin.live) continue;
+      ctx.lineWidth = 5 / s;
+      for (let k = 0; k < skin.chain.bones.length; k++) {
+        ctx.strokeStyle = colors[k % colors.length];
+        ctx.beginPath();
+        ctx.moveTo(skin.live[k].x, skin.live[k].y);
+        ctx.lineTo(skin.live[k + 1].x, skin.live[k + 1].y);
+        ctx.stroke();
+      }
+    }
+  }
+  resizeStage();
+  let renderer = null;
+  try { renderer = createGenericWebGL(); } catch { renderer = null; }
+  if (!renderer) {
+    if (stage.getContext('webgl', GL_ATTRS)) {
+      const next = document.createElement('canvas');
+      next.id = 'stage';
+      next.width = stage.width;
+      next.height = stage.height;
+      next.setAttribute('aria-label', `${chosen.name}魔物版分层动画`);
+      stage.replaceWith(next);
+      stage = next;
+    }
+    renderer = createGeneric2D();
+  }
+  rendererName = renderer.name;
+  new ResizeObserver(() => resizeStage()).observe(stage);
+  syncOutputs(); syncMood(); syncTalk(); syncPause();
+  statusEl.textContent = '';
+  let last = performance.now(), fpsStamp = last, fpsFrames = 0;
+  const frame = now => {
+    const frameDt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    try {
+      resizeStage();
+      const pose = update(frameDt, paused ? 0 : frameDt);
+      renderer.draw(pose);
+      drawBones();
+      window.__rigReady = true;
+      window.__rigPose = () => ({
+        renderer: rendererName, fps, earBaseL: -num(airplaneInput) * sadBlend, earBaseR: num(airplaneInput) * sadBlend,
+        tailBias, tailOmega: shownTailOmega, tailAmp: shownTailAmp,
+        tailSpring: primary ? primary.theta[0] : 0, tailTip: primary ? primary.theta[primary.theta.length - 1] : 0,
+        separation, talking, paused, sad: sadBlend, happy: happyBlend, droop: pose.droop, droopY: pose.droopY,
+        tilt: num(tiltInput), blink: blinkAlpha, breath: shownBreath, rig: id,
+      });
+    } catch (error) {
+      statusEl.textContent = `预览绘制失败：${error && error.message ? error.message : '未知错误'}`;
+      return;
+    }
+    fpsFrames += 1;
+    if (now - fpsStamp >= 400) {
+      fps = fpsFrames * 1000 / (now - fpsStamp);
+      fpsFrames = 0;
+      fpsStamp = now;
+      hud.textContent = `${rendererName} · ${Math.round(fps)} fps`;
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  for (const button of moodButtons) button.addEventListener('click', () => { mood = button.dataset.mood; syncMood(); });
+  talkButton.addEventListener('click', () => {
+    talking = !talking;
+    if (talking) { talkFrom = 0; talkTo = 1; talkU = 0; talkSeq = 0; talkDur = 0.12; }
+    syncTalk();
+  });
+  document.querySelector('#twitch').addEventListener('click', () => { earL.v -= 14; earR.v += 14; });
+  document.querySelector('#tail-flick').addEventListener('click', () => {
+    if (!primary) return;
+    primary.vel[0] += 18;
+    if (primary.vel.length > 1) primary.vel[1] += 13;
+  });
+  document.querySelector('#blink-once').addEventListener('click', () => triggerBlink(false));
+  pauseButton.addEventListener('click', () => { paused = !paused; syncPause(); });
+  document.querySelector('#reset').addEventListener('click', () => {
+    mood = 'idle'; talking = false; paused = false;
+    airplaneInput.value = String(DEFAULTS.airplane);
+    tiltInput.value = String(DEFAULTS.tilt);
+    tailInput.value = String(DEFAULTS.tail);
+    breathInput.value = String(DEFAULTS.breath);
+    earL.x = earL.v = earR.x = earR.v = 0;
+    for (const skin of skins) { skin.theta.fill(0); skin.vel.fill(0); }
+    if (showBonesInput) showBonesInput.checked = false;
+    blinkT = -1; blinkAlpha = 0; mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
+    syncOutputs(); syncMood(); syncTalk(); syncPause();
+  });
+  for (const input of [airplaneInput, tiltInput, tailInput, breathInput]) input.addEventListener('input', syncOutputs);
+  window.__tailProbe = () => primary?.probe || { anchor: 0, near: 0, root: 0, maxMove: 0, len: 0, tipX: 0, tipY: 0, rootX: 0, rootY: 0, bones: 0, theta: [], vel: [], live: [] };
+  window.__rigDebug = { pose() {} };
+  reducedMotion.addEventListener?.('change', () => { if (reducedMotion.matches) { paused = true; syncPause(); } });
+}
+
+if (RIG_ID !== '1-monster') {
+  try {
+    await startGenericRig(RIG_ID);
+  } catch (error) {
+    statusEl.textContent = `预览加载失败：${error && error.message ? error.message : '未知错误'}`;
+  }
+} else try {
   const base = 'rigs/1-monster/';
   const meta = await fetch(base + 'rig-meta.json').then(response => {
     if (!response.ok) throw new Error('rig-meta.json');

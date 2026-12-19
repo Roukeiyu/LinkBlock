@@ -1,0 +1,114 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "coatLeft",
+      "file": "5-monster-coat-left.webp"
+    },
+    {
+      "z": 1,
+      "id": "coatRight",
+      "file": "5-monster-coat-right.webp"
+    },
+    {
+      "z": 2,
+      "id": "body",
+      "file": "5-monster-body.webp"
+    },
+    {
+      "z": 3,
+      "id": "head",
+      "file": "5-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4606,
+        0.1962
+      ],
+      "pivotPx": [
+        398,
+        226
+      ],
+      "note": "cervical spine socket centered at base of pumpkin head"
+    }
+  },
+  "bones": {
+    "coatLeft": {
+      "sigma": 55,
+      "phaseLag": 0.75,
+      "mesh": {
+        "cols": 16,
+        "rows": 28,
+        "x0": 135,
+        "y0": 490,
+        "x1": 330,
+        "y1": 930
+      },
+      "joints": [
+        [
+          245,
+          525
+        ],
+        [
+          226,
+          625
+        ],
+        [
+          208,
+          725
+        ],
+        [
+          190,
+          815
+        ],
+        [
+          180,
+          895
+        ]
+      ],
+      "note": "Viewer's left lower blue coat tail behind skeletal hand and left thigh."
+    },
+    "coatRight": {
+      "sigma": 50,
+      "phaseLag": 0.85,
+      "mesh": {
+        "cols": 12,
+        "rows": 26,
+        "x0": 535,
+        "y0": 480,
+        "x1": 670,
+        "y1": 895
+      },
+      "joints": [
+        [
+          580,
+          515
+        ],
+        [
+          595,
+          610
+        ],
+        [
+          610,
+          705
+        ],
+        [
+          625,
+          790
+        ],
+        [
+          636,
+          860
+        ]
+      ],
+      "note": "Viewer's right lower blue coat tail behind right thigh and boot."
+    }
+  }
+}

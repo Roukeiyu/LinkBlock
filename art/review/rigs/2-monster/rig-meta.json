@@ -1,0 +1,70 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "bandages",
+      "file": "2-monster-bandages.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "2-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "head",
+      "file": "2-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4954,
+        0.1736
+      ],
+      "pivotPx": [
+        428,
+        200
+      ],
+      "note": "neck joint centered under wrapped jaw"
+    }
+  },
+  "bones": {
+    "bandages": {
+      "sigma": 28,
+      "phaseLag": 0.8,
+      "mesh": {
+        "cols": 10,
+        "rows": 18,
+        "x0": 500,
+        "y0": 355,
+        "x1": 598,
+        "y1": 528
+      },
+      "joints": [
+        [
+          552,
+          378
+        ],
+        [
+          552,
+          420
+        ],
+        [
+          544,
+          462
+        ],
+        [
+          534,
+          505
+        ]
+      ],
+      "note": "Loose hanging linen bandage tassel behind viewer's right forearm and waist."
+    }
+  }
+}
