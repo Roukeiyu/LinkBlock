@@ -1,0 +1,123 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "earNaming": "earLeft = viewer's left bat ear (x≈310..370); earRight = viewer's right bat ear (x≈440..498).",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "capeBack",
+      "file": "4-monster-cape-back.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "4-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "earLeft",
+      "file": "4-monster-ear-left.webp"
+    },
+    {
+      "z": 3,
+      "id": "earRight",
+      "file": "4-monster-ear-right.webp"
+    },
+    {
+      "z": 4,
+      "id": "head",
+      "file": "4-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4676,
+        0.158
+      ],
+      "pivotPx": [
+        404,
+        182
+      ],
+      "note": "neck joint centered under bat jaw inside high red collar"
+    },
+    "earLeft": {
+      "pivot": [
+        0.4259,
+        0.0938
+      ],
+      "tip": [
+        0.3704,
+        0.0174
+      ],
+      "pivotPx": [
+        368,
+        108
+      ],
+      "tipPx": [
+        320,
+        20
+      ],
+      "note": "base where viewer's left bat ear attaches to skull"
+    },
+    "earRight": {
+      "pivot": [
+        0.5116,
+        0.0938
+      ],
+      "tip": [
+        0.5625,
+        0.0208
+      ],
+      "pivotPx": [
+        442,
+        108
+      ],
+      "tipPx": [
+        486,
+        24
+      ],
+      "note": "base where viewer's right bat ear attaches to skull"
+    }
+  },
+  "bones": {
+    "capeBack": {
+      "sigma": 120,
+      "phaseLag": 0.8,
+      "mesh": {
+        "cols": 24,
+        "rows": 36,
+        "x0": 65,
+        "y0": 400,
+        "x1": 755,
+        "y1": 1148
+      },
+      "joints": [
+        [
+          395,
+          430
+        ],
+        [
+          395,
+          600
+        ],
+        [
+          395,
+          775
+        ],
+        [
+          395,
+          945
+        ],
+        [
+          395,
+          1090
+        ]
+      ],
+      "note": "Flowing crimson-lined vampire cape behind torso and legs; root tucked behind upper cape shoulders and red-trimmed left fold."
+    }
+  }
+}

@@ -1331,6 +1331,27 @@ test('lukan rig masters stay byte-identical in the review publish', () => {
   expect(rig.zOrder.map(layer => layer.id)).toEqual(['tail', 'body', 'crownBack', 'earLeft', 'earRight', 'head']);
   expect(rig.zOrder.find(layer => layer.id === 'crownBack')?.file).toBe('1-monster-crown-back.webp');
   expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain('1-monster-crown-back.webp');
+  expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain("{ id: '2-monster', num: '02', name: '门赫特' }");
+  expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain("{ id: '7-monster', num: '07', name: '不知火' }");
+});
+
+test('monster rig masters 02-07 stay byte-identical in the review publish', () => {
+  const rigs = {
+    '2-monster': ['2-monster-bandages.webp', '2-monster-body.webp', '2-monster-head-blink.webp', '2-monster-head-talk-half.webp', '2-monster-head-talk.webp', '2-monster-head.webp', 'rig-meta.json'],
+    '3-monster': ['3-monster-body.webp', '3-monster-coat-left.webp', '3-monster-coat-right.webp', '3-monster-head-blink.webp', '3-monster-head-talk-half.webp', '3-monster-head-talk.webp', '3-monster-head.webp', 'rig-meta.json'],
+    '4-monster': ['4-monster-body.webp', '4-monster-cape-back.webp', '4-monster-ear-left.webp', '4-monster-ear-right.webp', '4-monster-head-blink.webp', '4-monster-head-talk-half.webp', '4-monster-head-talk.webp', '4-monster-head.webp', 'rig-meta.json'],
+    '5-monster': ['5-monster-body.webp', '5-monster-coat-left.webp', '5-monster-coat-right.webp', '5-monster-head-blink.webp', '5-monster-head-talk-half.webp', '5-monster-head-talk.webp', '5-monster-head.webp', 'rig-meta.json'],
+    '6-monster': ['6-monster-body.webp', '6-monster-coat-left.webp', '6-monster-coat-right.webp', '6-monster-ear-left.webp', '6-monster-head-blink.webp', '6-monster-head-talk-half.webp', '6-monster-head-talk.webp', '6-monster-head.webp', 'rig-meta.json'],
+    '7-monster': ['7-monster-body.webp', '7-monster-ear-left.webp', '7-monster-ear-right.webp', '7-monster-head-blink.webp', '7-monster-head-talk-half.webp', '7-monster-head-talk.webp', '7-monster-head.webp', '7-monster-tail.webp', 'rig-meta.json'],
+  };
+  const digest = (folder: string, name: string) => createHash('sha256').update(readFileSync(resolve(folder, name))).digest('hex');
+  for (const [id, names] of Object.entries(rigs)) {
+    const art = resolve('art/review/rigs', id);
+    const published = resolve('public/review/rigs', id);
+    expect(readdirSync(art).sort()).toEqual(names);
+    expect(readdirSync(published).sort()).toEqual(names);
+    for (const name of names) expect(digest(published, name)).toBe(digest(art, name));
+  }
 });
 
 test('lukan live2d preview is one click from review and renders', async ({ page }) => {
@@ -1604,4 +1625,35 @@ test('lukan live2d canvas fallback keeps the five-bone tail attached', async ({ 
   })).toBeGreaterThan(10);
   expect(errors).toEqual([]);
   await context.close();
+});
+
+test('live2d preview switches from 卢坎 to the other published monster rigs', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/review/live2d-test.html');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await expect(page.locator('#cast button')).toHaveCount(7);
+  await expect(page.locator('#cast button[aria-pressed="true"]')).toHaveText('01 卢坎');
+  for (const [label, rig] of [['02 门赫特', '2-monster'], ['04 卢希安', '4-monster'], ['06 涅里翁', '6-monster'], ['07 不知火', '7-monster']] as const) {
+    await page.getByRole('button', { name: label }).click();
+    await expect(page).toHaveURL(new RegExp(`[?&]rig=${rig}`));
+    await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+    await expect(page.locator('#status')).not.toContainText('失败');
+    await expect(page.locator('#page-title')).toContainText(label.slice(3));
+    const painted = await page.locator('#stage').evaluate((canvas: HTMLCanvasElement) => {
+      const probe = document.createElement('canvas');
+      probe.width = canvas.width;
+      probe.height = canvas.height;
+      const context = probe.getContext('2d');
+      if (!context) return 0;
+      context.drawImage(canvas, 0, 0);
+      const data = context.getImageData(0, 0, probe.width, probe.height).data;
+      let pixels = 0;
+      for (let i = 3; i < data.length; i += 16) if (data[i] > 16) pixels++;
+      return pixels;
+    });
+    expect(painted).toBeGreaterThan(200);
+  }
+  expect(errors).toEqual([]);
 });

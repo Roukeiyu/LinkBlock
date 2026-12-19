@@ -1,0 +1,139 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "earNaming": "earLeft = iridescent side/gill fin crest on viewer's left of head (x≈266..378).",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "coatLeft",
+      "file": "6-monster-coat-left.webp"
+    },
+    {
+      "z": 1,
+      "id": "coatRight",
+      "file": "6-monster-coat-right.webp"
+    },
+    {
+      "z": 2,
+      "id": "body",
+      "file": "6-monster-body.webp"
+    },
+    {
+      "z": 3,
+      "id": "earLeft",
+      "file": "6-monster-ear-left.webp"
+    },
+    {
+      "z": 4,
+      "id": "head",
+      "file": "6-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4931,
+        0.1667
+      ],
+      "pivotPx": [
+        426,
+        192
+      ],
+      "note": "neck joint centered under scaled jaw above gill/collar line"
+    },
+    "earLeft": {
+      "pivot": [
+        0.4306,
+        0.0972
+      ],
+      "tip": [
+        0.3218,
+        0.0998
+      ],
+      "pivotPx": [
+        372,
+        112
+      ],
+      "tipPx": [
+        278,
+        115
+      ],
+      "note": "base where iridescent fin crest attaches to back-left skull"
+    }
+  },
+  "bones": {
+    "coatLeft": {
+      "sigma": 65,
+      "phaseLag": 0.75,
+      "mesh": {
+        "cols": 18,
+        "rows": 36,
+        "x0": 138,
+        "y0": 495,
+        "x1": 385,
+        "y1": 1065
+      },
+      "joints": [
+        [
+          285,
+          530
+        ],
+        [
+          268,
+          660
+        ],
+        [
+          248,
+          795
+        ],
+        [
+          228,
+          920
+        ],
+        [
+          212,
+          1025
+        ]
+      ],
+      "note": "Viewer's left tattered sea-captain coat tail behind hanging hand and left leg."
+    },
+    "coatRight": {
+      "sigma": 50,
+      "phaseLag": 0.85,
+      "mesh": {
+        "cols": 12,
+        "rows": 30,
+        "x0": 555,
+        "y0": 495,
+        "x1": 695,
+        "y1": 990
+      },
+      "joints": [
+        [
+          595,
+          530
+        ],
+        [
+          615,
+          645
+        ],
+        [
+          635,
+          760
+        ],
+        [
+          652,
+          865
+        ],
+        [
+          662,
+          955
+        ]
+      ],
+      "note": "Viewer's right tattered coat tail behind right thigh and boot."
+    }
+  }
+}
