@@ -1310,6 +1310,7 @@ test('BGM tab lists menu, combat, and the four AVG stems', async ({ page }) => {
 test('lukan rig masters stay byte-identical in the review publish', () => {
   const names = [
     '1-monster-body.webp',
+    '1-monster-crown-back.webp',
     '1-monster-ear-left.webp',
     '1-monster-ear-right.webp',
     '1-monster-head-blink.webp',
@@ -1326,6 +1327,10 @@ test('lukan rig masters stay byte-identical in the review publish', () => {
   const digest = (folder: string, name: string) => createHash('sha256').update(readFileSync(resolve(folder, name))).digest('hex');
   for (const name of names) expect(digest(published, name)).toBe(digest(art, name));
   expect(readFileSync(resolve('public/review/live2d-test.html'), 'utf8')).toBe(readFileSync(resolve('art/review/live2d-test.html'), 'utf8'));
+  const rig = JSON.parse(readFileSync(resolve(art, 'rig-meta.json'), 'utf8')) as { zOrder: { id: string, file: string }[] };
+  expect(rig.zOrder.map(layer => layer.id)).toEqual(['tail', 'body', 'crownBack', 'earLeft', 'earRight', 'head']);
+  expect(rig.zOrder.find(layer => layer.id === 'crownBack')?.file).toBe('1-monster-crown-back.webp');
+  expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain('1-monster-crown-back.webp');
 });
 
 test('lukan live2d preview is one click from review and renders', async ({ page }) => {

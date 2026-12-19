@@ -282,6 +282,7 @@ function writeMusicReview(folder) {
 const LUKAN_RIG_FILES = [
   '1-monster-tail.webp',
   '1-monster-body.webp',
+  '1-monster-crown-back.webp',
   '1-monster-head.webp',
   '1-monster-ear-left.webp',
   '1-monster-ear-right.webp',

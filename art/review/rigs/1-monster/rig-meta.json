@@ -17,22 +17,27 @@
     },
     {
       "z": 2,
+      "id": "crownBack",
+      "file": "1-monster-crown-back.webp"
+    },
+    {
+      "z": 3,
       "id": "earLeft",
       "file": "1-monster-ear-left.webp"
     },
     {
-      "z": 3,
+      "z": 4,
       "id": "earRight",
       "file": "1-monster-ear-right.webp"
     },
     {
-      "z": 4,
+      "z": 5,
       "id": "head",
       "file": "1-monster-head.webp"
     }
   ],
   "earNaming": "'left wolf ear.png' is the ear on the viewer's left (image x≈307-362); 'right wolf ear.png' is the ear on the viewer's right (image x≈395-457). ear-left = viewer's left, ear-right = viewer's right.",
-  "headLayerNote": "1-monster-head = split face layer composited over 1-monster-mane-fill (the neck/shoulder mane ring that neither the head nor the body split layer contained, taken from the master). head-split-only and mane-fill are saved separately.",
+  "headLayerNote": "1-monster-head = split face layer composited over 1-monster-mane-fill (the neck/shoulder mane ring that neither the head nor the body split layer contained, taken from the master). head-split-only and mane-fill are saved separately. 1-monster-crown-back is the top-lit crown fur behind both ears; it uses the same pivot and transform as the head.",
   "alignment": {
     "tail": {
       "scale": 0.451624,
@@ -75,6 +80,25 @@
       "rotationDeg": 0.0,
       "tx": 271.623,
       "ty": 21.619,
+      "matrix": [
+        [
+          0.249991,
+          -0.0,
+          271.623
+        ],
+        [
+          0.0,
+          0.249991,
+          21.619
+        ]
+      ]
+    },
+    "crownBack": {
+      "scale": 0.249991,
+      "rotationDeg": 0.0,
+      "tx": 271.623,
+      "ty": 21.619,
+      "note": "same placement as head; drawn behind both ears",
       "matrix": [
         [
           0.249991,
