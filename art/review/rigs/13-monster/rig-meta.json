@@ -1,0 +1,119 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "earNaming": "earLeft = viewer's left bull ear (x≈324..394); earRight = viewer's right bull ear (x≈492..560).",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "togaBack",
+      "file": "13-monster-toga-back.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "13-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "togaFront",
+      "file": "13-monster-toga-front.webp"
+    },
+    {
+      "z": 3,
+      "id": "head",
+      "file": "13-monster-head.webp"
+    },
+    {
+      "z": 4,
+      "id": "earLeft",
+      "file": "13-monster-ear-left.webp"
+    },
+    {
+      "z": 5,
+      "id": "earRight",
+      "file": "13-monster-ear-right.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.5046,
+        0.1858
+      ],
+      "pivotPx": [
+        436,
+        214
+      ],
+      "note": "minotaur neck joint behind lower jaw, strictly left of shoulder toga drape"
+    },
+    "earLeft": {
+      "pivot": [
+        0.4491,
+        0.1198
+      ],
+      "tip": [
+        0.3819,
+        0.1181
+      ],
+      "pivotPx": [
+        388,
+        138
+      ],
+      "tipPx": [
+        330,
+        136
+      ],
+      "note": "base where viewer's left bull ear attaches to skull under left horn"
+    },
+    "earRight": {
+      "pivot": [
+        0.5741,
+        0.1337
+      ],
+      "tip": [
+        0.6412,
+        0.1406
+      ],
+      "pivotPx": [
+        496,
+        154
+      ],
+      "tipPx": [
+        554,
+        162
+      ],
+      "note": "base where viewer's right bull ear attaches to skull under right horn"
+    }
+  },
+  "bones": {
+    "togaBack": {
+      "sigma": 70,
+      "phaseLag": 0.68,
+      "mesh": {
+        "cols": 11,
+        "rows": 19,
+        "x0": 500,
+        "y0": 390,
+        "x1": 602,
+        "y1": 676
+      },
+      "joints": [
+        [
+          570,
+          440
+        ],
+        [
+          568,
+          512
+        ],
+        [
+          564,
+          580
+        ]
+      ]
+    }
+  }
+}

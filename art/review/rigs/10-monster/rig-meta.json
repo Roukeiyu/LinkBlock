@@ -1,0 +1,74 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "cape",
+      "file": "10-monster-cape.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "10-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "head",
+      "file": "10-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4815,
+        0.1267
+      ],
+      "pivotPx": [
+        416,
+        146
+      ],
+      "note": "obsidian/lava cervical neck socket behind pointed demon jaw"
+    }
+  },
+  "bones": {
+    "cape": {
+      "sigma": 240,
+      "phaseLag": 0.85,
+      "mesh": {
+        "cols": 24,
+        "rows": 30,
+        "x0": 95,
+        "y0": 320,
+        "x1": 765,
+        "y1": 1090
+      },
+      "joints": [
+        [
+          435,
+          348
+        ],
+        [
+          435,
+          520
+        ],
+        [
+          435,
+          690
+        ],
+        [
+          435,
+          855
+        ],
+        [
+          435,
+          1015
+        ]
+      ],
+      "note": "Flowing crimson cape hanging behind torso, arms, and both legs."
+    }
+  }
+}

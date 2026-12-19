@@ -1,0 +1,154 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "tail",
+      "file": "9-monster-tail.webp"
+    },
+    {
+      "z": 1,
+      "id": "wingLeft",
+      "file": "9-monster-wing-left.webp"
+    },
+    {
+      "z": 2,
+      "id": "wingRight",
+      "file": "9-monster-wing-right.webp"
+    },
+    {
+      "z": 3,
+      "id": "body",
+      "file": "9-monster-body.webp"
+    },
+    {
+      "z": 4,
+      "id": "head",
+      "file": "9-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.5023,
+        0.1372
+      ],
+      "pivotPx": [
+        434,
+        158
+      ],
+      "note": "stone cervical neck socket behind lower gargoyle jaw"
+    }
+  },
+  "tailBones": {
+    "sigma": 48,
+    "phaseLag": 0.9,
+    "mesh": {
+      "cols": 16,
+      "rows": 14,
+      "x0": 55,
+      "y0": 920,
+      "x1": 255,
+      "y1": 1105
+    },
+    "joints": [
+      [
+        224,
+        954
+      ],
+      [
+        164,
+        962
+      ],
+      [
+        108,
+        996
+      ],
+      [
+        122,
+        1044
+      ],
+      [
+        198,
+        1066
+      ]
+    ],
+    "note": "Curved stone gargoyle tail emerging behind bottom-left red cape hem."
+  },
+  "bones": {
+    "wingLeft": {
+      "sigma": 125,
+      "phaseLag": 0.65,
+      "mesh": {
+        "cols": 20,
+        "rows": 34,
+        "x0": 0,
+        "y0": 40,
+        "x1": 385,
+        "y1": 965
+      },
+      "joints": [
+        [
+          318,
+          212
+        ],
+        [
+          262,
+          136
+        ],
+        [
+          170,
+          278
+        ],
+        [
+          96,
+          515
+        ],
+        [
+          116,
+          845
+        ]
+      ],
+      "note": "Viewer's-left stone gargoyle wing behind red shoulder cape and torso."
+    },
+    "wingRight": {
+      "sigma": 125,
+      "phaseLag": 0.65,
+      "mesh": {
+        "cols": 20,
+        "rows": 34,
+        "x0": 480,
+        "y0": 30,
+        "x1": 864,
+        "y1": 945
+      },
+      "joints": [
+        [
+          522,
+          204
+        ],
+        [
+          588,
+          118
+        ],
+        [
+          685,
+          255
+        ],
+        [
+          748,
+          495
+        ],
+        [
+          690,
+          825
+        ]
+      ],
+      "note": "Viewer's-right stone gargoyle wing behind right shoulder and arm."
+    }
+  }
+}

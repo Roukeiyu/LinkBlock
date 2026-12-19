@@ -418,7 +418,40 @@ function initSkin(layerId: string, spec: RigBoneChain, image: HTMLImageElement, 
   };
 }
 
-function deformSkin(skin: SkinRuntime) {
+function constrainSkinToCanvas(skin: SkinRuntime, width: number, height: number) {
+  const cols = skin.spec.mesh.cols;
+  const rows = skin.spec.mesh.rows;
+  const nx = cols + 1;
+  const used = new Uint8Array(skin.rest.length / 2);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (!skin.quads[row * cols + col]) continue;
+      const a = row * nx + col;
+      used[a] = 1;
+      used[a + 1] = 1;
+      used[a + nx] = 1;
+      used[a + nx + 1] = 1;
+    }
+  }
+  let scale = 1;
+  const limit = (rest: number, deformed: number, min: number, max: number) => {
+    if (deformed < min && deformed < rest) scale = Math.min(scale, (min - rest) / (deformed - rest));
+    if (deformed > max && deformed > rest) scale = Math.min(scale, (max - rest) / (deformed - rest));
+  };
+  for (let i = 0; i < used.length; i++) {
+    if (!used[i]) continue;
+    limit(skin.rest[i * 2]!, skin.deformed[i * 2]!, 1, width - 1);
+    limit(skin.rest[i * 2 + 1]!, skin.deformed[i * 2 + 1]!, 1, height - 1);
+  }
+  if (!(scale < 1)) return;
+  scale = Math.max(0, scale);
+  for (let i = 0; i < used.length; i++) {
+    skin.deformed[i * 2] = skin.rest[i * 2]! + (skin.deformed[i * 2]! - skin.rest[i * 2]!) * scale;
+    skin.deformed[i * 2 + 1] = skin.rest[i * 2 + 1]! + (skin.deformed[i * 2 + 1]! - skin.rest[i * 2 + 1]!) * scale;
+  }
+}
+
+function deformSkin(skin: SkinRuntime, width: number, height: number) {
   const live = solveBones(skin.chain, skin.theta);
   skin.live = live;
   const bones = skin.chain.bones.length;
@@ -429,6 +462,38 @@ function deformSkin(skin: SkinRuntime) {
     const point = skinPoint(skin.chain, px, py, weights, skin.pin[i]!, live);
     skin.deformed[i * 2] = point.x;
     skin.deformed[i * 2 + 1] = point.y;
+  }
+  constrainSkinToCanvas(skin, width, height);
+  // 泽菲尔的后摆盖住身体上的矩形缺口。摆动超过约 20px 就会露出缺口，所以把位移收在遮盖范围内。
+  if (skin.layerId === 'togaBack') limitSkinTravel(skin, 8);
+}
+
+function limitSkinTravel(skin: SkinRuntime, maxMove: number) {
+  const cols = skin.spec.mesh.cols;
+  const rows = skin.spec.mesh.rows;
+  const nx = cols + 1;
+  const used = new Uint8Array(skin.rest.length / 2);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (!skin.quads[row * cols + col]) continue;
+      const a = row * nx + col;
+      used[a] = 1;
+      used[a + 1] = 1;
+      used[a + nx] = 1;
+      used[a + nx + 1] = 1;
+    }
+  }
+  let worst = 0;
+  for (let i = 0; i < used.length; i++) {
+    if (!used[i]) continue;
+    const moved = Math.hypot(skin.deformed[i * 2]! - skin.rest[i * 2]!, skin.deformed[i * 2 + 1]! - skin.rest[i * 2 + 1]!);
+    if (moved > worst) worst = moved;
+  }
+  if (!(worst > maxMove)) return;
+  const scale = maxMove / worst;
+  for (let i = 0; i < used.length; i++) {
+    skin.deformed[i * 2] = skin.rest[i * 2]! + (skin.deformed[i * 2]! - skin.rest[i * 2]!) * scale;
+    skin.deformed[i * 2 + 1] = skin.rest[i * 2 + 1]! + (skin.deformed[i * 2 + 1]! - skin.rest[i * 2 + 1]!) * scale;
   }
 }
 
@@ -767,7 +832,8 @@ void main() {
           : layer.id === 'earRight' ? mul(view, earRM)
           : layer.id === 'crownBack' || layer.id.endsWith('Back') ? mul(view, headM)
           : view;
-        drawSingle(texture, quad, mvp);
+        const mesh = layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' || layer.id.endsWith('Back') ? quad : body;
+        drawSingle(texture, mesh, mvp);
       }
     },
     release() {
@@ -804,13 +870,12 @@ function createCanvasPainter(canvas: HTMLCanvasElement, rig: LoadedRig): RigPain
     ctx.drawImage(image, 0, 0, rig.width, rig.height);
     ctx.restore();
   }
-  function drawBody(amount: number, amp: number) {
+  function drawBody(amount: number, amp: number, image = images.get('body')) {
     const bands = 72;
     const y0 = 170;
     const span = rig.height - y0;
     const cx = BREATH.chestX * rig.width;
-    const body = images.get('body');
-    if (!body) return;
+    if (!image) return;
     for (let i = 0; i < bands; i++) {
       const top = y0 + (span * i) / bands;
       const bot = y0 + (span * (i + 1)) / bands;
@@ -825,7 +890,7 @@ function createCanvasPainter(canvas: HTMLCanvasElement, rig: LoadedRig): RigPain
       sceneCtx.rect(0, Math.min(top, top + dy) - 3, rig.width, bot - top + 8);
       sceneCtx.clip();
       sceneCtx.setTransform(sx, 0, 0, 1, cx - sx * cx, dy);
-      sceneCtx.drawImage(body, 0, 0, rig.width, rig.height);
+      sceneCtx.drawImage(image, 0, 0, rig.width, rig.height);
       sceneCtx.restore();
     }
   }
@@ -896,8 +961,14 @@ function createCanvasPainter(canvas: HTMLCanvasElement, rig: LoadedRig): RigPain
       if (rig.talk) paint(faceCtx, rig.talk, headM, pose.mouth[2]);
       faceCtx.globalCompositeOperation = 'source-over';
       if (rig.blink) paint(faceCtx, rig.blink, headM, pose.blink);
+      let drewHead = false;
       for (const layer of rig.layers) {
-        if (layer.id === 'head') continue;
+        if (layer.id === 'head') {
+          sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+          sceneCtx.drawImage(face, 0, 0);
+          drewHead = true;
+          continue;
+        }
         const skin = skins.get(layer.id);
         if (skin) {
           drawSkin(sceneCtx, skin, layer.image);
@@ -907,14 +978,19 @@ function createCanvasPainter(canvas: HTMLCanvasElement, rig: LoadedRig): RigPain
           drawBody(pose.breath, pose.breathAmp);
           continue;
         }
-        const matrix = layer.id === 'earLeft' ? earLM
-          : layer.id === 'earRight' ? earRM
-          : layer.id === 'crownBack' || layer.id.endsWith('Back') ? headM
-          : Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
-        paint(sceneCtx, layer.image, matrix, 1);
+        if (layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' || layer.id.endsWith('Back')) {
+          const matrix = layer.id === 'earLeft' ? earLM
+            : layer.id === 'earRight' ? earRM
+            : headM;
+          paint(sceneCtx, layer.image, matrix, 1);
+        } else {
+          drawBody(pose.breath, pose.breathAmp, layer.image);
+        }
       }
-      sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
-      sceneCtx.drawImage(face, 0, 0);
+      if (!drewHead) {
+        sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+        sceneCtx.drawImage(face, 0, 0);
+      }
       screen.setTransform(1, 0, 0, 1, 0, 0);
       screen.clearRect(0, 0, canvas.width, canvas.height);
       screen.setTransform(layout.imgW / rig.width, 0, 0, layout.imgH / rig.height, layout.dx, layout.dy);
@@ -1045,7 +1121,7 @@ export function mountLayeredRig(host: {
         skin.theta.fill(0);
         skin.vel.fill(0);
       } else stepSkinBones(skin, dt || 0.016);
-      deformSkin(skin);
+      deformSkin(skin, rig.width, rig.height);
     }
     const mouth: [number, number, number] = paint.talks.length > 1
       ? [paint.closed, paint.talks[0] ?? 0, paint.talks[paint.talks.length - 1] ?? 0]

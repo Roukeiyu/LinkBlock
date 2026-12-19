@@ -1,0 +1,74 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "cape",
+      "file": "14-monster-cape.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "14-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "head",
+      "file": "14-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.5069,
+        0.1319
+      ],
+      "pivotPx": [
+        438,
+        152
+      ],
+      "note": "serpent upper cervical neck socket below 3/4 jawline"
+    }
+  },
+  "bones": {
+    "cape": {
+      "sigma": 105,
+      "phaseLag": 0.8,
+      "mesh": {
+        "cols": 16,
+        "rows": 28,
+        "x0": 555,
+        "y0": 215,
+        "x1": 765,
+        "y1": 760
+      },
+      "joints": [
+        [
+          605,
+          255
+        ],
+        [
+          635,
+          365
+        ],
+        [
+          662,
+          475
+        ],
+        [
+          668,
+          585
+        ],
+        [
+          640,
+          695
+        ]
+      ],
+      "note": "Flowing dark purple cloak & hair veil hanging behind viewer's-right arm."
+    }
+  }
+}

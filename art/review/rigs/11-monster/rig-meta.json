@@ -1,0 +1,104 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "haoriLeft",
+      "file": "11-monster-haori-left.webp"
+    },
+    {
+      "z": 1,
+      "id": "haoriRight",
+      "file": "11-monster-haori-right.webp"
+    },
+    {
+      "z": 2,
+      "id": "body",
+      "file": "11-monster-body.webp"
+    },
+    {
+      "z": 3,
+      "id": "head",
+      "file": "11-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4977,
+        0.1441
+      ],
+      "pivotPx": [
+        430,
+        166
+      ],
+      "note": "chitin neck joint centered between kimono lapels"
+    }
+  },
+  "bones": {
+    "haoriLeft": {
+      "sigma": 120,
+      "phaseLag": 0.72,
+      "mesh": {
+        "cols": 14,
+        "rows": 20,
+        "x0": 60,
+        "y0": 660,
+        "x1": 310,
+        "y1": 1116
+      },
+      "joints": [
+        [
+          264,
+          708
+        ],
+        [
+          238,
+          830
+        ],
+        [
+          195,
+          955
+        ],
+        [
+          135,
+          1058
+        ]
+      ]
+    },
+    "haoriRight": {
+      "sigma": 135,
+      "phaseLag": 0.85,
+      "mesh": {
+        "cols": 16,
+        "rows": 22,
+        "x0": 570,
+        "y0": 670,
+        "x1": 864,
+        "y1": 1152
+      },
+      "joints": [
+        [
+          638,
+          720
+        ],
+        [
+          678,
+          860
+        ],
+        [
+          735,
+          995
+        ],
+        [
+          805,
+          1110
+        ]
+      ]
+    }
+  }
+}

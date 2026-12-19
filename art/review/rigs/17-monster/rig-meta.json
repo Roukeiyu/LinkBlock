@@ -1,0 +1,74 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "hairBack",
+      "file": "17-monster-hair-back.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "17-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "head",
+      "file": "17-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4919,
+        0.1319
+      ],
+      "pivotPx": [
+        425,
+        152
+      ],
+      "note": "cervical neck pivot behind porcelain mask chin"
+    }
+  },
+  "bones": {
+    "hairBack": {
+      "sigma": 100,
+      "phaseLag": 0.72,
+      "mesh": {
+        "cols": 20,
+        "rows": 16,
+        "x0": 415,
+        "y0": 0,
+        "x1": 715,
+        "y1": 215
+      },
+      "joints": [
+        [
+          452,
+          102
+        ],
+        [
+          500,
+          82
+        ],
+        [
+          554,
+          56
+        ],
+        [
+          614,
+          30
+        ],
+        [
+          678,
+          10
+        ]
+      ],
+      "note": "Billowing smoky floating hair plume trailing up-right behind crown."
+    }
+  }
+}

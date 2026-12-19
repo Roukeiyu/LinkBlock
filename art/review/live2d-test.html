@@ -57,7 +57,7 @@ summary::-webkit-details-marker{display:none}
 <header>
   <p>封林 / 美术审阅</p>
   <h1 id="page-title">卢坎魔物版</h1>
-  <p id="page-lead">分层伪 Live2D 预览。可切换 01 卢坎至 07 不知火。尾巴、披风、衣摆和绷带按各自骨骼链做线性混合蒙皮；胸口单独起伏；有耳朵的角色把耳朵和头、口型、眨眼锁在同一套头部运动上。这是审阅页，不进入对局。</p>
+  <p id="page-lead">分层伪 Live2D 预览。可切换 01 卢坎至 20 科斯莫斯。尾巴、披风、衣摆和绷带按各自骨骼链做线性混合蒙皮；胸口单独起伏；有耳朵的角色把耳朵和头、口型、眨眼锁在同一套头部运动上。这是审阅页，不进入对局。</p>
   <nav aria-label="审阅">
     <a href="rewards.html">奖励图片</a>
     <a href="enemies.html">Boss / 小怪 / 玩家</a>
@@ -146,7 +146,46 @@ const CAST = [
   { id: '5-monster', num: '05', name: '哈伦' },
   { id: '6-monster', num: '06', name: '涅里翁' },
   { id: '7-monster', num: '07', name: '不知火' },
+  { id: '8-monster', num: '08', name: '阿斯蒙蒂斯' },
+  { id: '9-monster', num: '09', name: '维斯珀' },
+  { id: '10-monster', num: '10', name: '卡利班' },
+  { id: '11-monster', num: '11', name: '天照' },
+  { id: '12-monster', num: '12', name: '奥里昂' },
+  { id: '13-monster', num: '13', name: '泽菲尔' },
+  { id: '14-monster', num: '14', name: '巴尔' },
+  { id: '15-monster', num: '15', name: '诺克斯' },
+  { id: '16-monster', num: '16', name: '皮拉利斯' },
+  { id: '17-monster', num: '17', name: '塞莱斯特' },
+  { id: '18-monster', num: '18', name: '卡穆伊' },
+  { id: '19-monster', num: '19', name: '凯尔' },
+  { id: '20-monster', num: '20', name: '科斯莫斯' },
 ];
+const LAYER_LABELS = {
+  tail: '尾巴',
+  body: '身体',
+  crownBack: '头顶后层',
+  earLeft: '左耳',
+  earRight: '右耳',
+  head: '头',
+  bandages: '绷带',
+  coatLeft: '左衣摆',
+  coatRight: '右衣摆',
+  capeBack: '披风',
+  cape: '披风',
+  wingLeft: '左翼',
+  wingRight: '右翼',
+  haoriLeft: '左羽织',
+  haoriRight: '右羽织',
+  cardiganLeft: '左开衫',
+  cardiganRight: '右开衫',
+  togaBack: '托加后摆',
+  togaFront: '托加前摆',
+  hairBack: '后发',
+  mane: '鬃毛',
+};
+function layerLabel(id) {
+  return LAYER_LABELS[id] || id;
+}
 function currentRigId() {
   const value = new URLSearchParams(location.search).get('rig');
   return CAST.some(item => item.id === value) ? value : '1-monster';
@@ -1162,7 +1201,7 @@ async function startGenericRig(id) {
   images.talk = await optional(`${stem}-talk.webp`);
   images.blink = await optional(`${stem}-blink.webp`);
   const layerList = document.querySelector('#layer-list');
-  if (layerList) layerList.textContent = `层次：${layers.map(layer => layer.id).join(' → ')} → 口型 / 眨眼`;
+  if (layerList) layerList.textContent = `层次：${layers.map(layer => layerLabel(layer.id)).join(' → ')} → 口型 / 眨眼`;
   const pivotOf = (key, fallback) => {
     const pivot = meta.pivots?.[key]?.pivot;
     return pivot ? [pivot[0] * W, pivot[1] * H] : fallback;
@@ -1319,6 +1358,56 @@ async function startGenericRig(id) {
     }
     return { x, y };
   }
+  function constrainSkinToCanvas(skin) {
+    const cols = skin.cols, rows = skin.rows, nx = cols + 1;
+    const used = new Uint8Array(skin.rest.length / 2);
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        if (!skin.quads[row * cols + col]) continue;
+        const a = row * nx + col;
+        used[a] = 1; used[a + 1] = 1; used[a + nx] = 1; used[a + nx + 1] = 1;
+      }
+    }
+    let scale = 1;
+    const limit = (rest, deformed, min, max) => {
+      if (deformed < min && deformed < rest) scale = Math.min(scale, (min - rest) / (deformed - rest));
+      if (deformed > max && deformed > rest) scale = Math.min(scale, (max - rest) / (deformed - rest));
+    };
+    for (let i = 0; i < used.length; i++) {
+      if (!used[i]) continue;
+      limit(skin.rest[i * 2], skin.deformed[i * 2], 1, W - 1);
+      limit(skin.rest[i * 2 + 1], skin.deformed[i * 2 + 1], 1, H - 1);
+    }
+    if (!(scale < 1)) return;
+    scale = Math.max(0, scale);
+    for (let i = 0; i < used.length; i++) {
+      skin.deformed[i * 2] = skin.rest[i * 2] + (skin.deformed[i * 2] - skin.rest[i * 2]) * scale;
+      skin.deformed[i * 2 + 1] = skin.rest[i * 2 + 1] + (skin.deformed[i * 2 + 1] - skin.rest[i * 2 + 1]) * scale;
+    }
+  }
+  function limitSkinTravel(skin, maxMove) {
+    const cols = skin.cols, rows = skin.rows, nx = cols + 1;
+    const used = new Uint8Array(skin.rest.length / 2);
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        if (!skin.quads[row * cols + col]) continue;
+        const a = row * nx + col;
+        used[a] = 1; used[a + 1] = 1; used[a + nx] = 1; used[a + nx + 1] = 1;
+      }
+    }
+    let worst = 0;
+    for (let i = 0; i < used.length; i++) {
+      if (!used[i]) continue;
+      const moved = Math.hypot(skin.deformed[i * 2] - skin.rest[i * 2], skin.deformed[i * 2 + 1] - skin.rest[i * 2 + 1]);
+      if (moved > worst) worst = moved;
+    }
+    if (!(worst > maxMove)) return;
+    const scale = maxMove / worst;
+    for (let i = 0; i < used.length; i++) {
+      skin.deformed[i * 2] = skin.rest[i * 2] + (skin.deformed[i * 2] - skin.rest[i * 2]) * scale;
+      skin.deformed[i * 2 + 1] = skin.rest[i * 2 + 1] + (skin.deformed[i * 2 + 1] - skin.rest[i * 2 + 1]) * scale;
+    }
+  }
   function deformSkin(skin) {
     const live = solveSkin(skin, skin.theta);
     skin.live = live;
@@ -1334,6 +1423,8 @@ async function startGenericRig(id) {
       if (moved > maxMove) maxMove = moved;
       if (skin.pin[i] >= 0.99 && moved > rootMove) rootMove = moved;
     }
+    constrainSkinToCanvas(skin);
+    if (skin.layerId === 'togaBack') limitSkinTravel(skin, 8);
     skin.probe = {
       anchor: rootMove, near: rootMove, root: Math.hypot(live[0].x - skin.chain.bones[0].ax, live[0].y - skin.chain.bones[0].ay),
       maxMove, len: skin.chain.len,
@@ -1689,7 +1780,8 @@ async function startGenericRig(id) {
             : layer.id === 'earRight' ? mul(view, earRM)
             : layer.id === 'crownBack' || layer.id.endsWith('Back') ? mul(view, headM)
             : view;
-          drawSingle(texture, quad, mvp);
+          const mesh = layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' || layer.id.endsWith('Back') ? quad : body;
+          drawSingle(texture, mesh, mvp);
         }
       },
     };
@@ -1714,9 +1806,8 @@ async function startGenericRig(id) {
       ctx.drawImage(image, 0, 0, W, H);
       ctx.restore();
     }
-    function drawBody(amount, amp) {
-      const body = images.body;
-      if (!body) return;
+    function drawBody(amount, amp, image = images.body) {
+      if (!image) return;
       const bands = 72, y0 = 170, span = H - y0, cx = BREATH.chestX * W;
       for (let i = 0; i < bands; i++) {
         const top = y0 + (span * i) / bands, bot = y0 + (span * (i + 1)) / bands, mid = (top + bot) / 2;
@@ -1727,7 +1818,7 @@ async function startGenericRig(id) {
         sceneCtx.rect(0, Math.min(top, top + dy) - 3, W, bot - top + 8);
         sceneCtx.clip();
         sceneCtx.setTransform(sx, 0, 0, 1, cx - sx * cx, dy);
-        sceneCtx.drawImage(body, 0, 0, W, H);
+        sceneCtx.drawImage(image, 0, 0, W, H);
         sceneCtx.restore();
       }
     }
@@ -1786,19 +1877,28 @@ async function startGenericRig(id) {
         faceCtx.globalCompositeOperation = 'source-over';
         paint(faceCtx, images.blink, headM, pose.blink);
         const skinById = new Map(skins.map(skin => [skin.layerId, skin]));
+        let drewHead = false;
         for (const layer of layers) {
-          if (layer.id === 'head') continue;
+          if (layer.id === 'head') {
+            sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+            sceneCtx.drawImage(face, 0, 0);
+            drewHead = true;
+            continue;
+          }
           const skin = skinById.get(layer.id);
           if (skin) { drawSkin(sceneCtx, skin); continue; }
           if (layer.id === 'body') { drawBody(pose.breath, pose.breathAmp); continue; }
-          const matrix = layer.id === 'earLeft' ? earLM
-            : layer.id === 'earRight' ? earRM
-            : layer.id === 'crownBack' || layer.id.endsWith('Back') ? headM
-            : Float32Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
-          paint(sceneCtx, images[layer.id], matrix, 1);
+          if (layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' || layer.id.endsWith('Back')) {
+            const matrix = layer.id === 'earLeft' ? earLM : layer.id === 'earRight' ? earRM : headM;
+            paint(sceneCtx, images[layer.id], matrix, 1);
+          } else {
+            drawBody(pose.breath, pose.breathAmp, images[layer.id]);
+          }
         }
-        sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
-        sceneCtx.drawImage(face, 0, 0);
+        if (!drewHead) {
+          sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+          sceneCtx.drawImage(face, 0, 0);
+        }
         const fbW = stage.width, fbH = stage.height;
         const s = Math.min(fbW / W, fbH / H) * 0.98;
         screen.setTransform(1, 0, 0, 1, 0, 0);

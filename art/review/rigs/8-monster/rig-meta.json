@@ -1,0 +1,74 @@
+{
+  "canvas": {
+    "width": 864,
+    "height": 1152
+  },
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "cape",
+      "file": "8-monster-cape.webp"
+    },
+    {
+      "z": 1,
+      "id": "body",
+      "file": "8-monster-body.webp"
+    },
+    {
+      "z": 2,
+      "id": "head",
+      "file": "8-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4884,
+        0.1719
+      ],
+      "pivotPx": [
+        422,
+        198
+      ],
+      "note": "ice-crystal cervical neck socket behind lower beard"
+    }
+  },
+  "bones": {
+    "cape": {
+      "sigma": 115,
+      "phaseLag": 0.8,
+      "mesh": {
+        "cols": 16,
+        "rows": 30,
+        "x0": 95,
+        "y0": 265,
+        "x1": 365,
+        "y1": 940
+      },
+      "joints": [
+        [
+          262,
+          300
+        ],
+        [
+          238,
+          445
+        ],
+        [
+          220,
+          590
+        ],
+        [
+          210,
+          735
+        ],
+        [
+          220,
+          870
+        ]
+      ],
+      "note": "Flowing fur mantle/cape hanging behind left arm, hip, and left thigh."
+    }
+  }
+}
