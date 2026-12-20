@@ -1336,6 +1336,9 @@ test('lukan rig masters stay byte-identical in the review publish', () => {
   expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain("{ id: '8-monster', num: '08', name: '阿斯蒙蒂斯' }");
   expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain("{ id: '20-monster', num: '20', name: '科斯莫斯' }");
   expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain('01 卢坎至 20 科斯莫斯');
+  expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain('id="breath" type="range" min="0" max="2" step="0.01" value="0.5"');
+  expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain('id="breath-rate" type="range" min="0.4" max="2.5" step="0.01" value="1"');
+  expect(readFileSync(resolve('public/review/rig-breath.js'), 'utf8')).toContain('IDLE_BREATH_AMP');
 });
 
 test('monster rig masters 02-20 stay byte-identical in the review publish', () => {
@@ -1923,4 +1926,34 @@ test('game standee keeps 凯尔 canvas-edge wings moving', async ({ page }) => {
   });
   expect(motion.frames).toBe(24);
   expect(motion.changed).toBeGreaterThan(12);
+});
+
+test('live2d breathing defaults to half amplitude and follows personality moods', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/review/live2d-test.html');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await expect(page.locator('#breath')).toHaveValue('0.5');
+  await expect(page.locator('#breath-rate')).toHaveValue('1');
+  await expect(page.locator('#breath-out')).toHaveText('0.50');
+  await expect(page.locator('#breath-note')).toContainText('一半');
+  await page.getByRole('button', { name: '害羞' }).click();
+  await expect(page.locator('#breath-note')).toContainText('卢坎');
+  await expect(page.locator('#breath-rate')).not.toHaveValue('1');
+  await expect.poll(async () => page.evaluate(() => (window as unknown as { __rigPose: () => { breathRate: number; breathEmotion: string } }).__rigPose().breathEmotion)).toBe('shy');
+  await expect.poll(async () => page.evaluate(() => (window as unknown as { __rigPose: () => { breathRate: number } }).__rigPose().breathRate)).toBeGreaterThan(1.2);
+
+  await page.goto('/review/live2d-test.html?rig=18-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await page.getByRole('button', { name: '生气' }).click();
+  await expect(page.locator('#breath-note')).toContainText('卡穆伊');
+  await expect.poll(async () => page.evaluate(() => (window as unknown as { __rigPose: () => { breathRate: number } }).__rigPose().breathRate)).toBeGreaterThan(1.4);
+
+  await page.goto('/review/live2d-test.html?rig=20-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await page.getByRole('button', { name: '害羞' }).click();
+  await expect(page.locator('#breath-note')).toContainText('科斯莫斯');
+  await expect(page.locator('#breath')).toHaveValue('0.5');
+  expect(errors).toEqual([]);
 });
