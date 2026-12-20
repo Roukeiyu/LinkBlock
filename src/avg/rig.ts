@@ -78,9 +78,90 @@ export function isManeLayer(layerId: string): boolean {
   return layerId === 'mane' || layerId === 'maneBack';
 }
 
-/** Smoke, mist, and energy manes are shaded as turbulence, not hinged bone chains. */
+/** Long head-attached hair, manes, and smoke plumes that should trail the skull. */
+export function isLongHairLayer(layerId: string): boolean {
+  return layerId === 'hairBack' || isManeLayer(layerId) || layerId.startsWith('hair');
+}
+
+/** Smoke, mist, and energy manes keep turbulence shading; long hair also uses a bone chain. */
 export function isMistLayer(layerId: string): boolean {
-  return layerId === 'hairBack' || isManeLayer(layerId) || layerId.startsWith('mist') || layerId.startsWith('smoke');
+  return isLongHairLayer(layerId) || layerId.startsWith('mist') || layerId.startsWith('smoke');
+}
+
+export interface HairFollowDrive {
+  omegaN: number;
+  zeta: number;
+  waveDeg: number;
+  phase: number;
+  freqMul: number;
+  lagGain: number;
+  velGain: number;
+  bobGain: number;
+}
+
+/** Distinct lag, damping, and wave so layered manes read as separate volumes. */
+export function hairFollowDrive(layerId: string): HairFollowDrive {
+  if (layerId === 'maneBack') {
+    return { omegaN: 7.4, zeta: 0.44, waveDeg: 6.6, phase: 1.92, freqMul: 0.84, lagGain: 1.22, velGain: 0.092, bobGain: 1.18 };
+  }
+  if (layerId === 'mane') {
+    return { omegaN: 10.6, zeta: 0.58, waveDeg: 5.1, phase: 1.05, freqMul: 0.93, lagGain: 0.9, velGain: 0.06, bobGain: 0.86 };
+  }
+  if (layerId === 'hairBack') {
+    return { omegaN: 8.6, zeta: 0.7, waveDeg: 2.8, phase: 0.64, freqMul: 0.9, lagGain: 0.7, velGain: 0.046, bobGain: 0.68 };
+  }
+  return { omegaN: 9.1, zeta: 0.6, waveDeg: 4.2, phase: 0.38, freqMul: 1, lagGain: 0.84, velGain: 0.054, bobGain: 0.8 };
+}
+
+export interface HairFollowState {
+  rot: number;
+  rotVel: number;
+  dy: number;
+  dyVel: number;
+  ready: boolean;
+}
+
+export function createHairFollow(): HairFollowState {
+  return { rot: 0, rotVel: 0, dy: 0, dyVel: 0, ready: false };
+}
+
+/** Critically minded spring so hair trails a tilt, then settles without snapping. */
+export function stepHairFollow(
+  state: HairFollowState,
+  targetRot: number,
+  targetDy: number,
+  dt: number,
+  omegaN: number,
+  zeta: number,
+): HairFollowState {
+  if (!state.ready) {
+    state.rot = targetRot;
+    state.dy = targetDy;
+    state.rotVel = 0;
+    state.dyVel = 0;
+    state.ready = true;
+    return state;
+  }
+  const steps = Math.max(1, Math.ceil(Math.max(dt, 0) / 0.008));
+  const h = Math.max(dt, 0) / steps;
+  const omega = Math.max(3.2, omegaN);
+  const dampZ = Math.min(1.45, Math.max(0.18, zeta));
+  for (let step = 0; step < steps; step++) {
+    const accRot = omega * omega * (targetRot - state.rot) - 2 * dampZ * omega * state.rotVel;
+    state.rotVel += accRot * h;
+    state.rot += state.rotVel * h;
+    const bobOmega = omega * 1.12;
+    const accDy = bobOmega * bobOmega * (targetDy - state.dy) - 2 * dampZ * bobOmega * state.dyVel;
+    state.dyVel += accDy * h;
+    state.dy += state.dyVel * h;
+  }
+  return state;
+}
+
+/** Root stays quiet; mid-to-tip bones carry the traveling wave. */
+export function hairWaveShare(tip: number): number {
+  const t = Math.min(1, Math.max(0, tip));
+  return t * t * (0.28 + 0.72 * t);
 }
 
 /** Mane sheets stay close to the shoulder; trailing locks lag the upper crest. */
@@ -348,6 +429,11 @@ interface SkinRuntime {
   phase: number;
   wingOpen: number;
   wingFlap: number;
+  follow: HairFollowState;
+  attachRot: number;
+  attachDy: number;
+  attachPx: number;
+  attachPy: number;
 }
 
 interface LayerImage {
@@ -487,6 +573,11 @@ function initSkin(layerId: string, spec: RigBoneChain, image: HTMLImageElement, 
     phase: 0,
     wingOpen: 0,
     wingFlap: 0,
+    follow: createHairFollow(),
+    attachRot: 0,
+    attachDy: 0,
+    attachPx: 0,
+    attachPy: 0,
   };
 }
 
@@ -535,11 +626,53 @@ function deformSkin(skin: SkinRuntime, width: number, height: number) {
     skin.deformed[i * 2] = point.x;
     skin.deformed[i * 2 + 1] = point.y;
   }
-  constrainSkinToCanvas(skin, width, height);
+  if (!isLongHairLayer(skin.layerId)) constrainSkinToCanvas(skin, width, height);
   // 泽菲尔的后摆盖住身体上的矩形缺口。摆动超过约 20px 就会露出缺口，所以把位移收在遮盖范围内。
   if (skin.layerId === 'togaBack') limitSkinTravel(skin, 8);
   // 后衣摆贴在两腿之间，只做贴地的轻摆，避免左右甩出衣摆轮廓。
   if (skin.layerId === 'coatBack') limitSkinTravel(skin, 10);
+  if (isLongHairLayer(skin.layerId)) attachHairToHead(skin);
+}
+
+function chainTipAt(chain: BoneChain, px: number, py: number): number {
+  let best = 0;
+  let bestD = Infinity;
+  let walked = 0;
+  for (let k = 0; k < chain.bones.length; k++) {
+    const bone = chain.bones[k]!;
+    const vx = px - bone.ax, vy = py - bone.ay;
+    let t = (vx * bone.dx + vy * bone.dy) / (bone.len * bone.len);
+    if (t < 0) t = 0;
+    else if (t > 1) t = 1;
+    const d = Math.hypot(px - (bone.ax + bone.dx * t), py - (bone.ay + bone.dy * t));
+    if (d < bestD) {
+      bestD = d;
+      best = chain.len > 0 ? (walked + t * bone.len) / chain.len : 0;
+    }
+    walked += bone.len;
+  }
+  return best;
+}
+
+/** Glue the scalp to the current head pose; tips keep the lagged wave. */
+function attachHairToHead(skin: SkinRuntime) {
+  const drive = hairFollowDrive(skin.layerId);
+  const headM = mul(
+    translated(0, skin.attachDy),
+    around(skin.attachPx, skin.attachPy, skin.attachRot, 1, 1),
+  );
+  const bobLag = (skin.follow.dy - skin.attachDy) * drive.bobGain;
+  const count = skin.rest.length / 2;
+  for (let i = 0; i < count; i++) {
+    const pin = skin.pin[i]!;
+    const tip = chainTipAt(skin.chain, skin.rest[i * 2]!, skin.rest[i * 2 + 1]!);
+    const share = hairWaveShare(tip) * (1 - pin);
+    const [x, y] = transformPoint(headM, skin.deformed[i * 2]!, skin.deformed[i * 2 + 1]!);
+    skin.deformed[i * 2] = x;
+    const nextY = y + bobLag * share;
+    // 塞莱斯特的雾发贴着画布顶边，上抬会切出一条硬边。
+    skin.deformed[i * 2 + 1] = skin.layerId === 'hairBack' ? Math.max(0, nextY) : nextY;
+  }
 }
 
 function limitSkinTravel(skin: SkinRuntime, maxMove: number) {
@@ -576,7 +709,7 @@ function stepSkinBones(skin: SkinRuntime, dt: number) {
   const steps = Math.max(1, Math.ceil(dt / 0.008));
   const h = dt / steps;
   const whip = skin.material === 'tail' ? 1 : skin.material === 'wing' ? 0.12 : skin.material === 'light' ? 0.45 : 0.16;
-  const limit = skin.material === 'wing' ? 0.28 : 1.55;
+  const limit = isLongHairLayer(skin.layerId) ? 0.22 : skin.material === 'wing' ? 0.28 : 1.55;
   for (let step = 0; step < steps; step++) {
     for (let k = 0; k < bones; k++) {
       const tip = bones === 1 ? 1 : k / (bones - 1);
@@ -597,6 +730,35 @@ function stepSkinBones(skin: SkinRuntime, dt: number) {
   }
 }
 
+function driveHairMotion(
+  skin: SkinRuntime,
+  motionDt: number,
+  happyBlend: number,
+  sadBlend: number,
+  headRot: number,
+  headOmega: number,
+) {
+  const bones = skin.chain.bones.length;
+  const drive = hairFollowDrive(skin.layerId);
+  const pair = skinPairDrive(skin.layerId);
+  const ampScale = 1 + happyBlend * 0.42 - sadBlend * 0.55;
+  skin.phase += motionDt * (1.18 + happyBlend * 0.34 - sadBlend * 0.28) * drive.freqMul;
+  const lag = (skin.follow.rot - headRot) * drive.lagGain;
+  const waveAmp = drive.waveDeg * Math.PI / 180 * ampScale * pair.ampMul;
+  const specLag = skin.spec.phaseLag > 0 ? skin.spec.phaseLag : 0.75;
+  for (let k = 0; k < bones; k++) {
+    const tip = bones === 1 ? 1 : k / (bones - 1);
+    const share = hairWaveShare(tip);
+    const wave = Math.sin(skin.phase + drive.phase - k * specLag);
+    const drift = Math.sin(skin.phase * 0.61 + drive.phase * 1.3 - k * specLag * 0.85);
+    const follow = lag * (k === 0 ? 0.03 : 0.2 + 0.8 * tip);
+    const vel = -headOmega * drive.velGain * tip;
+    skin.targets[k] = wave * waveAmp * (0.1 + 0.9 * share) + drift * waveAmp * 0.26 * share + follow + vel;
+    skin.omegaN[k] = Math.max(3.4, drive.omegaN - tip * 1.35 + happyBlend * 0.7 - sadBlend * 0.9);
+    skin.zeta[k] = Math.min(1.35, drive.zeta + tip * 0.05 + sadBlend * 0.12 - happyBlend * 0.05);
+  }
+}
+
 function driveSkinMotion(
   skin: SkinRuntime,
   motionDt: number,
@@ -605,6 +767,10 @@ function driveSkinMotion(
   ampDeg: number,
   breath: number,
 ) {
+  if (isLongHairLayer(skin.layerId)) {
+    driveHairMotion(skin, motionDt, happyBlend, sadBlend, skin.attachRot, 0);
+    return;
+  }
   const bones = skin.chain.bones.length;
   const pair = skinPairDrive(skin.layerId);
   const ampScale = 1 + happyBlend * 0.55 - sadBlend * 0.72;
@@ -725,8 +891,8 @@ async function loadRigUncached(id: string, asset: (file: string) => string): Pro
     const skins = new Map<string, SkinRuntime>();
     const mists = new Map<string, MistRuntime>();
     for (const layer of layers) {
+      const spec = boneChainFor(meta, layer.id);
       if (isMistLayer(layer.id)) {
-        const spec = boneChainFor(meta, layer.id);
         const root = spec?.joints?.[0];
         const tip = spec?.joints?.[spec.joints.length - 1];
         const anchor: [number, number] = root
@@ -741,9 +907,11 @@ async function loadRigUncached(id: string, asset: (file: string) => string): Pro
           layerId: layer.id, phase: drive.phase, restPhase: drive.phase, freqMul: drive.freqMul, amp: drive.amp, gust: 0,
           anchor, flow: [flow[0] / flowLen, flow[1] / flowLen],
         });
+        if (isLongHairLayer(layer.id) && spec?.joints?.length) {
+          skins.set(layer.id, initSkin(layer.id, spec, layer.image, width, height));
+        }
         continue;
       }
-      const spec = boneChainFor(meta, layer.id);
       if (spec?.joints?.length) skins.set(layer.id, initSkin(layer.id, spec, layer.image, width, height));
     }
     return {
@@ -1064,8 +1232,9 @@ void main() {
           gl.uniform1i(gl.getUniformLocation(mist, 'u_tex'), 0);
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, texture);
-          bindMesh(quad);
-          gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
+          const hairMesh = skinMeshes.get(layer.id);
+          bindMesh(hairMesh ?? quad);
+          gl.drawElements(gl.TRIANGLES, (hairMesh ?? quad).count, gl.UNSIGNED_SHORT, 0);
           continue;
         }
         const skinMesh = skinMeshes.get(layer.id);
@@ -1298,6 +1467,8 @@ export function mountLayeredRig(host: {
   let phaseB = 1.2;
   let followLift = 0;
   let last = 0;
+  let lastHeadRot = 0;
+  let headOmega = 0;
 
   function size(): Layout | null {
     const w = host.base.clientWidth;
@@ -1338,14 +1509,37 @@ export function mountLayeredRig(host: {
     const nod = Math.sin((last || 0) / 560) * (1.15 * Math.PI / 180) * breath;
     const headRot = paint.reducedMotion ? droop : sway * (TILT_DEG * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
     const droopY = 8 * sadBlend;
+    const headDyTotal = headDy + droopY;
+    const stepDt = dt || 0.016;
+    headOmega = paint.reducedMotion ? 0 : (headRot - lastHeadRot) / stepDt;
+    lastHeadRot = headRot;
+    const [headPx, headPy] = pivotPx(rig.meta, 'head', rig.width, rig.height, [rig.width * 0.45, rig.height * 0.2]);
     for (const skin of rig.skins.values()) {
-      driveSkinMotion(skin, motionDt, happyBlend, sadBlend, TAIL_DEG, breath);
+      if (isLongHairLayer(skin.layerId)) {
+        const drive = hairFollowDrive(skin.layerId);
+        skin.attachRot = headRot;
+        skin.attachDy = headDyTotal;
+        skin.attachPx = headPx;
+        skin.attachPy = headPy;
+        if (paint.reducedMotion) {
+          skin.follow.rot = headRot;
+          skin.follow.dy = headDyTotal;
+          skin.follow.rotVel = 0;
+          skin.follow.dyVel = 0;
+          skin.follow.ready = true;
+        } else {
+          stepHairFollow(skin.follow, headRot, headDyTotal, stepDt, drive.omegaN, drive.zeta);
+        }
+        driveHairMotion(skin, motionDt, happyBlend, sadBlend, headRot, headOmega);
+      } else {
+        driveSkinMotion(skin, motionDt, happyBlend, sadBlend, TAIL_DEG, breath);
+      }
       if (paint.reducedMotion) {
         skin.theta.fill(0);
         skin.vel.fill(0);
         skin.wingOpen = 0;
         skin.wingFlap = 0;
-      } else stepSkinBones(skin, dt || 0.016);
+      } else stepSkinBones(skin, stepDt);
       deformSkin(skin, rig.width, rig.height);
     }
     const mistAmp = paint.reducedMotion ? 0 : 1 + happyBlend * 0.28 - sadBlend * 0.35;

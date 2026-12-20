@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { resolveStandeeRig, standeeRigMetaFile } from './art';
 import {
-  boneChainFor, boneWeightsAt, buildBoneChain, headDiffFiles, isManeLayer, isMistLayer, mistDrive, parseRigMeta,
+  boneChainFor, boneWeightsAt, buildBoneChain, createHairFollow, hairFollowDrive, hairWaveShare, headDiffFiles,
+  isLongHairLayer, isManeLayer, isMistLayer, mistDrive, parseRigMeta,
   rigMoodFromExpression, rootPin, skinMaterialOf, skinPairDrive, skinPoint, solveBones,
-  standeeRigFolder, standeeRigId, wingLiftSign,
+  standeeRigFolder, standeeRigId, stepHairFollow, wingLiftSign,
 } from './rig';
 
 const META = JSON.parse(readFileSync(new URL('../../art/review/rigs/1-monster/rig-meta.json', import.meta.url), 'utf8'));
@@ -214,6 +215,10 @@ describe('monster rig material audit', () => {
     expect(isMistLayer('hairBack')).toBe(true);
     expect(isMistLayer('mane')).toBe(true);
     expect(isMistLayer('maneBack')).toBe(true);
+    expect(isLongHairLayer('hairBack')).toBe(true);
+    expect(isLongHairLayer('mane')).toBe(true);
+    expect(isLongHairLayer('maneBack')).toBe(true);
+    expect(isLongHairLayer('crownBack')).toBe(false);
     expect(isManeLayer('maneBack')).toBe(true);
     expect(skinMaterialOf('hairBack')).toBe('mist');
     expect(skinMaterialOf('mane')).toBe('mist');
@@ -233,5 +238,42 @@ describe('monster rig material audit', () => {
     expect(skinPairDrive('coatBack').phase).toBeLessThan(skinPairDrive('coatRight').phase);
     expect(skinPairDrive('coatBack').ampMul).toBeLessThan(skinPairDrive('coatLeft').ampMul);
     expect(skinPairDrive('coatBack').ampMul).toBeLessThan(0.8);
+  });
+
+  it('finds long head-attached hair only on 塞莱斯特 and 卡穆伊', () => {
+    const found: string[] = [];
+    for (const id of ids) {
+      const raw = JSON.parse(readFileSync(new URL(`../../art/review/rigs/${id}/rig-meta.json`, import.meta.url), 'utf8')) as {
+        zOrder: { id: string }[];
+      };
+      for (const layer of raw.zOrder) {
+        if (isLongHairLayer(layer.id)) found.push(`${id}:${layer.id}`);
+      }
+    }
+    expect(found).toEqual(['17-monster:hairBack', '18-monster:maneBack', '18-monster:mane']);
+  });
+});
+
+describe('head-coupled flowing hair', () => {
+  it('lags a sudden tilt, then settles toward the head', () => {
+    const hair = createHairFollow();
+    stepHairFollow(hair, 0, 0, 0.016, 8.6, 0.7);
+    const target = 12 * Math.PI / 180;
+    stepHairFollow(hair, target, -4, 0.016, 8.6, 0.7);
+    expect(hair.rot).toBeLessThan(target * 0.55);
+    expect(hair.dy).toBeGreaterThan(-4);
+    for (let i = 0; i < 90; i++) stepHairFollow(hair, target, -4, 0.016, 8.6, 0.7);
+    expect(Math.abs(hair.rot - target)).toBeLessThan(0.01);
+    expect(Math.abs(hair.dy + 4)).toBeLessThan(0.08);
+  });
+
+  it('gives 卡穆伊 layered manes distinct lag, and keeps the wave quiet at the root', () => {
+    expect(hairFollowDrive('mane').phase).not.toBe(hairFollowDrive('maneBack').phase);
+    expect(hairFollowDrive('maneBack').omegaN).toBeLessThan(hairFollowDrive('mane').omegaN);
+    expect(hairFollowDrive('maneBack').lagGain).toBeGreaterThan(hairFollowDrive('mane').lagGain);
+    expect(hairFollowDrive('hairBack').waveDeg).toBeLessThan(hairFollowDrive('mane').waveDeg);
+    expect(hairWaveShare(0)).toBe(0);
+    expect(hairWaveShare(0.5)).toBeGreaterThan(0.1);
+    expect(hairWaveShare(1)).toBeGreaterThan(hairWaveShare(0.5));
   });
 });

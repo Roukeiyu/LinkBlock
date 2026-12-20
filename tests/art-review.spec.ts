@@ -1753,8 +1753,8 @@ test('live2d panel hides ear controls on 康拉德 and keeps 塞莱斯特 mist u
         const cx = ox + x * scale;
         const cy = oy + y * scale;
         let hit = false;
-        for (let dy = -8; dy <= 8 && !hit; dy++) {
-          for (let dx = -8; dx <= 8; dx++) {
+        for (let dy = -28; dy <= 28 && !hit; dy++) {
+          for (let dx = -28; dx <= 28; dx++) {
             if (sample(rendered.data, rendered.width, cx + dx, cy + dy) > 18) { hit = true; break; }
           }
         }
@@ -1772,7 +1772,39 @@ test('live2d panel hides ear controls on 康拉德 and keeps 塞莱斯特 mist u
   });
   expect(mist.source).toBeGreaterThan(400);
   expect(mist.ratio).toBeGreaterThan(0.9);
-  expect(mist.topReach).toBeLessThan(24);
-  expect(mist.longestCut).toBeLessThan(8);
+  expect(mist.topReach).toBeLessThan(48);
+  expect(mist.longestCut).toBeLessThan(12);
+  expect(errors).toEqual([]);
+});
+
+test('live2d kamui mane trails a manual head tilt', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/review/live2d-test.html?rig=18-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await page.locator('#tilt').fill('14');
+  await expect(page.locator('#tilt-out')).toHaveText('14.0°');
+  await expect.poll(() => page.evaluate(() => {
+    const pose = (window as unknown as { __rigPose: () => { headRot: number, hairFollow: number, hairTip: number, tilt: number } }).__rigPose();
+    return pose.tilt === 14 && Number.isFinite(pose.headRot) && Number.isFinite(pose.hairFollow);
+  })).toBe(true);
+  const trail = await page.evaluate(async () => {
+    const samples: { headRot: number, hairFollow: number, hairTip: number }[] = [];
+    for (let i = 0; i < 18; i++) {
+      await new Promise(requestAnimationFrame);
+      samples.push((window as unknown as { __rigPose: () => { headRot: number, hairFollow: number, hairTip: number } }).__rigPose());
+    }
+    const lag = samples.map(sample => Math.abs(sample.headRot - sample.hairFollow));
+    const tips = samples.map(sample => Math.abs(sample.hairTip));
+    return {
+      maxLag: Math.max(...lag),
+      maxTip: Math.max(...tips),
+      moving: samples.some(sample => Math.abs(sample.headRot) > 0.01),
+    };
+  });
+  expect(trail.moving).toBe(true);
+  expect(trail.maxLag).toBeGreaterThan(0.002);
+  expect(trail.maxTip).toBeGreaterThan(0.004);
   expect(errors).toEqual([]);
 });

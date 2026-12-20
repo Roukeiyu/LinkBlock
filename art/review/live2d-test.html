@@ -58,7 +58,7 @@ summary::-webkit-details-marker{display:none}
 <header>
   <p>封林 / 美术审阅</p>
   <h1 id="page-title">卢坎魔物版</h1>
-  <p id="page-lead">分层伪 Live2D 预览。可切换 01 卢坎至 20 科斯莫斯。尾巴、披风、衣摆和绷带按各自骨骼链做线性混合蒙皮；胸口单独起伏；有耳朵的角色把耳朵和头、口型、眨眼锁在同一套头部运动上。这是审阅页，不进入对局。</p>
+  <p id="page-lead">分层伪 Live2D 预览。可切换 01 卢坎至 20 科斯莫斯。尾巴、披风、衣摆和绷带按各自骨骼链做线性混合蒙皮；胸口单独起伏；有耳朵的角色把耳朵和头、口型、眨眼锁在同一套头部运动上。长发和鬃毛跟着头部滞后摆动，拖动画面或调节歪头都能看到发梢追上来。这是审阅页，不进入对局。</p>
   <nav aria-label="审阅">
     <a href="rewards.html">奖励图片</a>
     <a href="enemies.html">Boss / 小怪 / 玩家</a>
@@ -129,6 +129,29 @@ const talkButton = document.querySelector('#talk');
 const pauseButton = document.querySelector('#pause');
 const airplaneInput = document.querySelector('#airplane');
 const tiltInput = document.querySelector('#tilt');
+let lookRot = 0, lookDy = 0, lookTargetRot = 0, lookTargetDy = 0;
+let lastHeadRot = 0, headOmega = 0;
+function bindHeadLook() {
+  const frame = document.querySelector('.stage-frame') || stage;
+  if (!frame || frame.dataset.lookBound) return;
+  frame.dataset.lookBound = '1';
+  const point = event => {
+    const rect = frame.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    lookTargetRot = Math.max(-1, Math.min(1, nx)) * 8 * Math.PI / 180;
+    lookTargetDy = Math.max(-1, Math.min(1, ny)) * 7;
+  };
+  frame.addEventListener('pointermove', point);
+  frame.addEventListener('pointerdown', point);
+  frame.addEventListener('pointerleave', () => { lookTargetRot = 0; lookTargetDy = 0; });
+}
+bindHeadLook();
+function advanceHeadLook(dt) {
+  lookRot = damp(lookRot, lookTargetRot, dt || 0.016, 8.5);
+  lookDy = damp(lookDy, lookTargetDy, dt || 0.016, 8.5);
+}
 const tailInput = document.querySelector('#tail');
 const breathInput = document.querySelector('#breath');
 const boneCanvas = document.querySelector('#bones');
@@ -192,8 +215,48 @@ function layerLabel(id) {
 function isManeLayer(id) {
   return id === 'mane' || id === 'maneBack';
 }
+function isLongHairLayer(id) {
+  return id === 'hairBack' || isManeLayer(id) || String(id).startsWith('hair');
+}
 function isMistLayer(id) {
-  return id === 'hairBack' || isManeLayer(id) || String(id).startsWith('mist') || String(id).startsWith('smoke');
+  return isLongHairLayer(id) || String(id).startsWith('mist') || String(id).startsWith('smoke');
+}
+function hairFollowDrive(id) {
+  if (id === 'maneBack') return { omegaN: 7.4, zeta: 0.44, waveDeg: 6.6, phase: 1.92, freqMul: 0.84, lagGain: 1.22, velGain: 0.092, bobGain: 1.18 };
+  if (id === 'mane') return { omegaN: 10.6, zeta: 0.58, waveDeg: 5.1, phase: 1.05, freqMul: 0.93, lagGain: 0.9, velGain: 0.06, bobGain: 0.86 };
+  if (id === 'hairBack') return { omegaN: 8.6, zeta: 0.7, waveDeg: 2.8, phase: 0.64, freqMul: 0.9, lagGain: 0.7, velGain: 0.046, bobGain: 0.68 };
+  return { omegaN: 9.1, zeta: 0.6, waveDeg: 4.2, phase: 0.38, freqMul: 1, lagGain: 0.84, velGain: 0.054, bobGain: 0.8 };
+}
+function createHairFollow() {
+  return { rot: 0, rotVel: 0, dy: 0, dyVel: 0, ready: false };
+}
+function stepHairFollow(state, targetRot, targetDy, dt, omegaN, zeta) {
+  if (!state.ready) {
+    state.rot = targetRot;
+    state.dy = targetDy;
+    state.rotVel = 0;
+    state.dyVel = 0;
+    state.ready = true;
+    return state;
+  }
+  const steps = Math.max(1, Math.ceil(Math.max(dt, 0) / 0.008));
+  const h = Math.max(dt, 0) / steps;
+  const omega = Math.max(3.2, omegaN);
+  const dampZ = Math.min(1.45, Math.max(0.18, zeta));
+  for (let step = 0; step < steps; step++) {
+    const accRot = omega * omega * (targetRot - state.rot) - 2 * dampZ * omega * state.rotVel;
+    state.rotVel += accRot * h;
+    state.rot += state.rotVel * h;
+    const bobOmega = omega * 1.12;
+    const accDy = bobOmega * bobOmega * (targetDy - state.dy) - 2 * dampZ * bobOmega * state.dyVel;
+    state.dyVel += accDy * h;
+    state.dy += state.dyVel * h;
+  }
+  return state;
+}
+function hairWaveShare(tip) {
+  const t = Math.min(1, Math.max(0, tip));
+  return t * t * (0.28 + 0.72 * t);
 }
 function mistDrive(id) {
   if (id === 'maneBack') return { phase: 1.92, freqMul: 0.86, amp: 0.38 };
@@ -261,7 +324,7 @@ function movingPartsNote(anatomy) {
   if (anatomy.hasCloth) parts.push('衣摆');
   if (anatomy.hasCape) parts.push('披风');
   if (anatomy.hasMist) parts.push('雾气');
-  if (anatomy.hasHair && !anatomy.hasMist) parts.push('长发');
+  if (anatomy.hasHair) parts.push('长发');
   if (anatomy.hasBandage) parts.push('绷带');
   return parts.join('、');
 }
@@ -818,6 +881,7 @@ function update(frameDt, motionDt) {
   breathPhase += motionDt * (Math.PI * 2 / 3.55);
   phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
   phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
+  advanceHeadLook(paused ? 0 : frameDt);
   const breath = 0.5 - 0.5 * Math.cos(breathPhase);
   shownBreath = breath;
   const breathAmp = num(breathInput);
@@ -827,11 +891,11 @@ function update(frameDt, motionDt) {
   const seam = deform(SEAM.x * W, seamY, breath, breathAmp);
   const lift = Math.max(0, seamY - seam.y);
   followLift = paused ? lift : damp(followLift, lift, frameDt, 7);
-  const headDy = -followLift * (1 + 0.05 * (1 - sadBlend));
+  const headDy = -followLift * (1 + 0.05 * (1 - sadBlend)) + lookDy;
   const sway = Math.sin(phaseA) * 0.72 + Math.sin(phaseB) * 0.28;
   const droop = (7 * Math.PI / 180) * sadBlend;
   const nod = Math.sin(breathPhase - 0.55) * (1.15 * Math.PI / 180) * breathAmp;
-  const headRot = sway * (tiltAmp * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
+  const headRot = sway * (tiltAmp * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4) + lookRot;
   const droopY = 8 * sadBlend;
 
   const omega = 2.4 + happyBlend * 4.4 - sadBlend * 1.55;
@@ -1461,6 +1525,7 @@ async function startGenericRig(id) {
       theta: new Float32Array(bones), vel: new Float32Array(bones), targets: new Float32Array(bones),
       omegaN: new Float32Array(bones), zeta: new Float32Array(bones),
       live: null, phase: 0, wingOpen: 0, wingFlap: 0, image,
+      follow: createHairFollow(), attachRot: 0, attachDy: 0, attachPx: 0, attachPy: 0,
     };
   }
   applyRigControls(meta);
@@ -1479,6 +1544,7 @@ async function startGenericRig(id) {
         layerId: layer.id, phase: drive.phase, restPhase: drive.phase, freqMul: drive.freqMul, amp: drive.amp, gust: 0,
         anchor, flow: [flow[0] / flowLen, flow[1] / flowLen], image: images[layer.id],
       });
+      if (isLongHairLayer(layer.id) && spec?.joints?.length) skins.push(makeSkin(layer.id, spec, images[layer.id]));
       continue;
     }
     const spec = chainFor(layer.id);
@@ -1571,6 +1637,59 @@ async function startGenericRig(id) {
       skin.deformed[i * 2 + 1] = skin.rest[i * 2 + 1] + (skin.deformed[i * 2 + 1] - skin.rest[i * 2 + 1]) * scale;
     }
   }
+  function chainTipAt(skin, px, py) {
+    let best = 0, bestD = Infinity, walked = 0;
+    for (let k = 0; k < skin.chain.bones.length; k++) {
+      const bone = skin.chain.bones[k];
+      const vx = px - bone.ax, vy = py - bone.ay;
+      let t = (vx * bone.dx + vy * bone.dy) / (bone.len * bone.len);
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+      const d = Math.hypot(px - (bone.ax + bone.dx * t), py - (bone.ay + bone.dy * t));
+      if (d < bestD) {
+        bestD = d;
+        best = skin.chain.len > 0 ? (walked + t * bone.len) / skin.chain.len : 0;
+      }
+      walked += bone.len;
+    }
+    return best;
+  }
+  function attachHairToHead(skin) {
+    const drive = hairFollowDrive(skin.layerId);
+    const headM = mul(translated(0, skin.attachDy), around(skin.attachPx, skin.attachPy, skin.attachRot, 1, 1));
+    const bobLag = (skin.follow.dy - skin.attachDy) * drive.bobGain;
+    const count = skin.rest.length / 2;
+    for (let i = 0; i < count; i++) {
+      const pin = skin.pin[i];
+      const tip = chainTipAt(skin, skin.rest[i * 2], skin.rest[i * 2 + 1]);
+      const share = hairWaveShare(tip) * (1 - pin);
+      const point = transformPoint(headM, skin.deformed[i * 2], skin.deformed[i * 2 + 1]);
+      skin.deformed[i * 2] = point[0];
+      const nextY = point[1] + bobLag * share;
+      skin.deformed[i * 2 + 1] = skin.layerId === 'hairBack' ? Math.max(0, nextY) : nextY;
+    }
+  }
+  function driveHair(skin, motionDt) {
+    const bones = skin.chain.bones.length;
+    const drive = hairFollowDrive(skin.layerId);
+    const pair = skinPairDrive(skin.layerId);
+    const ampScale = 1 + happyBlend * 0.42 - sadBlend * 0.55;
+    skin.phase += motionDt * (1.18 + happyBlend * 0.34 - sadBlend * 0.28) * drive.freqMul;
+    const lag = (skin.follow.rot - skin.attachRot) * drive.lagGain;
+    const waveAmp = drive.waveDeg * Math.PI / 180 * ampScale * pair.ampMul * (num(tailInput) / 16);
+    const specLag = skin.lag > 0 ? skin.lag : 0.75;
+    for (let k = 0; k < bones; k++) {
+      const tip = bones === 1 ? 1 : k / (bones - 1);
+      const share = hairWaveShare(tip);
+      const wave = Math.sin(skin.phase + drive.phase - k * specLag);
+      const drift = Math.sin(skin.phase * 0.61 + drive.phase * 1.3 - k * specLag * 0.85);
+      const follow = lag * (k === 0 ? 0.03 : 0.2 + 0.8 * tip);
+      const vel = -headOmega * drive.velGain * tip;
+      skin.targets[k] = wave * waveAmp * (0.1 + 0.9 * share) + drift * waveAmp * 0.26 * share + follow + vel;
+      skin.omegaN[k] = Math.max(3.4, drive.omegaN - tip * 1.35 + happyBlend * 0.7 - sadBlend * 0.9);
+      skin.zeta[k] = Math.min(1.35, drive.zeta + tip * 0.05 + sadBlend * 0.12 - happyBlend * 0.05);
+    }
+  }
   function deformSkin(skin) {
     const live = solveSkin(skin, skin.theta);
     skin.live = live;
@@ -1586,9 +1705,10 @@ async function startGenericRig(id) {
       if (moved > maxMove) maxMove = moved;
       if (skin.pin[i] >= 0.99 && moved > rootMove) rootMove = moved;
     }
-    constrainSkinToCanvas(skin);
+    if (!isLongHairLayer(skin.layerId)) constrainSkinToCanvas(skin);
     if (skin.layerId === 'togaBack') limitSkinTravel(skin, 8);
     if (skin.layerId === 'coatBack') limitSkinTravel(skin, 10);
+    if (isLongHairLayer(skin.layerId)) attachHairToHead(skin);
     skin.probe = {
       anchor: rootMove, near: rootMove, root: Math.hypot(live[0].x - skin.chain.bones[0].ax, live[0].y - skin.chain.bones[0].ay),
       maxMove, len: skin.chain.len,
@@ -1604,7 +1724,7 @@ async function startGenericRig(id) {
     const steps = Math.max(1, Math.ceil(dt / 0.008));
     const h = dt / steps;
     const whip = skin.material === 'tail' ? 1 : skin.material === 'wing' ? 0.12 : skin.material === 'light' ? 0.45 : 0.16;
-    const limit = skin.material === 'wing' ? 0.28 : 1.55;
+    const limit = isLongHairLayer(skin.layerId) ? 0.22 : skin.material === 'wing' ? 0.28 : 1.55;
     for (let step = 0; step < steps; step++) {
       for (let k = 0; k < bones; k++) {
         const tip = bones === 1 ? 1 : k / (bones - 1);
@@ -1625,6 +1745,10 @@ async function startGenericRig(id) {
     }
   }
   function driveSkin(skin, motionDt, ampDeg, breath) {
+    if (isLongHairLayer(skin.layerId)) {
+      driveHair(skin, motionDt);
+      return;
+    }
     const bones = skin.chain.bones.length;
     const pair = skinPairDrive(skin.layerId);
     const ampScale = 1 + happyBlend * 0.55 - sadBlend * 0.72;
@@ -1785,6 +1909,7 @@ async function startGenericRig(id) {
     breathPhase += motionDt * (Math.PI * 2 / 3.55);
     phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
     phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
+    advanceHeadLook(paused ? 0 : frameDt);
     const breath = 0.5 - 0.5 * Math.cos(breathPhase);
     shownBreath = breath;
     const breathAmp = num(breathInput);
@@ -1794,12 +1919,15 @@ async function startGenericRig(id) {
     const seam = deform(SEAM.x * W, seamY, breath, breathAmp);
     const lift = Math.max(0, seamY - seam.y);
     followLift = paused ? lift : damp(followLift, lift, frameDt, 7);
-    const headDy = -followLift * (1 + 0.05 * (1 - sadBlend));
+    const headDy = -followLift * (1 + 0.05 * (1 - sadBlend)) + lookDy;
     const sway = Math.sin(phaseA) * 0.72 + Math.sin(phaseB) * 0.28;
     const droop = (7 * Math.PI / 180) * sadBlend;
     const nod = Math.sin(breathPhase - 0.55) * (1.15 * Math.PI / 180) * breathAmp;
-    const headRot = sway * (tiltAmp * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
+    const headRot = sway * (tiltAmp * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4) + lookRot;
     const droopY = 8 * sadBlend;
+    const headDyTotal = headDy + droopY;
+    headOmega = paused ? 0 : (headRot - lastHeadRot) / (frameDt || 0.016);
+    lastHeadRot = headRot;
     const omega = 2.4 + happyBlend * 4.4 - sadBlend * 1.55;
     const ampScale = 1 + happyBlend * 0.55 - sadBlend * 0.72;
     shownTailOmega = omega;
@@ -1807,6 +1935,20 @@ async function startGenericRig(id) {
     tailBias = -16 * sadBlend + 14 * happyBlend;
     const ampDeg = num(tailInput);
     for (const skin of skins) {
+      if (isLongHairLayer(skin.layerId)) {
+        const drive = hairFollowDrive(skin.layerId);
+        skin.attachRot = headRot;
+        skin.attachDy = headDyTotal;
+        skin.attachPx = pivots.head[0];
+        skin.attachPy = pivots.head[1];
+        if (paused) {
+          skin.follow.rot = headRot;
+          skin.follow.dy = headDyTotal;
+          skin.follow.rotVel = 0;
+          skin.follow.dyVel = 0;
+          skin.follow.ready = true;
+        } else stepHairFollow(skin.follow, headRot, headDyTotal, frameDt, drive.omegaN, drive.zeta);
+      }
       driveSkin(skin, motionDt, ampDeg, breath);
       if (paused) { skin.theta.fill(0); skin.vel.fill(0); skin.wingOpen = 0; skin.wingFlap = 0; }
       else stepSkin(skin, frameDt);
@@ -2020,8 +2162,9 @@ async function startGenericRig(id) {
             gl.uniform1i(gl.getUniformLocation(mistProg, 'u_tex'), 0);
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
-            bindMesh(quad);
-            gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
+            const hairMesh = skinMeshes.get(layer.id);
+            bindMesh(hairMesh || quad);
+            gl.drawElements(gl.TRIANGLES, (hairMesh || quad).count, gl.UNSIGNED_SHORT, 0);
             continue;
           }
           const skinMesh = skinMeshes.get(layer.id);
@@ -2224,6 +2367,8 @@ async function startGenericRig(id) {
         tailSpring: primary ? primary.theta[0] : 0, tailTip: primary ? primary.theta[primary.theta.length - 1] : 0,
         separation, talking, paused, sad: sadBlend, happy: happyBlend, droop: pose.droop, droopY: pose.droopY,
         tilt: num(tiltInput), blink: blinkAlpha, breath: shownBreath, rig: id,
+        headRot: pose.headRot, lookRot, hairFollow: skins.find(skin => isLongHairLayer(skin.layerId))?.follow.rot ?? 0,
+        hairTip: (() => { const hair = skins.find(skin => isLongHairLayer(skin.layerId)); return hair ? hair.theta[hair.theta.length - 1] : 0; })(),
       });
     } catch (error) {
       statusEl.textContent = `预览绘制失败：${error && error.message ? error.message : '未知错误'}`;
@@ -2270,8 +2415,9 @@ async function startGenericRig(id) {
     tailInput.value = String(DEFAULTS.tail);
     breathInput.value = String(DEFAULTS.breath);
     earL.x = earL.v = earR.x = earR.v = 0;
-    for (const skin of skins) { skin.theta.fill(0); skin.vel.fill(0); skin.wingOpen = 0; skin.wingFlap = 0; }
+    for (const skin of skins) { skin.theta.fill(0); skin.vel.fill(0); skin.wingOpen = 0; skin.wingFlap = 0; skin.follow = createHairFollow(); }
     for (const mist of mists) { mist.gust = 0; mist.phase = mist.restPhase || 0; }
+    lookRot = lookDy = lookTargetRot = lookTargetDy = 0;
     if (showBonesInput) showBonesInput.checked = false;
     blinkT = -1; blinkAlpha = 0; mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
     syncOutputs(); syncMood(); syncTalk(); syncPause();
