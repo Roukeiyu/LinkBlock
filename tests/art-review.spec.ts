@@ -1382,13 +1382,13 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
   await page.setViewportSize({ width: 1280, height: 900 });
   for (const name of ['rewards', 'enemies', 'music']) {
     await page.goto(`/review/${name}.html`);
-    await expect(page.locator('nav a[href="live2d-test.html"]')).toHaveText('卢坎动态');
+    await expect(page.locator('nav a[href="live2d-test.html"]')).toHaveText('魔物动态');
   }
   await page.goto('/review/rewards.html');
   watch = true;
   await page.locator('nav a[href="live2d-test.html"]').click();
   await expect(page).toHaveURL(/\/review\/live2d-test\.html$/);
-  await expect(page.locator('nav a[aria-current="page"]')).toHaveText('卢坎动态');
+  await expect(page.locator('nav a[aria-current="page"]')).toHaveText('魔物动态');
   await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
   await expect(page.locator('#status')).not.toContainText('失败');
   expect(await page.evaluate(() => (window as unknown as { __rigPose: () => { renderer: string } }).__rigPose().renderer)).toBe('WebGL');

@@ -221,7 +221,7 @@ function bgmEntry({ stem, title, kicker, group }) {
 }
 
 function reviewTabLinks(current) {
-  return [['rewards.html', '奖励图片', 'rewards'], ['enemies.html', 'Boss / 小怪 / 玩家', 'enemies'], ['music.html', '背景音乐', 'music'], ['live2d-test.html', '卢坎动态', 'live2d']]
+  return [['rewards.html', '奖励图片', 'rewards'], ['enemies.html', 'Boss / 小怪 / 玩家', 'enemies'], ['music.html', '背景音乐', 'music'], ['live2d-test.html', '魔物动态', 'live2d']]
     .map(([href, label, id]) => `<a href="${href}"${id === current ? ' aria-current="page"' : ''}>${label}</a>`).join('');
 }
 
