@@ -560,6 +560,7 @@ export function createStandeeRenderer(host: {
             earLeft: paint.earLeft ?? 0,
             earRight: paint.earRight ?? 0,
             mood: rigMoodFromExpression(host.base.dataset.expression),
+            expression: host.base.dataset.expression,
             reducedMotion: reducedMotion(),
             dt,
           }, host);

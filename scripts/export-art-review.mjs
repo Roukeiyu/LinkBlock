@@ -361,6 +361,15 @@ async function publishLive2dRig(folder) {
   const page = resolve(root, 'art/review/live2d-test.html');
   if (!existsSync(page)) throw new Error(`missing ${page}`);
   copyFileSync(page, resolve(folder, 'live2d-test.html'));
+  const breathBundle = await build({
+    entryPoints: [resolve(root, 'src/avg/rig-breath.ts')],
+    bundle: true,
+    format: 'esm',
+    write: false,
+  });
+  const breathJs = breathBundle.outputFiles[0].text;
+  writeFileSync(resolve(root, 'art/review/rig-breath.js'), breathJs);
+  writeFileSync(resolve(folder, 'rig-breath.js'), breathJs);
 }
 
 for (const { folder, offline } of destinations) {

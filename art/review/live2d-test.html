@@ -33,10 +33,12 @@ button[aria-pressed="true"]{background:#584024;border-color:#bd9b61;color:#fff0c
 #status{margin:8px 2px 0;min-height:1.4em;color:#d9c7a8}
 .panel{background:#232329;border:1px solid #3a3740;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:14px;min-width:0}
 .panel h2{margin:0;font-size:15px;letter-spacing:.04em;color:#f0e7d9}
-.mood,.actions{display:grid;gap:8px}
+.mood,.actions,.breath-mood{display:grid;gap:8px}
 .actions{grid-template-columns:1fr 1fr}
-.mood button,.actions button{min-height:44px;text-align:center;touch-action:manipulation}
-#mood-note{margin:0;color:#c3b292;font-size:13px}
+.breath-mood{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mood button,.actions button,.breath-mood button{min-height:44px;text-align:center;touch-action:manipulation}
+.breath-mood button{white-space:nowrap;padding:7px 6px}
+#mood-note,#breath-note{margin:0;color:#c3b292;font-size:13px}
 details{border:1px solid #3a3740;border-radius:8px;padding:8px 10px;background:#1d1d22}
 summary{list-style:none;border:0;background:transparent;padding:4px 2px}
 summary::-webkit-details-marker{display:none}
@@ -51,6 +53,7 @@ summary::-webkit-details-marker{display:none}
   header,main{padding:18px 14px}
   .layout{grid-template-columns:1fr}
   .stage-frame{width:min(100%,calc(70dvh*864/1152))}
+  .breath-mood{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 </style>
 </head>
@@ -89,6 +92,17 @@ summary::-webkit-details-marker{display:none}
       <p id="mood-note">立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢地走出一浪接一浪的 S 形。</p>
     </section>
     <section>
+      <h2>呼吸情绪</h2>
+      <div class="breath-mood" role="group" aria-label="呼吸情绪">
+        <button type="button" data-breath="calm" aria-pressed="true">平静</button>
+        <button type="button" data-breath="angry" aria-pressed="false">生气</button>
+        <button type="button" data-breath="shy" aria-pressed="false">害羞</button>
+        <button type="button" data-breath="tense" aria-pressed="false">紧张</button>
+        <button type="button" data-breath="excited" aria-pressed="false">兴奋</button>
+      </div>
+      <p id="breath-note">平静待机。胸口起伏收到原来的一半。</p>
+    </section>
+    <section>
       <h2>动作</h2>
       <div class="actions">
         <button type="button" id="talk" aria-pressed="false">说话口型</button>
@@ -110,8 +124,11 @@ summary::-webkit-details-marker{display:none}
         <input id="tail" type="range" min="0" max="36" step="0.5" value="16">
       </label>
       <label class="check"><input id="show-bones" type="checkbox">显示骨骼</label>
-      <label class="slider">呼吸幅度 <output id="breath-out">1.00</output>
-        <input id="breath" type="range" min="0" max="2" step="0.05" value="1">
+      <label class="slider">呼吸幅度 <output id="breath-out">0.50</output>
+        <input id="breath" type="range" min="0" max="2" step="0.01" value="0.5">
+      </label>
+      <label class="slider">呼吸速度 <output id="breath-rate-out">1.00</output>
+        <input id="breath-rate" type="range" min="0.4" max="2.5" step="0.01" value="1">
       </label>
       <button type="button" id="reset">重置默认</button>
     </details>
@@ -119,6 +136,7 @@ summary::-webkit-details-marker{display:none}
   </aside>
 </main>
 <script type="module">
+import { BASE_BREATH_SPEED, DEFAULT_BREATH_RATE, IDLE_BREATH_AMP, breathResponse } from './rig-breath.js';
 const GL_ATTRS = { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' };
 let stage = document.querySelector('#stage');
 const statusEl = document.querySelector('#status');
@@ -154,6 +172,9 @@ function advanceHeadLook(dt) {
 }
 const tailInput = document.querySelector('#tail');
 const breathInput = document.querySelector('#breath');
+const breathRateInput = document.querySelector('#breath-rate');
+const breathNote = document.querySelector('#breath-note');
+const breathButtons = [...document.querySelectorAll('[data-breath]')];
 const boneCanvas = document.querySelector('#bones');
 const showBonesInput = document.querySelector('#show-bones');
 const outputs = {
@@ -161,6 +182,7 @@ const outputs = {
   tilt: document.querySelector('#tilt-out'),
   tail: document.querySelector('#tail-out'),
   breath: document.querySelector('#breath-out'),
+  breathRate: document.querySelector('#breath-rate-out'),
 };
 const CAST = [
   { id: '1-monster', num: '01', name: '卢坎' },
@@ -425,7 +447,21 @@ function mountCast(active) {
 }
 const RIG_ID = currentRigId();
 mountCast(RIG_ID);
-const DEFAULTS = { airplane: 42, tilt: 3.8, tail: 16, breath: 1 };
+const DEFAULTS = { airplane: 42, tilt: 3.8, tail: 16, breath: IDLE_BREATH_AMP, breathRate: DEFAULT_BREATH_RATE };
+let breathEmotion = 'calm';
+let liveBreathRate = DEFAULT_BREATH_RATE;
+let liveBreathAmp = IDLE_BREATH_AMP;
+function applyBreathEmotion(emotion, syncSliders) {
+  breathEmotion = emotion;
+  const response = breathResponse(RIG_ID, emotion);
+  if (breathNote) breathNote.textContent = response.note;
+  for (const button of breathButtons) button.setAttribute('aria-pressed', String(button.dataset.breath === emotion));
+  if (syncSliders) {
+    breathInput.value = String(response.amp);
+    breathRateInput.value = String(response.rate);
+  }
+}
+applyBreathEmotion('calm', true);
 const BONE_COUNT = 5;
 const JOINT_COUNT = 6;
 let TAIL_COLS = 28;
@@ -778,6 +814,7 @@ function syncOutputs() {
   outputs.tilt.textContent = `${num(tiltInput).toFixed(1)}°`;
   outputs.tail.textContent = `${num(tailInput).toFixed(1)}°`;
   outputs.breath.textContent = num(breathInput).toFixed(2);
+  outputs.breathRate.textContent = num(breathRateInput).toFixed(2);
 }
 function syncMood() {
   for (const button of moodButtons) button.setAttribute('aria-pressed', String(button.dataset.mood === mood));
@@ -878,13 +915,15 @@ function mouthTarget() {
 function update(frameDt, motionDt) {
   sadBlend = damp(sadBlend, mood === 'sad' ? 1 : 0, frameDt, 5.5);
   happyBlend = damp(happyBlend, mood === 'happy' ? 1 : 0, frameDt, 5.5);
-  breathPhase += motionDt * (Math.PI * 2 / 3.55);
+  liveBreathRate = damp(liveBreathRate, num(breathRateInput), frameDt, 4.2);
+  liveBreathAmp = damp(liveBreathAmp, num(breathInput), frameDt, 4.2);
+  breathPhase += motionDt * BASE_BREATH_SPEED * liveBreathRate;
   phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
   phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
   advanceHeadLook(paused ? 0 : frameDt);
   const breath = 0.5 - 0.5 * Math.cos(breathPhase);
   shownBreath = breath;
-  const breathAmp = num(breathInput);
+  const breathAmp = liveBreathAmp;
   const tiltAmp = num(tiltInput);
   const airplane = num(airplaneInput);
   const seamY = SEAM.y * H;
@@ -1744,7 +1783,7 @@ async function startGenericRig(id) {
       }
     }
   }
-  function driveSkin(skin, motionDt, ampDeg, breath) {
+  function driveSkin(skin, motionDt, ampDeg, breath, breathAmp) {
     if (isLongHairLayer(skin.layerId)) {
       driveHair(skin, motionDt);
       return;
@@ -1756,7 +1795,7 @@ async function startGenericRig(id) {
       const sign = wingLiftSign(skin.layerId);
       skin.phase += motionDt * (0.72 + happyBlend * 0.55);
       skin.wingFlap = Math.max(0, skin.wingFlap - motionDt * 1.35);
-      const idleDeg = 3.1 + 2.6 * breath;
+      const idleDeg = 3.1 + 2.6 * breath * breathAmp;
       const micro = Math.sin(skin.phase + pair.phase * 0.35) * 0.42 * pair.ampMul;
       const beat = happyBlend * Math.max(0, Math.sin(skin.phase * 2.15 + pair.phase * 0.2)) * 6.4;
       const flap = skin.wingFlap * (10.5 + 2.2 * happyBlend);
@@ -1844,6 +1883,7 @@ async function startGenericRig(id) {
     outputs.tilt.textContent = `${num(tiltInput).toFixed(1)}°`;
     outputs.tail.textContent = `${num(tailInput).toFixed(1)}°`;
     outputs.breath.textContent = num(breathInput).toFixed(2);
+    outputs.breathRate.textContent = num(breathRateInput).toFixed(2);
   }
   function syncMood() {
     for (const button of moodButtons) button.setAttribute('aria-pressed', String(button.dataset.mood === mood));
@@ -1906,13 +1946,15 @@ async function startGenericRig(id) {
   function update(frameDt, motionDt) {
     sadBlend = damp(sadBlend, mood === 'sad' ? 1 : 0, frameDt, 5.5);
     happyBlend = damp(happyBlend, mood === 'happy' ? 1 : 0, frameDt, 5.5);
-    breathPhase += motionDt * (Math.PI * 2 / 3.55);
+    liveBreathRate = damp(liveBreathRate, num(breathRateInput), frameDt, 4.2);
+    liveBreathAmp = damp(liveBreathAmp, num(breathInput), frameDt, 4.2);
+    breathPhase += motionDt * BASE_BREATH_SPEED * liveBreathRate;
     phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
     phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
     advanceHeadLook(paused ? 0 : frameDt);
     const breath = 0.5 - 0.5 * Math.cos(breathPhase);
     shownBreath = breath;
-    const breathAmp = num(breathInput);
+    const breathAmp = liveBreathAmp;
     const tiltAmp = num(tiltInput);
     const airplane = num(airplaneInput);
     const seamY = SEAM.y * H;
@@ -1949,7 +1991,7 @@ async function startGenericRig(id) {
           skin.follow.ready = true;
         } else stepHairFollow(skin.follow, headRot, headDyTotal, frameDt, drive.omegaN, drive.zeta);
       }
-      driveSkin(skin, motionDt, ampDeg, breath);
+      driveSkin(skin, motionDt, ampDeg, breath, breathAmp);
       if (paused) { skin.theta.fill(0); skin.vel.fill(0); skin.wingOpen = 0; skin.wingFlap = 0; }
       else stepSkin(skin, frameDt);
       deformSkin(skin);
@@ -2366,7 +2408,7 @@ async function startGenericRig(id) {
         tailBias, tailOmega: shownTailOmega, tailAmp: shownTailAmp,
         tailSpring: primary ? primary.theta[0] : 0, tailTip: primary ? primary.theta[primary.theta.length - 1] : 0,
         separation, talking, paused, sad: sadBlend, happy: happyBlend, droop: pose.droop, droopY: pose.droopY,
-        tilt: num(tiltInput), blink: blinkAlpha, breath: shownBreath, rig: id,
+        tilt: num(tiltInput), blink: blinkAlpha, breath: shownBreath, breathAmp: liveBreathAmp, breathRate: liveBreathRate, breathEmotion, rig: id,
         headRot: pose.headRot, lookRot, hairFollow: skins.find(skin => isLongHairLayer(skin.layerId))?.follow.rot ?? 0,
         hairTip: (() => { const hair = skins.find(skin => isLongHairLayer(skin.layerId)); return hair ? hair.theta[hair.theta.length - 1] : 0; })(),
       });
@@ -2413,7 +2455,9 @@ async function startGenericRig(id) {
     airplaneInput.value = String(DEFAULTS.airplane);
     tiltInput.value = String(DEFAULTS.tilt);
     tailInput.value = String(DEFAULTS.tail);
-    breathInput.value = String(DEFAULTS.breath);
+    applyBreathEmotion('calm', true);
+    liveBreathRate = DEFAULT_BREATH_RATE;
+    liveBreathAmp = IDLE_BREATH_AMP;
     earL.x = earL.v = earR.x = earR.v = 0;
     for (const skin of skins) { skin.theta.fill(0); skin.vel.fill(0); skin.wingOpen = 0; skin.wingFlap = 0; skin.follow = createHairFollow(); }
     for (const mist of mists) { mist.gust = 0; mist.phase = mist.restPhase || 0; }
@@ -2422,7 +2466,8 @@ async function startGenericRig(id) {
     blinkT = -1; blinkAlpha = 0; mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
     syncOutputs(); syncMood(); syncTalk(); syncPause();
   });
-  for (const input of [airplaneInput, tiltInput, tailInput, breathInput]) input.addEventListener('input', syncOutputs);
+  for (const input of [airplaneInput, tiltInput, tailInput, breathInput, breathRateInput]) input.addEventListener('input', syncOutputs);
+  for (const button of breathButtons) button.addEventListener('click', () => { applyBreathEmotion(button.dataset.breath, true); syncOutputs(); });
   window.__tailProbe = () => primary?.probe || { anchor: 0, near: 0, root: 0, maxMove: 0, len: 0, tipX: 0, tipY: 0, rootX: 0, rootY: 0, bones: 0, theta: [], vel: [], live: [] };
   window.__rigDebug = { pose() {} };
   reducedMotion.addEventListener?.('change', () => { if (reducedMotion.matches) { paused = true; syncPause(); } });
@@ -2528,6 +2573,9 @@ if (RIG_ID !== '1-monster') {
         tilt: num(tiltInput),
         blink: blinkAlpha,
         breath: shownBreath,
+        breathAmp: liveBreathAmp,
+        breathRate: liveBreathRate,
+        breathEmotion,
       });
     } catch (error) {
       statusEl.textContent = `预览绘制失败：${error && error.message ? error.message : '未知错误'}`;
@@ -2569,7 +2617,9 @@ if (RIG_ID !== '1-monster') {
     airplaneInput.value = String(DEFAULTS.airplane);
     tiltInput.value = String(DEFAULTS.tilt);
     tailInput.value = String(DEFAULTS.tail);
-    breathInput.value = String(DEFAULTS.breath);
+    applyBreathEmotion('calm', true);
+    liveBreathRate = DEFAULT_BREATH_RATE;
+    liveBreathAmp = IDLE_BREATH_AMP;
     earL.x = earL.v = earR.x = earR.v = 0;
     tailHold = null;
     boneTheta.fill(0);
@@ -2583,7 +2633,8 @@ if (RIG_ID !== '1-monster') {
     syncTalk();
     syncPause();
   });
-  for (const input of [airplaneInput, tiltInput, tailInput, breathInput]) input.addEventListener('input', syncOutputs);
+  for (const input of [airplaneInput, tiltInput, tailInput, breathInput, breathRateInput]) input.addEventListener('input', syncOutputs);
+  for (const button of breathButtons) button.addEventListener('click', () => { applyBreathEmotion(button.dataset.breath, true); syncOutputs(); });
   window.__tailProbe = () => latestProbe;
   window.__tailWeights = (x, y) => {
     const w = Array.from(weightsAt(Number(x), Number(y)));
