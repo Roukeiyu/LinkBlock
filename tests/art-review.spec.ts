@@ -1356,7 +1356,7 @@ test('monster rig masters 02-20 stay byte-identical in the review publish', () =
     '15-monster': ['15-monster-body.webp', '15-monster-coat-left.webp', '15-monster-coat-right.webp', '15-monster-head-blink.webp', '15-monster-head-talk-half.webp', '15-monster-head-talk.webp', '15-monster-head.webp', 'rig-meta.json'],
     '16-monster': ['16-monster-body.webp', '16-monster-head-blink.webp', '16-monster-head-talk-half.webp', '16-monster-head-talk.webp', '16-monster-head.webp', '16-monster-wing-left.webp', '16-monster-wing-right.webp', 'rig-meta.json'],
     '17-monster': ['17-monster-body.webp', '17-monster-hair-back.webp', '17-monster-head-blink.webp', '17-monster-head-talk-half.webp', '17-monster-head-talk.webp', '17-monster-head.webp', 'rig-meta.json'],
-    '18-monster': ['18-monster-body.webp', '18-monster-coat-left.webp', '18-monster-coat-right.webp', '18-monster-ear-left.webp', '18-monster-ear-right.webp', '18-monster-head-blink.webp', '18-monster-head-talk-half.webp', '18-monster-head-talk.webp', '18-monster-head.webp', '18-monster-mane.webp', 'rig-meta.json'],
+    '18-monster': ['18-monster-body.webp', '18-monster-coat-left.webp', '18-monster-coat-right.webp', '18-monster-ear-left.webp', '18-monster-ear-right.webp', '18-monster-head-blink.webp', '18-monster-head-talk-half.webp', '18-monster-head-talk.webp', '18-monster-head.webp', '18-monster-mane-back.webp', '18-monster-mane.webp', 'rig-meta.json'],
     '19-monster': ['19-monster-body.webp', '19-monster-head-blink.webp', '19-monster-head-talk-half.webp', '19-monster-head-talk.webp', '19-monster-head.webp', '19-monster-wing-left.webp', '19-monster-wing-right.webp', 'rig-meta.json'],
     '20-monster': ['20-monster-body.webp', '20-monster-cape.webp', '20-monster-head-blink.webp', '20-monster-head-talk-half.webp', '20-monster-head-talk.webp', '20-monster-head.webp', 'rig-meta.json'],
   };
@@ -1700,6 +1700,17 @@ test('live2d panel hides ear controls on 康拉德 and keeps 塞莱斯特 mist u
   await expect(page.locator('#tail-amp-label')).toHaveText('雾气扰动');
   await expect(page.locator('#layer-list')).toContainText('雾气');
   await expect(page.locator('#layer-list')).not.toContainText('尾巴');
+
+  await page.goto('/review/live2d-test.html?rig=18-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await expect(page.locator('#layer-list')).toContainText('后鬃');
+  await expect(page.locator('#layer-list')).toContainText('鬃毛');
+  await expect(page.locator('#layer-list')).not.toContainText('尾巴');
+  await expect(page.locator('#layer-list')).not.toContainText('maneBack');
+  await expect(page.locator('#tail-flick')).toHaveText('拂动衣摆');
+
+  await page.goto('/review/live2d-test.html?rig=17-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
   await page.locator('#tail-flick').click();
   const mist = await page.evaluate(async () => {
     const sleep = () => new Promise(requestAnimationFrame);

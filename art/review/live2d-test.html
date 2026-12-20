@@ -183,12 +183,22 @@ const LAYER_LABELS = {
   togaFront: '托加前摆',
   hairBack: '雾气',
   mane: '鬃毛',
+  maneBack: '后鬃',
 };
 function layerLabel(id) {
   return LAYER_LABELS[id] || id;
 }
+function isManeLayer(id) {
+  return id === 'mane' || id === 'maneBack';
+}
 function isMistLayer(id) {
-  return id === 'hairBack' || id === 'mane' || String(id).startsWith('mist') || String(id).startsWith('smoke');
+  return id === 'hairBack' || isManeLayer(id) || String(id).startsWith('mist') || String(id).startsWith('smoke');
+}
+function mistDrive(id) {
+  if (id === 'maneBack') return { phase: 1.92, freqMul: 0.86, amp: 0.38 };
+  if (id === 'mane') return { phase: 1.05, freqMul: 0.88, amp: 0.42 };
+  if (id === 'hairBack') return { phase: 0.64, freqMul: 0.92, amp: 1 };
+  return { phase: 0, freqMul: 1, amp: 1 };
 }
 function skinMaterialOf(id) {
   if (id === 'tail') return 'tail';
@@ -205,6 +215,7 @@ function skinPairDrive(id) {
   if (id === 'togaBack') return { phase: 0.18, freqMul: 1, ampMul: 1 };
   if (id === 'hairBack') return { phase: 0.64, freqMul: 0.92, ampMul: 1 };
   if (id === 'mane') return { phase: 1.05, freqMul: 0.88, ampMul: 0.96 };
+  if (id === 'maneBack') return { phase: 1.92, freqMul: 0.86, ampMul: 0.9 };
   if (id === 'bandages' || String(id).startsWith('bandage')) return { phase: 0.47, freqMul: 1.04, ampMul: 1 };
   if (id === 'capeBack') return { phase: 0.22, freqMul: 0.96, ampMul: 1 };
   return { phase: 0.31, freqMul: 1, ampMul: 1 };
@@ -226,7 +237,7 @@ function classifyAnatomy(meta) {
   const hasCape = bones.some(id => id === 'cape' || id === 'capeBack' || id === 'cloak');
   const hasCloth = bones.some(id => /coat|haori|cardigan|toga/.test(id));
   const hasMist = layers.some(isMistLayer) || bones.some(isMistLayer);
-  const hasHair = bones.some(id => id === 'mane' || String(id).startsWith('hair'));
+  const hasHair = bones.some(id => isManeLayer(id) || String(id).startsWith('hair'));
   const hasBandage = bones.some(id => id === 'bandages' || String(id).startsWith('bandage'));
   let primary = null;
   if (hasTail) primary = 'tail';
@@ -1460,8 +1471,9 @@ async function startGenericRig(id) {
       const anchor = root ? [Number(root[0]) / W, Number(root[1]) / H] : [0.5, 0.14];
       const flow = root && tip ? [Number(tip[0]) - Number(root[0]), Number(tip[1]) - Number(root[1])] : [1, -0.32];
       const flowLen = Math.hypot(flow[0], flow[1]) || 1;
+      const drive = mistDrive(layer.id);
       mists.push({
-        layerId: layer.id, phase: 0, amp: layer.id === 'mane' ? 0.42 : 1, gust: 0,
+        layerId: layer.id, phase: drive.phase, restPhase: drive.phase, freqMul: drive.freqMul, amp: drive.amp, gust: 0,
         anchor, flow: [flow[0] / flowLen, flow[1] / flowLen], image: images[layer.id],
       });
       continue;
@@ -1798,7 +1810,7 @@ async function startGenericRig(id) {
     }
     const mistAmp = paused ? 0 : (ampDeg / 16) * (1 + happyBlend * 0.28 - sadBlend * 0.35);
     for (const mist of mists) {
-      mist.phase += motionDt * (0.55 + happyBlend * 0.22);
+      mist.phase += motionDt * (0.55 + happyBlend * 0.22) * (mist.freqMul || 1);
       mist.gust = Math.max(0, mist.gust - motionDt * 1.1);
       mist.shownAmp = mistAmp * mist.amp;
     }
@@ -2255,7 +2267,7 @@ async function startGenericRig(id) {
     breathInput.value = String(DEFAULTS.breath);
     earL.x = earL.v = earR.x = earR.v = 0;
     for (const skin of skins) { skin.theta.fill(0); skin.vel.fill(0); skin.wingOpen = 0; skin.wingFlap = 0; }
-    for (const mist of mists) { mist.gust = 0; mist.phase = 0; }
+    for (const mist of mists) { mist.gust = 0; mist.phase = mist.restPhase || 0; }
     if (showBonesInput) showBonesInput.checked = false;
     blinkT = -1; blinkAlpha = 0; mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
     syncOutputs(); syncMood(); syncTalk(); syncPause();
