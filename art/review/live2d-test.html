@@ -20,6 +20,7 @@ button,summary{font:inherit;border:1px solid #645a48;background:#2c2924;color:#f
 button:hover,nav a:hover,summary:hover{color:#fff2d5}
 button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid #f4cd7c;outline-offset:4px}
 button[aria-pressed="true"]{background:#584024;border-color:#bd9b61;color:#fff0cf}
+[hidden]{display:none!important}
 .cast{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .cast button{min-height:40px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start;padding-top:0}
@@ -99,13 +100,13 @@ summary::-webkit-details-marker{display:none}
     </section>
     <details open>
       <summary>幅度调节</summary>
-      <label class="slider">飞机耳角度 <output id="airplane-out">42°</output>
+      <label class="slider" id="airplane-row">飞机耳角度 <output id="airplane-out">42°</output>
         <input id="airplane" type="range" min="24" max="64" step="1" value="42">
       </label>
       <label class="slider">歪头幅度 <output id="tilt-out">3.8°</output>
         <input id="tilt" type="range" min="0" max="14" step="0.1" value="3.8">
       </label>
-      <label class="slider">摇尾幅度 <output id="tail-out">16.0°</output>
+      <label class="slider" id="tail-row"><span id="tail-amp-label">摇尾幅度</span> <output id="tail-out">16.0°</output>
         <input id="tail" type="range" min="0" max="36" step="0.5" value="16">
       </label>
       <label class="check"><input id="show-bones" type="checkbox">显示骨骼</label>
@@ -180,11 +181,143 @@ const LAYER_LABELS = {
   cardiganRight: '右开衫',
   togaBack: '托加后摆',
   togaFront: '托加前摆',
-  hairBack: '后发',
+  hairBack: '雾气',
   mane: '鬃毛',
 };
 function layerLabel(id) {
   return LAYER_LABELS[id] || id;
+}
+function isMistLayer(id) {
+  return id === 'hairBack' || id === 'mane' || String(id).startsWith('mist') || String(id).startsWith('smoke');
+}
+function skinMaterialOf(id) {
+  if (id === 'tail') return 'tail';
+  if (isMistLayer(id)) return 'mist';
+  if (id === 'wingLeft' || id === 'wingRight' || String(id).startsWith('wing')) return 'wing';
+  if (id === 'cape' || id === 'capeBack' || id === 'cloak' || String(id).startsWith('cape')) return 'cape';
+  if (id === 'bandages' || String(id).startsWith('bandage') || String(id).startsWith('hair')) return 'light';
+  return 'cloth';
+}
+function skinPairDrive(id) {
+  if (String(id).endsWith('Right')) return { phase: 1.38, freqMul: 0.83, ampMul: 0.91 };
+  if (String(id).endsWith('Left')) return { phase: 0, freqMul: 1, ampMul: 1 };
+  if (id === 'togaFront') return { phase: 1.22, freqMul: 0.87, ampMul: 0.94 };
+  if (id === 'togaBack') return { phase: 0.18, freqMul: 1, ampMul: 1 };
+  if (id === 'hairBack') return { phase: 0.64, freqMul: 0.92, ampMul: 1 };
+  if (id === 'mane') return { phase: 1.05, freqMul: 0.88, ampMul: 0.96 };
+  if (id === 'bandages' || String(id).startsWith('bandage')) return { phase: 0.47, freqMul: 1.04, ampMul: 1 };
+  if (id === 'capeBack') return { phase: 0.22, freqMul: 0.96, ampMul: 1 };
+  return { phase: 0.31, freqMul: 1, ampMul: 1 };
+}
+function wingLiftSign(id) {
+  return String(id).endsWith('Right') ? -1 : 1;
+}
+function boneIdsOf(meta) {
+  const ids = Object.keys(meta.bones || {});
+  if (meta.tailBones && !ids.includes('tail')) ids.unshift('tail');
+  return ids;
+}
+function classifyAnatomy(meta) {
+  const layers = (meta.zOrder || []).map(layer => layer.id);
+  const bones = boneIdsOf(meta);
+  const hasEars = layers.includes('earLeft') || layers.includes('earRight');
+  const hasTail = bones.includes('tail') || layers.includes('tail');
+  const hasWings = bones.some(id => String(id).startsWith('wing'));
+  const hasCape = bones.some(id => id === 'cape' || id === 'capeBack' || id === 'cloak');
+  const hasCloth = bones.some(id => /coat|haori|cardigan|toga/.test(id));
+  const hasMist = layers.some(isMistLayer) || bones.some(isMistLayer);
+  const hasHair = bones.some(id => id === 'mane' || String(id).startsWith('hair'));
+  const hasBandage = bones.some(id => id === 'bandages' || String(id).startsWith('bandage'));
+  let primary = null;
+  if (hasTail) primary = 'tail';
+  else if (hasWings) primary = 'wing';
+  else if (hasCloth) primary = 'cloth';
+  else if (hasCape) primary = 'cape';
+  else if (hasMist) primary = 'mist';
+  else if (hasHair) primary = 'hair';
+  else if (hasBandage) primary = 'bandage';
+  else if (bones.length) primary = 'cloth';
+  return { hasEars, hasTail, hasWings, hasCape, hasCloth, hasMist, hasHair, hasBandage, primary, bones, layers };
+}
+function movingPartsNote(anatomy) {
+  const parts = ['呼吸', '歪头'];
+  if (anatomy.hasEars) parts.push('耳朵');
+  if (anatomy.hasTail) parts.push('尾巴');
+  if (anatomy.hasWings) parts.push('翅膀');
+  if (anatomy.hasCloth) parts.push('衣摆');
+  if (anatomy.hasCape) parts.push('披风');
+  if (anatomy.hasMist) parts.push('雾气');
+  if (anatomy.hasHair && !anatomy.hasMist) parts.push('长发');
+  if (anatomy.hasBandage) parts.push('绷带');
+  return parts.join('、');
+}
+let NOTES = {
+  idle: '立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢地走出一浪接一浪的 S 形。',
+  sad: '双耳向外摊成飞机耳，头稍低下，尾巴低垂并向小腿后面收紧，只有绒尖在慢慢叹一下。',
+  happy: '尾巴扬起并稍稍展开，五节快速来回抽打，绒尖带着弹性追上去；耳朵仍立着，偶尔多抖一下。',
+};
+function applyRigControls(meta) {
+  const anatomy = classifyAnatomy(meta);
+  const twitch = document.querySelector('#twitch');
+  const airplaneRow = document.querySelector('#airplane-row');
+  const flick = document.querySelector('#tail-flick');
+  const tailRow = document.querySelector('#tail-row');
+  const tailLabel = document.querySelector('#tail-amp-label');
+  if (twitch) twitch.hidden = !anatomy.hasEars;
+  if (airplaneRow) airplaneRow.hidden = !anatomy.hasEars;
+  const flickLabels = {
+    tail: ['甩一下尾巴', '摇尾幅度'],
+    wing: ['扇一下翅膀', '振翅幅度'],
+    cloth: ['拂动衣摆', '衣摆幅度'],
+    cape: ['吹动披风', '披风幅度'],
+    mist: ['扰动一下', '雾气扰动'],
+    hair: ['拂动长发', '飘动幅度'],
+    bandage: ['拂动绷带', '绷带幅度'],
+  };
+  if (!anatomy.primary) {
+    if (flick) flick.hidden = true;
+    if (tailRow) tailRow.hidden = true;
+  } else {
+    if (flick) {
+      flick.hidden = false;
+      flick.textContent = flickLabels[anatomy.primary][0];
+    }
+    if (tailRow) tailRow.hidden = false;
+    if (tailLabel) tailLabel.textContent = flickLabels[anatomy.primary][1];
+  }
+  const idleBtn = document.querySelector('[data-mood="idle"]');
+  const sadBtn = document.querySelector('[data-mood="sad"]');
+  const happyBtn = document.querySelector('[data-mood="happy"]');
+  const parts = movingPartsNote(anatomy);
+  if (anatomy.hasEars && anatomy.hasTail) {
+    if (idleBtn) idleBtn.textContent = '平时（立耳）';
+    if (sadBtn) sadBtn.textContent = '悲伤 / 失落（飞机耳）';
+    if (happyBtn) happyBtn.textContent = '开心（活跃摇尾）';
+    NOTES = {
+      idle: '立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢地走出一浪接一浪的 S 形。',
+      sad: '双耳向外摊成飞机耳，头稍低下，尾巴低垂并向小腿后面收紧，只有绒尖在慢慢叹一下。',
+      happy: '尾巴扬起并稍稍展开，快速来回抽打，绒尖带着弹性追上去；耳朵仍立着，偶尔多抖一下。',
+    };
+  } else if (anatomy.hasEars) {
+    if (idleBtn) idleBtn.textContent = '平时（立耳）';
+    if (sadBtn) sadBtn.textContent = '悲伤 / 失落（垂耳）';
+    if (happyBtn) happyBtn.textContent = '开心（轻快）';
+    NOTES = {
+      idle: `立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，${parts}慢慢跟着动。`,
+      sad: `双耳垂下，头稍低下，${parts}的动作收小、放慢。`,
+      happy: `耳朵仍立着，偶尔轻抖一下；${parts}跟着轻快起来。`,
+    };
+  } else {
+    if (idleBtn) idleBtn.textContent = '平时（待机）';
+    if (sadBtn) sadBtn.textContent = '低落（沉静）';
+    if (happyBtn) happyBtn.textContent = '开心（活跃）';
+    NOTES = {
+      idle: `待机。呼吸时胸口起伏，头轻轻歪着，${parts}缓慢地跟着动。`,
+      sad: `头稍低下，${parts}收成更慢、更小的起伏。`,
+      happy: `${parts}跟着活跃起来，动作仍保持各自的重量。`,
+    };
+  }
+  if (moodNote) moodNote.textContent = NOTES.idle;
 }
 function currentRigId() {
   const value = new URLSearchParams(location.search).get('rig');
@@ -215,11 +348,6 @@ function mountCast(active) {
 }
 const RIG_ID = currentRigId();
 mountCast(RIG_ID);
-const NOTES = {
-  idle: '立耳待机。呼吸时胸口起伏，头和耳朵轻轻跟上，尾巴缓慢地走出一浪接一浪的 S 形。',
-  sad: '双耳向外摊成飞机耳，头稍低下，尾巴低垂并向小腿后面收紧，只有绒尖在慢慢叹一下。',
-  happy: '尾巴扬起并稍稍展开，五节快速来回抽打，绒尖带着弹性追上去；耳朵仍立着，偶尔多抖一下。',
-};
 const DEFAULTS = { airplane: 42, tilt: 3.8, tail: 16, breath: 1 };
 const BONE_COUNT = 5;
 const JOINT_COUNT = 6;
@@ -1315,18 +1443,38 @@ async function startGenericRig(id) {
       }
     }
     return {
-      layerId, chain, cols, rows, box, sigma, lag, rest, weights, pin, deformed, quads,
+      layerId, material: skinMaterialOf(layerId), chain, cols, rows, box, sigma, lag, rest, weights, pin, deformed, quads,
       theta: new Float32Array(bones), vel: new Float32Array(bones), targets: new Float32Array(bones),
       omegaN: new Float32Array(bones), zeta: new Float32Array(bones),
-      live: null, phase: 0, image,
+      live: null, phase: 0, wingOpen: 0, wingFlap: 0, image,
     };
   }
+  applyRigControls(meta);
   const skins = [];
+  const mists = [];
   for (const layer of layers) {
+    if (isMistLayer(layer.id)) {
+      const spec = chainFor(layer.id);
+      const root = spec?.joints?.[0];
+      const tip = spec?.joints?.[spec.joints.length - 1];
+      const anchor = root ? [Number(root[0]) / W, Number(root[1]) / H] : [0.5, 0.14];
+      const flow = root && tip ? [Number(tip[0]) - Number(root[0]), Number(tip[1]) - Number(root[1])] : [1, -0.32];
+      const flowLen = Math.hypot(flow[0], flow[1]) || 1;
+      mists.push({
+        layerId: layer.id, phase: 0, amp: layer.id === 'mane' ? 0.42 : 1, gust: 0,
+        anchor, flow: [flow[0] / flowLen, flow[1] / flowLen], image: images[layer.id],
+      });
+      continue;
+    }
     const spec = chainFor(layer.id);
     if (spec?.joints?.length) skins.push(makeSkin(layer.id, spec, images[layer.id]));
   }
-  const primary = skins.find(skin => skin.layerId === 'tail') || skins[0] || null;
+  const primary = skins.find(skin => skin.layerId === 'tail')
+    || skins.find(skin => skin.material === 'wing')
+    || skins.find(skin => skin.material === 'cloth' || skin.material === 'cape')
+    || skins[0]
+    || null;
+  const anatomy = classifyAnatomy(meta);
   function solveSkin(skin, theta) {
     const bones = skin.chain.bones;
     const live = new Array(bones.length + 1);
@@ -1439,6 +1587,8 @@ async function startGenericRig(id) {
     const bones = skin.chain.bones.length;
     const steps = Math.max(1, Math.ceil(dt / 0.008));
     const h = dt / steps;
+    const whip = skin.material === 'tail' ? 1 : skin.material === 'wing' ? 0.12 : skin.material === 'light' ? 0.45 : 0.16;
+    const limit = skin.material === 'wing' ? 0.28 : 1.55;
     for (let step = 0; step < steps; step++) {
       for (let k = 0; k < bones; k++) {
         const tip = bones === 1 ? 1 : k / (bones - 1);
@@ -1446,15 +1596,93 @@ async function startGenericRig(id) {
         const zeta = skin.zeta[k] || 0.5;
         const parentErr = k === 0 ? 0 : skin.theta[k - 1] - skin.targets[k - 1];
         const parentVel = k === 0 ? 0 : skin.vel[k - 1];
-        const impulse = Math.min(1, Math.abs(parentVel) / 6);
-        const eq = skin.targets[k] + parentErr * (0.24 + 0.16 * tip) * (1 + 3 * impulse);
+        const impulse = Math.min(1, Math.abs(parentVel) / 6) * whip;
+        const follow = skin.material === 'wing' ? 0.62 : 0.24 + 0.16 * tip;
+        const eq = skin.targets[k] + parentErr * follow * (1 + 3 * impulse);
         const couple = (0.4 + 0.7 * tip) * omegaN * (0.2 + 1.65 * impulse);
         const accel = omegaN * omegaN * (eq - skin.theta[k]) - 2 * zeta * omegaN * skin.vel[k] + (parentVel - skin.vel[k]) * couple;
         skin.vel[k] += accel * h;
         skin.theta[k] += skin.vel[k] * h;
-        const limit = 1.55;
         if (skin.theta[k] > limit) { skin.theta[k] = limit; if (skin.vel[k] > 0) skin.vel[k] *= -0.12; }
         if (skin.theta[k] < -limit) { skin.theta[k] = -limit; if (skin.vel[k] < 0) skin.vel[k] *= -0.12; }
+      }
+    }
+  }
+  function driveSkin(skin, motionDt, ampDeg, breath) {
+    const bones = skin.chain.bones.length;
+    const pair = skinPairDrive(skin.layerId);
+    const ampScale = 1 + happyBlend * 0.55 - sadBlend * 0.72;
+    if (skin.material === 'wing') {
+      const sign = wingLiftSign(skin.layerId);
+      skin.phase += motionDt * (0.72 + happyBlend * 0.55);
+      skin.wingFlap = Math.max(0, skin.wingFlap - motionDt * 1.35);
+      const idleDeg = 3.1 + 2.6 * breath;
+      const micro = Math.sin(skin.phase + pair.phase * 0.35) * 0.42 * pair.ampMul;
+      const beat = happyBlend * Math.max(0, Math.sin(skin.phase * 2.15 + pair.phase * 0.2)) * 6.4;
+      const flap = skin.wingFlap * (10.5 + 2.2 * happyBlend);
+      const openDeg = Math.min(14, Math.max(0, (idleDeg + micro + beat + flap) * (1 - 0.22 * sadBlend) * pair.ampMul * (ampDeg / 16)));
+      skin.wingOpen = damp(skin.wingOpen, openDeg, motionDt || 0.016, 5.4);
+      for (let k = 0; k < bones; k++) {
+        const share = k === 0 ? 0.74 : k === 1 ? 0.16 : 0.1 / Math.max(1, bones - 2);
+        skin.targets[k] = sign * (skin.wingOpen - k * 0.045) * share * Math.PI / 180;
+        skin.omegaN[k] = (k === 0 ? 9.2 : 6.4 - k * 0.25) - sadBlend * 1.1 + happyBlend * 0.8;
+        skin.zeta[k] = Math.min(1.35, 0.86 + 0.08 * k + sadBlend * 0.12);
+      }
+      return;
+    }
+    if (skin.material === 'tail') {
+      const omega = 2.4 + happyBlend * 4.4 - sadBlend * 1.55;
+      skin.phase += omega * motionDt;
+      const amp = ampDeg * Math.PI / 180 * ampScale;
+      for (let k = 0; k < bones; k++) {
+        const tip = bones === 1 ? 1 : k / (bones - 1);
+        let waveAmp = amp * (0.92 + tip * 0.3);
+        if (sadBlend > 0) {
+          const sigh = (k >= Math.max(0, bones - 2) ? 0.3 : 0.05) * amp;
+          waveAmp = waveAmp * (1 - sadBlend) + sigh * sadBlend;
+        }
+        const wave = Math.sin(skin.phase - k * skin.lag);
+        const wave2 = Math.sin(skin.phase * 2 + 0.7 - k * skin.lag);
+        skin.targets[k] = wave * waveAmp + wave2 * waveAmp * (0.1 + 0.1 * happyBlend);
+      }
+      skin.targets[0] += -tailBias * Math.PI / 180;
+      for (let k = 1; k < bones; k++) skin.targets[k] += -0.16 * happyBlend * (0.35 + 0.16 * k);
+      for (let k = 2; k < bones; k++) skin.targets[k] += 0.34 * sadBlend * (k === bones - 1 ? 1.15 : 1);
+      for (let k = 0; k < bones; k++) {
+        const tip = bones === 1 ? 1 : k / (bones - 1);
+        const idleW = 16 - tip * 2, happyW = 19 - tip * 11, sadW = 5.2;
+        skin.omegaN[k] = idleW + (happyW - idleW) * happyBlend + (sadW - idleW) * sadBlend;
+        skin.zeta[k] = Math.min(1.45, Math.max(0.16, 0.56 + ((0.24 + tip * 0.08) - 0.56) * happyBlend + (1.2 - 0.56) * sadBlend));
+      }
+      return;
+    }
+    const heavy = skin.material === 'cloth' || skin.material === 'cape';
+    const freqMul = (heavy ? 0.55 : 0.78) * pair.freqMul;
+    const ampMul = (heavy ? (skin.material === 'cape' ? 0.42 : 0.38) : 0.62) * pair.ampMul;
+    const omega = (2.4 + happyBlend * 4.4 - sadBlend * 1.55) * freqMul;
+    skin.phase += omega * motionDt;
+    const amp = ampDeg * Math.PI / 180 * ampScale * ampMul;
+    for (let k = 0; k < bones; k++) {
+      const tip = bones === 1 ? 1 : k / (bones - 1);
+      const waveAmp = amp * (heavy ? 0.62 + tip * 0.28 : 0.78 + tip * 0.22);
+      const lag = skin.lag * (heavy ? 0.55 : 0.85);
+      const wave = Math.sin(skin.phase + pair.phase - k * lag);
+      if (heavy) {
+        const gust = Math.sin(skin.phase * 0.37 + 1.15 + pair.phase) * 0.42 + Math.sin(skin.phase * 0.19 + 2.4) * 0.28;
+        skin.targets[k] = (wave * 0.78 + gust * 0.22) * waveAmp;
+      } else {
+        const drift = Math.sin(skin.phase * 0.63 + 0.9 + pair.phase * 1.4 - k * lag);
+        skin.targets[k] = wave * waveAmp + drift * waveAmp * 0.28;
+      }
+    }
+    for (let k = 0; k < bones; k++) {
+      const tip = bones === 1 ? 1 : k / (bones - 1);
+      if (heavy) {
+        skin.omegaN[k] = (7.2 - tip * 1.1) + ((8.4 - tip * 1.3) - (7.2 - tip * 1.1)) * happyBlend + (4.6 - (7.2 - tip * 1.1)) * sadBlend;
+        skin.zeta[k] = Math.min(1.4, 0.94 + sadBlend * 0.18 - happyBlend * 0.08);
+      } else {
+        skin.omegaN[k] = (11.2 - tip * 1.6) + ((13.1 - tip * 2.2) - (11.2 - tip * 1.6)) * happyBlend + (6.1 - (11.2 - tip * 1.6)) * sadBlend;
+        skin.zeta[k] = Math.min(1.3, 0.64 + sadBlend * 0.22 - happyBlend * 0.08 + tip * 0.04);
       }
     }
   }
@@ -1561,45 +1789,32 @@ async function startGenericRig(id) {
     shownTailOmega = omega;
     shownTailAmp = ampScale;
     tailBias = -16 * sadBlend + 14 * happyBlend;
-    const amp = num(tailInput) * Math.PI / 180 * ampScale;
+    const ampDeg = num(tailInput);
     for (const skin of skins) {
-      const bones = skin.chain.bones.length;
-      skin.phase += omega * motionDt;
-      for (let k = 0; k < bones; k++) {
-        const tip = bones === 1 ? 1 : k / (bones - 1);
-        let waveAmp = amp * (0.92 + tip * 0.3);
-        if (sadBlend > 0) {
-          const sigh = (k >= Math.max(0, bones - 2) ? 0.3 : 0.05) * amp;
-          waveAmp = waveAmp * (1 - sadBlend) + sigh * sadBlend;
-        }
-        const wave = Math.sin(skin.phase - k * skin.lag);
-        const wave2 = Math.sin(skin.phase * 2 + 0.7 - k * skin.lag);
-        skin.targets[k] = wave * waveAmp + wave2 * waveAmp * (0.1 + 0.1 * happyBlend);
-      }
-      skin.targets[0] += -tailBias * Math.PI / 180;
-      for (let k = 1; k < bones; k++) skin.targets[k] += -0.16 * happyBlend * (0.35 + 0.16 * k);
-      for (let k = 2; k < bones; k++) skin.targets[k] += 0.34 * sadBlend * (k === bones - 1 ? 1.15 : 1);
-      for (let k = 0; k < bones; k++) {
-        const tip = bones === 1 ? 1 : k / (bones - 1);
-        const idleW = 16 - tip * 2, happyW = 19 - tip * 11, sadW = 5.2;
-        skin.omegaN[k] = idleW + (happyW - idleW) * happyBlend + (sadW - idleW) * sadBlend;
-        skin.zeta[k] = Math.min(1.45, Math.max(0.16, 0.56 + ((0.24 + tip * 0.08) - 0.56) * happyBlend + (1.2 - 0.56) * sadBlend));
-      }
-      if (paused) { skin.theta.fill(0); skin.vel.fill(0); }
+      driveSkin(skin, motionDt, ampDeg, breath);
+      if (paused) { skin.theta.fill(0); skin.vel.fill(0); skin.wingOpen = 0; skin.wingFlap = 0; }
       else stepSkin(skin, frameDt);
       deformSkin(skin);
     }
+    const mistAmp = paused ? 0 : (ampDeg / 16) * (1 + happyBlend * 0.28 - sadBlend * 0.35);
+    for (const mist of mists) {
+      mist.phase += motionDt * (0.55 + happyBlend * 0.22);
+      mist.gust = Math.max(0, mist.gust - motionDt * 1.1);
+      mist.shownAmp = mistAmp * mist.amp;
+    }
     if (motionDt > 0) {
-      twitchClock += motionDt;
-      if (twitchClock >= twitchNext) {
-        twitchClock = 0;
-        twitchNext = 1.15 + Math.random() * 2.6;
-        const power = (7.5 + Math.random() * 6.5) * (1 - sadBlend * 0.45);
-        const sign = Math.random() < 0.5 ? -1 : 1;
-        const roll = Math.random();
-        if (roll < 0.4) earL.v += sign * power;
-        else if (roll < 0.8) earR.v += sign * power;
-        else { earL.v += sign * power * 0.8; earR.v -= sign * power * 0.8; }
+      if (anatomy.hasEars) {
+        twitchClock += motionDt;
+        if (twitchClock >= twitchNext) {
+          twitchClock = 0;
+          twitchNext = 1.15 + Math.random() * 2.6;
+          const power = (7.5 + Math.random() * 6.5) * (1 - sadBlend * 0.45);
+          const sign = Math.random() < 0.5 ? -1 : 1;
+          const roll = Math.random();
+          if (roll < 0.4) earL.v += sign * power;
+          else if (roll < 0.8) earR.v += sign * power;
+          else { earL.v += sign * power * 0.8; earR.v -= sign * power * 0.8; }
+        }
       }
       if (talking) advanceTalk(motionDt);
     }
@@ -1648,8 +1863,10 @@ async function startGenericRig(id) {
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link');
       return prog;
     }
+    const mistSource = `precision mediump float;uniform sampler2D u_tex;uniform float u_alpha;uniform float u_time;uniform float u_amp;uniform float u_gust;uniform vec2 u_anchor;uniform vec2 u_flow;varying vec2 v_uv;float wave(vec2 p,float t){return sin(p.x*6.4+p.y*3.3+t)*0.52+sin(p.x*11.8-p.y*7.1+t*1.31)*0.31+sin(p.x*18.6+p.y*12.4-t*0.77)*0.17;}void main(){vec2 img=vec2(v_uv.x,1.0-v_uv.y);float dist=distance(img,u_anchor);float ramp=smoothstep(0.035,0.26,dist);float n1=wave(img,u_time);float n2=wave(img*1.73+vec2(1.7,0.9),u_time*0.83+1.4);float n3=wave(img*2.45-vec2(0.6,1.8),u_time*1.17+2.6);vec2 flow=normalize(u_flow);vec2 perp=vec2(-flow.y,flow.x);float travel=(n1*0.62+n2*0.38)*(0.010+0.006*u_gust)*u_amp*ramp;float sway=(n2*0.55+n3*0.45)*0.007*u_amp*ramp;vec2 imgDisp=flow*travel+perp*sway;vec2 uv=v_uv+vec2(imgDisp.x,-imgDisp.y);vec4 color=texture2D(u_tex,uv);float tip=smoothstep(0.10,0.30,dist);float density=1.0+tip*0.07*n1*u_amp;gl_FragColor=color*u_alpha*density;}`;
     const single = program(singleSource);
     const head = program(headSource);
+    const mistProg = program(mistSource);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     function upload(image) {
@@ -1773,14 +1990,32 @@ async function startGenericRig(id) {
             gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
             continue;
           }
+          const mistLayer = mists.find(item => item.layerId === layer.id);
+          if (mistLayer) {
+            gl.useProgram(mistProg);
+            gl.uniformMatrix3fv(gl.getUniformLocation(mistProg, 'u_mvp'), false, view);
+            gl.uniform2f(gl.getUniformLocation(mistProg, 'u_fb'), stage.width, stage.height);
+            gl.uniform1f(gl.getUniformLocation(mistProg, 'u_alpha'), 1);
+            gl.uniform1f(gl.getUniformLocation(mistProg, 'u_time'), mistLayer.phase);
+            gl.uniform1f(gl.getUniformLocation(mistProg, 'u_amp'), mistLayer.shownAmp || 0);
+            gl.uniform1f(gl.getUniformLocation(mistProg, 'u_gust'), mistLayer.gust);
+            gl.uniform2f(gl.getUniformLocation(mistProg, 'u_anchor'), mistLayer.anchor[0], mistLayer.anchor[1]);
+            gl.uniform2f(gl.getUniformLocation(mistProg, 'u_flow'), mistLayer.flow[0], mistLayer.flow[1]);
+            gl.uniform1i(gl.getUniformLocation(mistProg, 'u_tex'), 0);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            bindMesh(quad);
+            gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
+            continue;
+          }
           const skinMesh = skinMeshes.get(layer.id);
           if (skinMesh) { drawSingle(texture, skinMesh, view); continue; }
           if (layer.id === 'body') { drawSingle(texture, body, view); continue; }
           const mvp = layer.id === 'earLeft' ? mul(view, earLM)
             : layer.id === 'earRight' ? mul(view, earRM)
-            : layer.id === 'crownBack' || layer.id.endsWith('Back') ? mul(view, headM)
+            : layer.id === 'crownBack' ? mul(view, headM)
             : view;
-          const mesh = layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' || layer.id.endsWith('Back') ? quad : body;
+          const mesh = layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' ? quad : body;
           drawSingle(texture, mesh, mvp);
         }
       },
@@ -1887,8 +2122,13 @@ async function startGenericRig(id) {
           }
           const skin = skinById.get(layer.id);
           if (skin) { drawSkin(sceneCtx, skin); continue; }
+          if (isMistLayer(layer.id)) {
+            sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+            sceneCtx.drawImage(images[layer.id], 0, 0);
+            continue;
+          }
           if (layer.id === 'body') { drawBody(pose.breath, pose.breathAmp); continue; }
-          if (layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' || layer.id.endsWith('Back')) {
+          if (layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack') {
             const matrix = layer.id === 'earLeft' ? earLM : layer.id === 'earRight' ? earRM : headM;
             paint(sceneCtx, images[layer.id], matrix, 1);
           } else {
@@ -1991,9 +2231,19 @@ async function startGenericRig(id) {
   });
   document.querySelector('#twitch').addEventListener('click', () => { earL.v -= 14; earR.v += 14; });
   document.querySelector('#tail-flick').addEventListener('click', () => {
-    if (!primary) return;
-    primary.vel[0] += 18;
-    if (primary.vel.length > 1) primary.vel[1] += 13;
+    if (anatomy.primary === 'mist') {
+      for (const mist of mists) mist.gust = 1;
+      return;
+    }
+    if (anatomy.primary === 'wing') {
+      for (const skin of skins) if (skin.material === 'wing') skin.wingFlap = 1;
+      return;
+    }
+    const targets = anatomy.primary === 'tail' ? skins.filter(skin => skin.material === 'tail') : skins;
+    for (const skin of targets) {
+      skin.vel[0] += skin.material === 'tail' ? 18 : 7;
+      if (skin.vel.length > 1) skin.vel[1] += skin.material === 'tail' ? 13 : 3.5;
+    }
   });
   document.querySelector('#blink-once').addEventListener('click', () => triggerBlink(false));
   pauseButton.addEventListener('click', () => { paused = !paused; syncPause(); });
@@ -2004,7 +2254,8 @@ async function startGenericRig(id) {
     tailInput.value = String(DEFAULTS.tail);
     breathInput.value = String(DEFAULTS.breath);
     earL.x = earL.v = earR.x = earR.v = 0;
-    for (const skin of skins) { skin.theta.fill(0); skin.vel.fill(0); }
+    for (const skin of skins) { skin.theta.fill(0); skin.vel.fill(0); skin.wingOpen = 0; skin.wingFlap = 0; }
+    for (const mist of mists) { mist.gust = 0; mist.phase = 0; }
     if (showBonesInput) showBonesInput.checked = false;
     blinkT = -1; blinkAlpha = 0; mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
     syncOutputs(); syncMood(); syncTalk(); syncPause();
@@ -2029,6 +2280,7 @@ if (RIG_ID !== '1-monster') {
   });
   W = meta.canvas.width;
   H = meta.canvas.height;
+  applyRigControls(meta);
   const pivotOf = key => {
     const pivot = meta.pivots[key].pivot;
     return [pivot[0] * W, pivot[1] * H];

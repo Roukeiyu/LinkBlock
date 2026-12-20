@@ -1674,3 +1674,90 @@ test('live2d preview switches from 卢坎 to the other published monster rigs', 
   }
   expect(errors).toEqual([]);
 });
+
+test('live2d panel hides ear controls on 康拉德 and keeps 塞莱斯特 mist unclipped', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/review/live2d-test.html?rig=3-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await expect(page.locator('#twitch')).toBeHidden();
+  await expect(page.locator('#airplane-row')).toBeHidden();
+  await expect(page.locator('#tail-flick')).toHaveText('拂动衣摆');
+  await expect(page.locator('#tail-amp-label')).toHaveText('衣摆幅度');
+  await expect(page.getByRole('button', { name: '平时（待机）' })).toBeVisible();
+  await expect(page.locator('#layer-list')).toContainText('左衣摆');
+  await expect(page.locator('#layer-list')).not.toContainText('尾巴');
+
+  await page.goto('/review/live2d-test.html?rig=16-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await expect(page.locator('#tail-flick')).toHaveText('扇一下翅膀');
+  await expect(page.locator('#tail-amp-label')).toHaveText('振翅幅度');
+
+  await page.goto('/review/live2d-test.html?rig=17-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await expect(page.locator('#tail-flick')).toHaveText('扰动一下');
+  await expect(page.locator('#tail-amp-label')).toHaveText('雾气扰动');
+  await expect(page.locator('#layer-list')).toContainText('雾气');
+  await expect(page.locator('#layer-list')).not.toContainText('尾巴');
+  await page.locator('#tail-flick').click();
+  const mist = await page.evaluate(async () => {
+    const sleep = () => new Promise(requestAnimationFrame);
+    for (let i = 0; i < 24; i++) await sleep();
+    const canvas = document.querySelector('#stage') as HTMLCanvasElement;
+    const probe = document.createElement('canvas');
+    probe.width = canvas.width;
+    probe.height = canvas.height;
+    const context = probe.getContext('2d');
+    if (!context) return { covered: 0, source: 0, topReach: 99, longestCut: 99 };
+    context.drawImage(canvas, 0, 0);
+    const rendered = context.getImageData(0, 0, probe.width, probe.height);
+    const sourceImage = new Image();
+    sourceImage.src = 'rigs/17-monster/17-monster-hair-back.webp';
+    await sourceImage.decode();
+    const sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = 864;
+    sourceCanvas.height = 1152;
+    const sourceContext = sourceCanvas.getContext('2d');
+    if (!sourceContext) return { covered: 0, source: 0, topReach: 99, longestCut: 99 };
+    sourceContext.drawImage(sourceImage, 0, 0);
+    const source = sourceContext.getImageData(0, 0, 864, 1152);
+    const scale = Math.min(canvas.width / 864, canvas.height / 1152) * 0.98;
+    const ox = (canvas.width - 864 * scale) / 2;
+    const oy = (canvas.height - 1152 * scale) / 2;
+    const sample = (data: Uint8ClampedArray, width: number, x: number, y: number) => {
+      const px = Math.max(0, Math.min(width - 1, Math.round(x)));
+      const py = Math.max(0, Math.min(rendered.height - 1, Math.round(y)));
+      return data[(py * width + px) * 4 + 3]!;
+    };
+    let sourceCount = 0, covered = 0, topReach = canvas.height, longestCut = 0, run = 0;
+    for (let y = 0; y < 210; y += 3) {
+      for (let x = 430; x < 710; x += 3) {
+        if (source.data[(y * 864 + x) * 4 + 3]! < 28) continue;
+        sourceCount += 1;
+        const cx = ox + x * scale;
+        const cy = oy + y * scale;
+        let hit = false;
+        for (let dy = -8; dy <= 8 && !hit; dy++) {
+          for (let dx = -8; dx <= 8; dx++) {
+            if (sample(rendered.data, rendered.width, cx + dx, cy + dy) > 18) { hit = true; break; }
+          }
+        }
+        if (hit) {
+          covered += 1;
+          run = 0;
+        } else {
+          run += 1;
+          longestCut = Math.max(longestCut, run);
+        }
+        if (hit) topReach = Math.min(topReach, cy);
+      }
+    }
+    return { covered, source: sourceCount, topReach, longestCut, ratio: sourceCount ? covered / sourceCount : 0 };
+  });
+  expect(mist.source).toBeGreaterThan(400);
+  expect(mist.ratio).toBeGreaterThan(0.9);
+  expect(mist.topReach).toBeLessThan(24);
+  expect(mist.longestCut).toBeLessThan(8);
+  expect(errors).toEqual([]);
+});
