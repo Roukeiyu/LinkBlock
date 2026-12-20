@@ -361,6 +361,9 @@ async function publishLive2dRig(folder) {
   const page = resolve(root, 'art/review/live2d-test.html');
   if (!existsSync(page)) throw new Error(`missing ${page}`);
   copyFileSync(page, resolve(folder, 'live2d-test.html'));
+  const touchPage = resolve(root, 'art/review/rig-touch.js');
+  if (!existsSync(touchPage)) throw new Error(`missing ${touchPage}`);
+  copyFileSync(touchPage, resolve(folder, 'rig-touch.js'));
   const breathBundle = await build({
     entryPoints: [resolve(root, 'src/avg/rig-breath.ts')],
     bundle: true,

@@ -1957,3 +1957,104 @@ test('live2d breathing defaults to half amplitude and follows personality moods'
   await expect(page.locator('#breath')).toHaveValue('0.5');
   expect(errors).toEqual([]);
 });
+
+test('live2d review drops mouse-follow head tilt and keeps zone taps', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/review/live2d-test.html');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).not.toContain("frame.addEventListener('pointermove'");
+  expect(readFileSync(resolve('art/review/live2d-test.html'), 'utf8')).toContain('显示点击区');
+  await expect(page.getByRole('checkbox', { name: '显示点击区' })).not.toBeChecked();
+  await page.locator('#tilt').fill('0');
+  await page.evaluate(() => (window as unknown as { __rigDebug: { pose: (next: { pause?: boolean }) => void } }).__rigDebug.pose({ pause: true }));
+  const stage = page.locator('.stage-frame');
+  const box = await stage.boundingBox();
+  expect(box).toBeTruthy();
+  const samples: number[] = [];
+  for (const point of [[0.18, 0.22], [0.5, 0.28], [0.82, 0.34], [0.3, 0.7], [0.7, 0.62]] as const) {
+    await page.mouse.move(box!.x + box!.width * point[0], box!.y + box!.height * point[1]);
+    await page.waitForTimeout(40);
+    samples.push(await page.evaluate(() => (window as unknown as { __rigPose: () => { lookRot: number, headRot: number } }).__rigPose().lookRot));
+  }
+  expect(Math.max(...samples.map(value => Math.abs(value)))).toBeLessThan(0.002);
+  expect(errors).toEqual([]);
+});
+
+test('live2d zone taps trigger personality reactions without phantom tails or wings', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 1600 });
+
+  const tapZone = async (zone: string) => {
+    await page.evaluate(() => (window as unknown as { __rigDebug: { pose: (next: { pause?: boolean }) => void } }).__rigDebug.pose({ pause: true }));
+    const point = await page.evaluate(name => (window as unknown as { __rigHit: { clientPoint: (zone: string) => { x: number, y: number } | null } }).__rigHit.clientPoint(name), zone);
+    expect(point, `${zone} sample`).toBeTruthy();
+    await page.mouse.click(point!.x, point!.y);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __rigHit: { reaction: () => { zone: string | null, note: string } | null } }).__rigHit.reaction()?.zone ?? null)).toBe(zone);
+    return page.evaluate(() => (window as unknown as {
+      __rigHit: { reaction: () => { zone: string | null, note: string, combo: number, headRot: number, chest: number } | null },
+      __rigPose: () => { lookRot: number, headRot: number, blink: number, touchNote: string },
+    }).__rigHit.reaction());
+  };
+
+  await page.goto('/review/live2d-test.html');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  const lukanZones = await page.evaluate(() => (window as unknown as { __rigHit: { zones: () => string[] } }).__rigHit.zones());
+  expect(lukanZones).toEqual(expect.arrayContaining(['head', 'ear', 'face', 'chest', 'tail', 'thigh', 'groin']));
+  expect(lukanZones).not.toContain('wing');
+  const lukanChest = await tapZone('chest');
+  const lukanFace = await tapZone('face');
+  const lukanGroin = await tapZone('groin');
+  const lukanTail = await tapZone('tail');
+  expect(lukanChest?.note).toContain('胸部');
+  expect(lukanFace?.note).toContain('脸');
+  expect(lukanGroin?.note).toContain('裆部');
+  expect(lukanTail?.note).toContain('尾巴');
+  expect(new Set([lukanChest?.note, lukanFace?.note, lukanGroin?.note, lukanTail?.note]).size).toBe(4);
+  await expect(page.locator('#touch-note')).toContainText('卢坎');
+  await page.evaluate(() => (window as unknown as { __rigDebug: { pose: (next: { pause?: boolean }) => void } }).__rigDebug.pose({ pause: false }));
+  const chestMotion = await page.evaluate(async () => {
+    let peak = 0;
+    for (let i = 0; i < 16; i++) {
+      await new Promise(requestAnimationFrame);
+      const pose = (window as unknown as { __rigPose: () => { lookRot: number } }).__rigPose();
+      const reaction = (window as unknown as { __rigHit: { reaction: () => { chest: number, hip: number } | null } }).__rigHit.reaction();
+      peak = Math.max(peak, Math.abs(pose.lookRot), Math.abs(reaction?.chest ?? 0), Math.abs(reaction?.hip ?? 0));
+    }
+    return peak;
+  });
+  expect(chestMotion).toBeGreaterThan(0.01);
+
+  await page.goto('/review/live2d-test.html?rig=18-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  const kamuiZones = await page.evaluate(() => (window as unknown as { __rigHit: { zones: () => string[] } }).__rigHit.zones());
+  expect(kamuiZones).not.toContain('tail');
+  expect(kamuiZones).not.toContain('wing');
+  const kamuiChest = await tapZone('chest');
+  expect(kamuiChest?.note).toContain('卡穆伊');
+  expect(kamuiChest?.note).not.toBe(lukanChest?.note);
+
+  await page.goto('/review/live2d-test.html?rig=9-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  const vesperZones = await page.evaluate(() => (window as unknown as { __rigHit: { zones: () => string[] } }).__rigHit.zones());
+  expect(vesperZones).toEqual(expect.arrayContaining(['tail', 'wing', 'chest', 'face']));
+  const vesperWing = await tapZone('wing');
+  const vesperTail = await tapZone('tail');
+  expect(vesperWing?.note).toContain('翅膀');
+  expect(vesperTail?.note).toContain('尾巴');
+
+  await page.goto('/review/live2d-test.html?rig=3-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  const conradZones = await page.evaluate(() => (window as unknown as { __rigHit: { zones: () => string[] } }).__rigHit.zones());
+  expect(conradZones).not.toContain('tail');
+  expect(conradZones).not.toContain('wing');
+
+  await page.goto('/review/live2d-test.html?rig=16-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  const pyralisZones = await page.evaluate(() => (window as unknown as { __rigHit: { zones: () => string[] } }).__rigHit.zones());
+  expect(pyralisZones).toContain('wing');
+  expect(pyralisZones).not.toContain('tail');
+  expect(errors).toEqual([]);
+});

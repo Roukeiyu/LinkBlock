@@ -38,7 +38,8 @@ button[aria-pressed="true"]{background:#584024;border-color:#bd9b61;color:#fff0c
 .breath-mood{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mood button,.actions button,.breath-mood button{min-height:44px;text-align:center;touch-action:manipulation}
 .breath-mood button{white-space:nowrap;padding:7px 6px}
-#mood-note,#breath-note{margin:0;color:#c3b292;font-size:13px}
+#mood-note,#breath-note,#touch-note{margin:0;color:#c3b292;font-size:13px}
+#touch-note{min-height:1.4em}
 details{border:1px solid #3a3740;border-radius:8px;padding:8px 10px;background:#1d1d22}
 summary{list-style:none;border:0;background:transparent;padding:4px 2px}
 summary::-webkit-details-marker{display:none}
@@ -61,7 +62,7 @@ summary::-webkit-details-marker{display:none}
 <header>
   <p>封林 / 美术审阅</p>
   <h1 id="page-title">卢坎魔物版</h1>
-  <p id="page-lead">分层伪 Live2D 预览。可切换 01 卢坎至 20 科斯莫斯。尾巴、披风、衣摆和绷带按各自骨骼链做线性混合蒙皮；胸口单独起伏；有耳朵的角色把耳朵和头、口型、眨眼锁在同一套头部运动上。长发和鬃毛跟着头部滞后摆动，拖动画面或调节歪头都能看到发梢追上来。这是审阅页，不进入对局。</p>
+  <p id="page-lead">分层伪 Live2D 预览。可切换 01 卢坎至 20 科斯莫斯。尾巴、披风、衣摆和绷带按各自骨骼链做线性混合蒙皮；胸口单独起伏；有耳朵的角色把耳朵和头、口型、眨眼锁在同一套头部运动上。长发和鬃毛跟着头部滞后摆动，调节歪头能看到发梢追上来。点按角色的头、脸、胸、腿等部位会按性格做出反应。这是审阅页，不进入对局。</p>
   <nav aria-label="审阅">
     <a href="rewards.html">奖励图片</a>
     <a href="enemies.html">Boss / 小怪 / 玩家</a>
@@ -80,6 +81,7 @@ summary::-webkit-details-marker{display:none}
       <p id="hud" aria-hidden="true"></p>
     </div>
     <p id="status" role="status">正在加载魔物分层…</p>
+    <p id="touch-note" aria-live="polite"></p>
   </div>
   <aside class="panel">
     <section>
@@ -124,6 +126,7 @@ summary::-webkit-details-marker{display:none}
         <input id="tail" type="range" min="0" max="36" step="0.5" value="16">
       </label>
       <label class="check"><input id="show-bones" type="checkbox">显示骨骼</label>
+      <label class="check"><input id="show-hits" type="checkbox">显示点击区</label>
       <label class="slider">呼吸幅度 <output id="breath-out">0.50</output>
         <input id="breath" type="range" min="0" max="2" step="0.01" value="0.5">
       </label>
@@ -137,6 +140,7 @@ summary::-webkit-details-marker{display:none}
 </main>
 <script type="module">
 import { BASE_BREATH_SPEED, DEFAULT_BREATH_RATE, IDLE_BREATH_AMP, breathResponse } from './rig-breath.js';
+import { applyTouchMouth, applyTouchTap, artToClient, buildHitModel, clientToArt, createTouchRuntime, drawHitOverlay, stepTouchRuntime } from './rig-touch.js';
 const GL_ATTRS = { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' };
 let stage = document.querySelector('#stage');
 const statusEl = document.querySelector('#status');
@@ -149,26 +153,64 @@ const airplaneInput = document.querySelector('#airplane');
 const tiltInput = document.querySelector('#tilt');
 let lookRot = 0, lookDy = 0, lookTargetRot = 0, lookTargetDy = 0;
 let lastHeadRot = 0, headOmega = 0;
+let touchRuntime = null;
+let hitModel = null;
+let pendingTouch = null;
+const showHitsInput = document.querySelector('#show-hits');
+const touchNote = document.querySelector('#touch-note');
 function bindHeadLook() {
   const frame = document.querySelector('.stage-frame') || stage;
-  if (!frame || frame.dataset.lookBound) return;
-  frame.dataset.lookBound = '1';
-  const point = event => {
-    const rect = frame.getBoundingClientRect();
-    if (rect.width < 2 || rect.height < 2) return;
-    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-    lookTargetRot = Math.max(-1, Math.min(1, nx)) * 8 * Math.PI / 180;
-    lookTargetDy = Math.max(-1, Math.min(1, ny)) * 7;
-  };
-  frame.addEventListener('pointermove', point);
-  frame.addEventListener('pointerdown', point);
-  frame.addEventListener('pointerleave', () => { lookTargetRot = 0; lookTargetDy = 0; });
+  if (!frame || frame.dataset.touchBound) return;
+  frame.dataset.touchBound = '1';
+  frame.addEventListener('pointerdown', event => {
+    if (!hitModel || !touchRuntime || event.button) return;
+    const canvas = document.querySelector('#stage') || stage;
+    const art = clientToArt(event, canvas, W, H);
+    const zone = hitModel.hit(art.x, art.y);
+    if (!zone) return;
+    pendingTouch = applyTouchTap(touchRuntime, zone);
+    if (touchNote) touchNote.textContent = touchRuntime.note;
+  });
 }
 bindHeadLook();
 function advanceHeadLook(dt) {
-  lookRot = damp(lookRot, lookTargetRot, dt || 0.016, 8.5);
-  lookDy = damp(lookDy, lookTargetDy, dt || 0.016, 8.5);
+  if (touchRuntime) stepTouchRuntime(touchRuntime, dt || 0.016);
+  lookRot = touchRuntime ? touchRuntime.headRot.x + touchRuntime.lean.x * 0.012 : 0;
+  lookDy = touchRuntime ? touchRuntime.headDy.x : 0;
+  lookTargetRot = 0;
+  lookTargetDy = 0;
+}
+function exposeHitApi() {
+  window.__rigHit = {
+    zones: () => hitModel ? hitModel.zones.slice() : [],
+    hitAt: (x, y) => hitModel ? hitModel.hit(Number(x), Number(y)) : null,
+    sample: zone => hitModel ? hitModel.sample(zone) : null,
+    clientPoint: zone => {
+      const point = hitModel?.sample(zone);
+      const canvas = document.querySelector('#stage') || stage;
+      return point ? artToClient(canvas, W, H, point.x, point.y) : null;
+    },
+    reaction: () => touchRuntime ? {
+      zone: touchRuntime.zone, combo: touchRuntime.combo, note: touchRuntime.note,
+      headRot: touchRuntime.headRot.x, headDy: touchRuntime.headDy.x,
+      chest: touchRuntime.chest.x, hip: touchRuntime.hip.x,
+      breathRate: touchRuntime.breathRate, breathAmp: touchRuntime.breathAmp,
+    } : null,
+  };
+}
+function consumeTouchBlink(triggerBlink) {
+  if (!touchRuntime?.blink) return;
+  triggerBlink(touchRuntime.combo >= 2);
+  touchRuntime.blink = false;
+}
+function paintHitOverlay() {
+  if (!boneCanvas || !showHitsInput?.checked || !hitModel) return;
+  const ctx = boneCanvas.getContext('2d');
+  if (!ctx) return;
+  const fbW = boneCanvas.width, fbH = boneCanvas.height;
+  const s = Math.min(fbW / W, fbH / H) * 0.98;
+  ctx.setTransform(s, 0, 0, s, (fbW - W * s) / 2, (fbH - H * s) / 2);
+  drawHitOverlay(ctx, hitModel, s);
 }
 const tailInput = document.querySelector('#tail');
 const breathInput = document.querySelector('#breath');
@@ -446,6 +488,7 @@ function mountCast(active) {
   statusEl.textContent = `正在加载${chosen.name}分层…`;
 }
 const RIG_ID = currentRigId();
+touchRuntime = createTouchRuntime(RIG_ID);
 mountCast(RIG_ID);
 const DEFAULTS = { airplane: 42, tilt: 3.8, tail: 16, breath: IDLE_BREATH_AMP, breathRate: DEFAULT_BREATH_RATE };
 let breathEmotion = 'calm';
@@ -523,9 +566,12 @@ function deform(x, y, amount, amp) {
   const k = amount * amp;
   const liftW = (bulge * 0.75 + upper * 0.42) * fade;
   const bulgeW = bulge * fade;
+  const chestKick = touchRuntime ? touchRuntime.chest.x : 0;
+  const hipKick = touchRuntime ? touchRuntime.hip.x : 0;
+  const hipW = smoothstep((y - H * 0.48) / (H * 0.2));
   return {
-    x: x + (x - cx) * bulgeW * k * BREATH.bulge,
-    y: y - liftW * k * BREATH.liftPx,
+    x: x + (x - cx) * bulgeW * k * BREATH.bulge + hipKick * hipW,
+    y: y - liftW * k * BREATH.liftPx - chestKick * liftW * 14,
   };
 }
 
@@ -904,19 +950,19 @@ function advanceTalk(dt) {
   if (Math.random() < 0.18) talkDur += 0.09;
 }
 function mouthTarget() {
-  if (!talking) return [1, 0, 0];
+  if (!talking) return applyTouchMouth([1, 0, 0], talking, touchRuntime);
   const eased = smoothstep(Math.min(1, talkU));
   const weights = [0, 0, 0];
   weights[talkFrom] += 1 - eased;
   weights[talkTo] += eased;
-  return weights;
+  return applyTouchMouth(weights, talking, touchRuntime);
 }
 
 function update(frameDt, motionDt) {
   sadBlend = damp(sadBlend, mood === 'sad' ? 1 : 0, frameDt, 5.5);
   happyBlend = damp(happyBlend, mood === 'happy' ? 1 : 0, frameDt, 5.5);
-  liveBreathRate = damp(liveBreathRate, num(breathRateInput), frameDt, 4.2);
-  liveBreathAmp = damp(liveBreathAmp, num(breathInput), frameDt, 4.2);
+  liveBreathRate = damp(liveBreathRate, num(breathRateInput) + (touchRuntime?.breathRate || 0), frameDt, 4.2);
+  liveBreathAmp = damp(liveBreathAmp, num(breathInput) + (touchRuntime?.breathAmp || 0), frameDt, 4.2);
   breathPhase += motionDt * BASE_BREATH_SPEED * liveBreathRate;
   phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
   phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
@@ -988,6 +1034,17 @@ function update(frameDt, motionDt) {
     }
     if (talking) advanceTalk(motionDt);
   }
+  if (pendingTouch) {
+    earL.v -= pendingTouch.ear;
+    earR.v += pendingTouch.ear;
+    if (pendingTouch.tail) {
+      tailHold = null;
+      boneVel[0] += pendingTouch.tail;
+      if (boneVel.length > 1) boneVel[1] += pendingTouch.tail * 0.7;
+    }
+    pendingTouch = null;
+  }
+  consumeTouchBlink(triggerBlink);
   stepSpring(earL, frameDt);
   stepSpring(earR, frameDt);
   advanceBlink(frameDt, motionDt > 0);
@@ -1372,6 +1429,7 @@ function drawBoneOverlay() {
   if (!ctx) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, boneCanvas.width, boneCanvas.height);
+  paintHitOverlay();
   if (!showBonesInput || !showBonesInput.checked || !tailLive) return;
   const fbW = boneCanvas.width, fbH = boneCanvas.height;
   const s = Math.min(fbW / W, fbH / H) * 0.98;
@@ -1568,6 +1626,8 @@ async function startGenericRig(id) {
     };
   }
   applyRigControls(meta);
+  hitModel = buildHitModel(meta, images, W, H);
+  exposeHitApi();
   const skins = [];
   const mists = [];
   for (const layer of layers) {
@@ -1942,18 +2002,18 @@ async function startGenericRig(id) {
     if (Math.random() < 0.18) talkDur += 0.09;
   }
   function mouthTarget() {
-    if (!talking) return [1, 0, 0];
+    if (!talking) return applyTouchMouth([1, 0, 0], talking, touchRuntime);
     const eased = smoothstep(Math.min(1, talkU));
     const weights = [0, 0, 0];
     weights[talkFrom] += 1 - eased;
     weights[talkTo] += eased;
-    return weights;
+    return applyTouchMouth(weights, talking, touchRuntime);
   }
   function update(frameDt, motionDt) {
     sadBlend = damp(sadBlend, mood === 'sad' ? 1 : 0, frameDt, 5.5);
     happyBlend = damp(happyBlend, mood === 'happy' ? 1 : 0, frameDt, 5.5);
-    liveBreathRate = damp(liveBreathRate, num(breathRateInput), frameDt, 4.2);
-    liveBreathAmp = damp(liveBreathAmp, num(breathInput), frameDt, 4.2);
+    liveBreathRate = damp(liveBreathRate, num(breathRateInput) + (touchRuntime?.breathRate || 0), frameDt, 4.2);
+    liveBreathAmp = damp(liveBreathAmp, num(breathInput) + (touchRuntime?.breathAmp || 0), frameDt, 4.2);
     breathPhase += motionDt * BASE_BREATH_SPEED * liveBreathRate;
     phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
     phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
@@ -2024,6 +2084,31 @@ async function startGenericRig(id) {
       }
       if (talking) advanceTalk(motionDt);
     }
+    if (pendingTouch) {
+      if (anatomy.hasEars) {
+        earL.v -= pendingTouch.ear;
+        earR.v += pendingTouch.ear;
+      }
+      if (pendingTouch.tail) {
+        for (const skin of skins) if (skin.material === 'tail') {
+          skin.vel[0] += pendingTouch.tail;
+          if (skin.vel.length > 1) skin.vel[1] += pendingTouch.tail * 0.7;
+        }
+      }
+      if (pendingTouch.wing) {
+        for (const skin of skins) if (skin.material === 'wing') skin.wingFlap = Math.max(skin.wingFlap, pendingTouch.wing);
+      }
+      if (pendingTouch.cloth) {
+        for (const skin of skins) {
+          if (skin.material === 'cloth' || skin.material === 'cape' || skin.material === 'light' || skin.material === 'mist') {
+            skin.vel[0] += pendingTouch.cloth * (skin.material === 'mist' ? 0.4 : 1);
+          }
+        }
+        for (const mist of mists) mist.gust = Math.max(mist.gust, Math.min(1, pendingTouch.cloth / 8));
+      }
+      pendingTouch = null;
+    }
+    consumeTouchBlink(triggerBlink);
     stepSpring(earL, frameDt);
     stepSpring(earR, frameDt);
     advanceBlink(frameDt, motionDt > 0);
@@ -2361,6 +2446,7 @@ async function startGenericRig(id) {
     if (!ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, boneCanvas.width, boneCanvas.height);
+    paintHitOverlay();
     if (!showBonesInput?.checked) return;
     const fbW = boneCanvas.width, fbH = boneCanvas.height;
     const s = Math.min(fbW / W, fbH / H) * 0.98;
@@ -2414,8 +2500,9 @@ async function startGenericRig(id) {
         tailBias, tailOmega: shownTailOmega, tailAmp: shownTailAmp,
         tailSpring: primary ? primary.theta[0] : 0, tailTip: primary ? primary.theta[primary.theta.length - 1] : 0,
         separation, talking, paused, sad: sadBlend, happy: happyBlend, droop: pose.droop, droopY: pose.droopY,
-        tilt: num(tiltInput), blink: blinkAlpha, breath: shownBreath, breathAmp: liveBreathAmp, breathRate: liveBreathRate, breathEmotion, rig: id,
-        headRot: pose.headRot, lookRot, hairFollow: skins.find(skin => isLongHairLayer(skin.layerId))?.follow.rot ?? 0,
+        tilt: num(tiltInput), blink: blinkAlpha, breath: shownBreath, breathAmp: liveBreathAmp,         breathRate: liveBreathRate, breathEmotion, rig: id,
+        headRot: pose.headRot, lookRot, lookDy, hairFollow: skins.find(skin => isLongHairLayer(skin.layerId))?.follow.rot ?? 0,
+        touchZone: touchRuntime?.zone || null, touchNote: touchRuntime?.note || '', touchCombo: touchRuntime?.combo || 0,
         hairTip: (() => { const hair = skins.find(skin => isLongHairLayer(skin.layerId)); return hair ? hair.theta[hair.theta.length - 1] : 0; })(),
       });
     } catch (error) {
@@ -2468,7 +2555,11 @@ async function startGenericRig(id) {
     for (const skin of skins) { skin.theta.fill(0); skin.vel.fill(0); skin.wingOpen = 0; skin.wingFlap = 0; skin.follow = createHairFollow(); }
     for (const mist of mists) { mist.gust = 0; mist.phase = mist.restPhase || 0; }
     lookRot = lookDy = lookTargetRot = lookTargetDy = 0;
+    touchRuntime = createTouchRuntime(id);
+    pendingTouch = null;
+    if (touchNote) touchNote.textContent = '';
     if (showBonesInput) showBonesInput.checked = false;
+    if (showHitsInput) showHitsInput.checked = false;
     blinkT = -1; blinkAlpha = 0; mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
     syncOutputs(); syncMood(); syncTalk(); syncPause();
   });
@@ -2478,7 +2569,13 @@ async function startGenericRig(id) {
   window.__skinProbes = () => skins.map(skin => ({
     layerId: skin.layerId, material: skin.material, maxMove: skin.probe?.maxMove ?? 0, wingOpen: skin.wingOpen,
   }));
-  window.__rigDebug = { pose() {} };
+  window.__rigDebug = {
+    pose(next) {
+      if (!next) return;
+      if (next.mood) { mood = next.mood; syncMood(); }
+      if (next.pause != null) { paused = !!next.pause; syncPause(); }
+    },
+  };
   reducedMotion.addEventListener?.('change', () => { if (reducedMotion.matches) { paused = true; syncPause(); } });
 }
 
@@ -2524,6 +2621,11 @@ if (RIG_ID !== '1-monster') {
     if (image.naturalWidth !== W || image.naturalHeight !== H) throw new Error(`${name} 尺寸与画布不一致`);
     images[key] = image;
   }));
+  hitModel = buildHitModel(meta, {
+    tail: images.tail, body: images.body, crownBack: images.crownBack, head: images.head,
+    earLeft: images.earL, earRight: images.earR,
+  }, W, H);
+  exposeHitApi();
   configureTail(meta.tailBones);
   initTailSkin(images.tail);
   resize();
@@ -2585,6 +2687,12 @@ if (RIG_ID !== '1-monster') {
         breathAmp: liveBreathAmp,
         breathRate: liveBreathRate,
         breathEmotion,
+        headRot: pose.headRot,
+        lookRot,
+        lookDy,
+        touchZone: touchRuntime?.zone || null,
+        touchNote: touchRuntime?.note || '',
+        touchCombo: touchRuntime?.combo || 0,
       });
     } catch (error) {
       statusEl.textContent = `预览绘制失败：${error && error.message ? error.message : '未知错误'}`;
@@ -2633,7 +2741,11 @@ if (RIG_ID !== '1-monster') {
     tailHold = null;
     boneTheta.fill(0);
     boneVel.fill(0);
+    touchRuntime = createTouchRuntime('1-monster');
+    pendingTouch = null;
+    if (touchNote) touchNote.textContent = '';
     if (showBonesInput) showBonesInput.checked = false;
+    if (showHitsInput) showHitsInput.checked = false;
     blinkT = -1;
     blinkAlpha = 0;
     mouth[0] = 1; mouth[1] = 0; mouth[2] = 0;
