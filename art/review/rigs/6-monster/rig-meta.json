@@ -4,30 +4,35 @@
     "height": 1152
   },
   "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
-  "earNaming": "earLeft = iridescent side/gill fin crest on viewer's left of head (x≈266..378).",
+  "earNaming": "earLeft = iridescent side/gill fin crest on viewer's left of head (x\u2248266..378).",
   "zOrder": [
     {
       "z": 0,
+      "id": "coatBack",
+      "file": "6-monster-coat-back.webp"
+    },
+    {
+      "z": 1,
       "id": "coatLeft",
       "file": "6-monster-coat-left.webp"
     },
     {
-      "z": 1,
+      "z": 2,
       "id": "coatRight",
       "file": "6-monster-coat-right.webp"
     },
     {
-      "z": 2,
+      "z": 3,
       "id": "body",
       "file": "6-monster-body.webp"
     },
     {
-      "z": 3,
+      "z": 4,
       "id": "earLeft",
       "file": "6-monster-ear-left.webp"
     },
     {
-      "z": 4,
+      "z": 5,
       "id": "head",
       "file": "6-monster-head.webp"
     }
@@ -134,6 +139,41 @@
         ]
       ],
       "note": "Viewer's right tattered coat tail behind right thigh and boot."
+    },
+    "coatBack": {
+      "sigma": 90,
+      "phaseLag": 0.9,
+      "mesh": {
+        "cols": 16,
+        "rows": 24,
+        "x0": 410,
+        "y0": 637,
+        "x1": 549,
+        "y1": 970
+      },
+      "joints": [
+        [
+          480,
+          664
+        ],
+        [
+          480,
+          734
+        ],
+        [
+          480,
+          804
+        ],
+        [
+          480,
+          875
+        ],
+        [
+          480,
+          945
+        ]
+      ],
+      "note": "Center back coat lining panel behind torso/legs; extends behind inner thighs/knees so sway opens no seam."
     }
   }
 }

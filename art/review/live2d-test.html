@@ -171,6 +171,7 @@ const LAYER_LABELS = {
   bandages: '绷带',
   coatLeft: '左衣摆',
   coatRight: '右衣摆',
+  coatBack: '后衣摆',
   capeBack: '披风',
   cape: '披风',
   wingLeft: '左翼',
@@ -206,6 +207,7 @@ function skinMaterialOf(id) {
   if (id === 'wingLeft' || id === 'wingRight' || String(id).startsWith('wing')) return 'wing';
   if (id === 'cape' || id === 'capeBack' || id === 'cloak' || String(id).startsWith('cape')) return 'cape';
   if (id === 'bandages' || String(id).startsWith('bandage') || String(id).startsWith('hair')) return 'light';
+  if (id === 'coatBack' || String(id).startsWith('coat')) return 'cloth';
   return 'cloth';
 }
 function skinPairDrive(id) {
@@ -218,6 +220,7 @@ function skinPairDrive(id) {
   if (id === 'maneBack') return { phase: 1.92, freqMul: 0.86, ampMul: 0.9 };
   if (id === 'bandages' || String(id).startsWith('bandage')) return { phase: 0.47, freqMul: 1.04, ampMul: 1 };
   if (id === 'capeBack') return { phase: 0.22, freqMul: 0.96, ampMul: 1 };
+  if (id === 'coatBack') return { phase: 0.69, freqMul: 0.91, ampMul: 0.7 };
   return { phase: 0.31, freqMul: 1, ampMul: 1 };
 }
 function wingLiftSign(id) {
@@ -1585,6 +1588,7 @@ async function startGenericRig(id) {
     }
     constrainSkinToCanvas(skin);
     if (skin.layerId === 'togaBack') limitSkinTravel(skin, 8);
+    if (skin.layerId === 'coatBack') limitSkinTravel(skin, 10);
     skin.probe = {
       anchor: rootMove, near: rootMove, root: Math.hypot(live[0].x - skin.chain.bones[0].ax, live[0].y - skin.chain.bones[0].ay),
       maxMove, len: skin.chain.len,

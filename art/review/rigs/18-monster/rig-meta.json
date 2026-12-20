@@ -1,226 +1,266 @@
 {
- "canvas": {
-  "width": 864,
-  "height": 1152
- },
- "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
- "zOrder": [
-  {
-   "z": 0,
-   "id": "maneBack",
-   "file": "18-monster-mane-back.webp"
+  "canvas": {
+    "width": 864,
+    "height": 1152
   },
-  {
-   "z": 1,
-   "id": "mane",
-   "file": "18-monster-mane.webp"
+  "coordinateSystem": "normalized 0..1, x/864, y/1152, origin top-left",
+  "zOrder": [
+    {
+      "z": 0,
+      "id": "maneBack",
+      "file": "18-monster-mane-back.webp"
+    },
+    {
+      "z": 1,
+      "id": "mane",
+      "file": "18-monster-mane.webp"
+    },
+    {
+      "z": 2,
+      "id": "coatBack",
+      "file": "18-monster-coat-back.webp"
+    },
+    {
+      "z": 3,
+      "id": "coatLeft",
+      "file": "18-monster-coat-left.webp"
+    },
+    {
+      "z": 4,
+      "id": "coatRight",
+      "file": "18-monster-coat-right.webp"
+    },
+    {
+      "z": 5,
+      "id": "body",
+      "file": "18-monster-body.webp"
+    },
+    {
+      "z": 6,
+      "id": "earLeft",
+      "file": "18-monster-ear-left.webp"
+    },
+    {
+      "z": 7,
+      "id": "earRight",
+      "file": "18-monster-ear-right.webp"
+    },
+    {
+      "z": 8,
+      "id": "head",
+      "file": "18-monster-head.webp"
+    }
+  ],
+  "pivots": {
+    "head": {
+      "pivot": [
+        0.4745,
+        0.1319
+      ],
+      "pivotPx": [
+        410,
+        152
+      ],
+      "note": "wolf cervical neck socket inside standing collar"
+    },
+    "earLeft": {
+      "pivot": [
+        0.4144,
+        0.066
+      ],
+      "pivotPx": [
+        358,
+        76
+      ],
+      "note": "viewer-left wolf ear base tucked behind forehead fur"
+    },
+    "earRight": {
+      "pivot": [
+        0.5116,
+        0.0573
+      ],
+      "pivotPx": [
+        442,
+        66
+      ],
+      "note": "viewer-right wolf ear base tucked behind forehead fur"
+    }
   },
-  {
-   "z": 2,
-   "id": "coatLeft",
-   "file": "18-monster-coat-left.webp"
-  },
-  {
-   "z": 3,
-   "id": "coatRight",
-   "file": "18-monster-coat-right.webp"
-  },
-  {
-   "z": 4,
-   "id": "body",
-   "file": "18-monster-body.webp"
-  },
-  {
-   "z": 5,
-   "id": "earLeft",
-   "file": "18-monster-ear-left.webp"
-  },
-  {
-   "z": 6,
-   "id": "earRight",
-   "file": "18-monster-ear-right.webp"
-  },
-  {
-   "z": 7,
-   "id": "head",
-   "file": "18-monster-head.webp"
+  "bones": {
+    "mane": {
+      "sigma": 95,
+      "phaseLag": 0.7,
+      "mesh": {
+        "cols": 20,
+        "rows": 22,
+        "x0": 430,
+        "y0": 8,
+        "x1": 660,
+        "y1": 300
+      },
+      "joints": [
+        [
+          470,
+          72
+        ],
+        [
+          516,
+          100
+        ],
+        [
+          556,
+          145
+        ],
+        [
+          592,
+          198
+        ],
+        [
+          628,
+          265
+        ]
+      ],
+      "note": "mane (upper): closer mane crest behind head/collar, overlaps maneBack by ~14px so staggered sway opens no seam."
+    },
+    "coatLeft": {
+      "sigma": 95,
+      "phaseLag": 0.75,
+      "mesh": {
+        "cols": 16,
+        "rows": 24,
+        "x0": 185,
+        "y0": 550,
+        "x1": 325,
+        "y1": 985
+      },
+      "joints": [
+        [
+          276,
+          635
+        ],
+        [
+          260,
+          720
+        ],
+        [
+          244,
+          805
+        ],
+        [
+          226,
+          890
+        ],
+        [
+          212,
+          955
+        ]
+      ],
+      "note": "Viewer-left flared navy gold-trimmed coat tail."
+    },
+    "coatRight": {
+      "sigma": 105,
+      "phaseLag": 0.75,
+      "mesh": {
+        "cols": 18,
+        "rows": 24,
+        "x0": 530,
+        "y0": 540,
+        "x1": 735,
+        "y1": 985
+      },
+      "joints": [
+        [
+          582,
+          625
+        ],
+        [
+          612,
+          705
+        ],
+        [
+          642,
+          785
+        ],
+        [
+          666,
+          865
+        ],
+        [
+          648,
+          945
+        ]
+      ],
+      "note": "Viewer-right flared navy gold-trimmed coat tail."
+    },
+    "maneBack": {
+      "sigma": 95,
+      "phaseLag": 1.05,
+      "mesh": {
+        "cols": 20,
+        "rows": 22,
+        "x0": 430,
+        "y0": 8,
+        "x1": 660,
+        "y1": 300
+      },
+      "joints": [
+        [
+          540,
+          150
+        ],
+        [
+          575,
+          185
+        ],
+        [
+          600,
+          215
+        ],
+        [
+          620,
+          250
+        ],
+        [
+          635,
+          285
+        ]
+      ],
+      "note": "maneBack: lower/outer trailing lightning locks, sways with larger lag behind the upper mane crest."
+    },
+    "coatBack": {
+      "sigma": 90,
+      "phaseLag": 0.9,
+      "mesh": {
+        "cols": 16,
+        "rows": 24,
+        "x0": 355,
+        "y0": 584,
+        "x1": 554,
+        "y1": 1035
+      },
+      "joints": [
+        [
+          454,
+          611
+        ],
+        [
+          454,
+          711
+        ],
+        [
+          454,
+          810
+        ],
+        [
+          454,
+          910
+        ],
+        [
+          454,
+          1010
+        ]
+      ],
+      "note": "Center back coat lining panel behind torso/legs; extends behind inner thighs/knees so sway opens no seam."
+    }
   }
- ],
- "pivots": {
-  "head": {
-   "pivot": [
-    0.4745,
-    0.1319
-   ],
-   "pivotPx": [
-    410,
-    152
-   ],
-   "note": "wolf cervical neck socket inside standing collar"
-  },
-  "earLeft": {
-   "pivot": [
-    0.4144,
-    0.066
-   ],
-   "pivotPx": [
-    358,
-    76
-   ],
-   "note": "viewer-left wolf ear base tucked behind forehead fur"
-  },
-  "earRight": {
-   "pivot": [
-    0.5116,
-    0.0573
-   ],
-   "pivotPx": [
-    442,
-    66
-   ],
-   "note": "viewer-right wolf ear base tucked behind forehead fur"
-  }
- },
- "bones": {
-  "mane": {
-   "sigma": 95,
-   "phaseLag": 0.7,
-   "mesh": {
-    "cols": 20,
-    "rows": 22,
-    "x0": 430,
-    "y0": 8,
-    "x1": 660,
-    "y1": 300
-   },
-   "joints": [
-    [
-     470,
-     72
-    ],
-    [
-     516,
-     100
-    ],
-    [
-     556,
-     145
-    ],
-    [
-     592,
-     198
-    ],
-    [
-     628,
-     265
-    ]
-   ],
-   "note": "mane (upper): closer mane crest behind head/collar, overlaps maneBack by ~14px so staggered sway opens no seam."
-  },
-  "coatLeft": {
-   "sigma": 95,
-   "phaseLag": 0.75,
-   "mesh": {
-    "cols": 16,
-    "rows": 24,
-    "x0": 185,
-    "y0": 550,
-    "x1": 325,
-    "y1": 985
-   },
-   "joints": [
-    [
-     276,
-     635
-    ],
-    [
-     260,
-     720
-    ],
-    [
-     244,
-     805
-    ],
-    [
-     226,
-     890
-    ],
-    [
-     212,
-     955
-    ]
-   ],
-   "note": "Viewer-left flared navy gold-trimmed coat tail."
-  },
-  "coatRight": {
-   "sigma": 105,
-   "phaseLag": 0.75,
-   "mesh": {
-    "cols": 18,
-    "rows": 24,
-    "x0": 530,
-    "y0": 540,
-    "x1": 735,
-    "y1": 985
-   },
-   "joints": [
-    [
-     582,
-     625
-    ],
-    [
-     612,
-     705
-    ],
-    [
-     642,
-     785
-    ],
-    [
-     666,
-     865
-    ],
-    [
-     648,
-     945
-    ]
-   ],
-   "note": "Viewer-right flared navy gold-trimmed coat tail."
-  },
-  "maneBack": {
-   "sigma": 95,
-   "phaseLag": 1.05,
-   "mesh": {
-    "cols": 20,
-    "rows": 22,
-    "x0": 430,
-    "y0": 8,
-    "x1": 660,
-    "y1": 300
-   },
-   "joints": [
-    [
-     540,
-     150
-    ],
-    [
-     575,
-     185
-    ],
-    [
-     600,
-     215
-    ],
-    [
-     620,
-     250
-    ],
-    [
-     635,
-     285
-    ]
-   ],
-   "note": "maneBack: lower/outer trailing lightning locks, sways with larger lag behind the upper mane crest."
-  }
- }
 }
