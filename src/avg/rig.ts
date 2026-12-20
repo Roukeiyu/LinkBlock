@@ -1,4 +1,15 @@
 import { BREATH_PAD_X, BREATH_PAD_Y, smoothstep } from './breath';
+import {
+  breathEmotionFromExpression, createBreathRuntime, stepBreathRuntime,
+  type BreathEmotion, type BreathRuntime,
+} from './rig-breath';
+
+export {
+  BASE_BREATH_SPEED, BREATH_EMOTIONS, DEFAULT_BREATH_RATE, IDLE_BREATH_AMP, MONSTER_BREATH_PROFILES,
+  MONSTER_RIG_IDS, advanceBreathPhase, breathEmotionFromExpression, breathInhaleFromPhase, breathResponse,
+  createBreathRuntime, monsterBreathProfile, stepBreathRuntime,
+  type BreathEmotion, type BreathResponse, type BreathRuntime, type MonsterBreathProfile,
+} from './rig-breath';
 
 /** Default plate for a published monster rig. Mood faces of that outfit share the same rig. */
 const MONSTER_RIG_KEY = /^(\d+)-monster(?:-mood-(?:soft|shy|warm|tense))?$/;
@@ -15,6 +26,11 @@ export interface RigPaint {
   mood: RigMood;
   reducedMotion: boolean;
   dt: number;
+  /** AVG expression on the current plate. Mapped onto a breathing mood when `breathEmotion` is absent. */
+  expression?: string;
+  breathEmotion?: BreathEmotion;
+  breathRate?: number;
+  breathAmp?: number;
 }
 
 export interface RigLayerMeta {
@@ -766,6 +782,7 @@ function driveSkinMotion(
   sadBlend: number,
   ampDeg: number,
   breath: number,
+  breathAmp: number,
 ) {
   if (isLongHairLayer(skin.layerId)) {
     driveHairMotion(skin, motionDt, happyBlend, sadBlend, skin.attachRot, 0);
@@ -778,7 +795,7 @@ function driveSkinMotion(
     const sign = wingLiftSign(skin.layerId);
     skin.phase += motionDt * (0.72 + happyBlend * 0.55);
     skin.wingFlap = Math.max(0, skin.wingFlap - motionDt * 1.35);
-    const idleDeg = 3.1 + 2.6 * breath;
+    const idleDeg = 3.1 + 2.6 * breath * breathAmp;
     const micro = Math.sin(skin.phase + pair.phase * 0.35) * 0.42 * pair.ampMul;
     const beat = happyBlend * Math.max(0, Math.sin(skin.phase * 2.15 + pair.phase * 0.2)) * 6.4;
     const flap = skin.wingFlap * (10.5 + 2.2 * happyBlend);
@@ -1429,6 +1446,13 @@ export interface LayeredRigHandle {
   readonly talksReady: boolean;
   readonly blinkReady: boolean;
   draw(paint: RigPaint, host: { base: HTMLImageElement; motion: HTMLElement }): boolean;
+  /** Story scenes can pin a breathing mood. `null` returns to the plate expression. */
+  setBreathEmotion(emotion: BreathEmotion | null): void;
+  /** Pin breathing speed. `null` returns to the personality profile. */
+  setBreathRate(rate: number | null): void;
+  /** Pin breathing amplitude. `null` returns to the personality profile. */
+  setBreathAmp(amp: number | null): void;
+  breathState(): { phase: number; rate: number; amp: number; emotion: BreathEmotion };
   release(): void;
 }
 
@@ -1457,6 +1481,10 @@ export function mountLayeredRig(host: {
     return {
       mode: '2d', ready: false, talksReady: false, blinkReady: false,
       draw() { return false; },
+      setBreathEmotion() {},
+      setBreathRate() {},
+      setBreathAmp() {},
+      breathState() { return { phase: 0, rate: 1, amp: 0.5, emotion: 'calm' as const }; },
       release() {},
     };
   }
@@ -1469,6 +1497,8 @@ export function mountLayeredRig(host: {
   let last = 0;
   let lastHeadRot = 0;
   let headOmega = 0;
+  const breathRuntime: BreathRuntime = createBreathRuntime(rig.id);
+  let pinnedEmotion: BreathEmotion | null = null;
 
   function size(): Layout | null {
     const w = host.base.clientWidth;
@@ -1497,8 +1527,12 @@ export function mountLayeredRig(host: {
     happyBlend = damp(happyBlend, paint.mood === 'happy' ? 1 : 0, dt || 0.016, 5.5);
     phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
     phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
-    const breath = paint.reducedMotion ? 0 : paint.inhale;
-    const breathAmp = 1;
+    const emotion = paint.breathEmotion ?? pinnedEmotion ?? breathEmotionFromExpression(paint.expression);
+    const stepped = stepBreathRuntime(
+      breathRuntime, rig.id, dt || 0.016, motionDt, emotion, paint.breathRate, paint.breathAmp,
+    );
+    const breath = paint.reducedMotion ? 0 : stepped.inhale;
+    const breathAmp = paint.reducedMotion ? 0 : stepped.amp;
     const seamY = SEAM.y * rig.height;
     const seam = deformBreath(SEAM.x * rig.width, seamY, breath, breathAmp, rig.width, rig.height);
     const lift = Math.max(0, seamY - seam.y);
@@ -1506,7 +1540,7 @@ export function mountLayeredRig(host: {
     const headDy = -followLift * (1 + 0.05 * (1 - sadBlend));
     const sway = Math.sin(phaseA) * 0.72 + Math.sin(phaseB) * 0.28;
     const droop = (7 * Math.PI / 180) * sadBlend;
-    const nod = Math.sin((last || 0) / 560) * (1.15 * Math.PI / 180) * breath;
+    const nod = Math.sin(breathRuntime.phase - 0.55) * (1.15 * Math.PI / 180) * breathAmp;
     const headRot = paint.reducedMotion ? droop : sway * (TILT_DEG * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
     const droopY = 8 * sadBlend;
     const headDyTotal = headDy + droopY;
@@ -1532,7 +1566,7 @@ export function mountLayeredRig(host: {
         }
         driveHairMotion(skin, motionDt, happyBlend, sadBlend, headRot, headOmega);
       } else {
-        driveSkinMotion(skin, motionDt, happyBlend, sadBlend, TAIL_DEG, breath);
+        driveSkinMotion(skin, motionDt, happyBlend, sadBlend, TAIL_DEG, breath, breathAmp);
       }
       if (paint.reducedMotion) {
         skin.theta.fill(0);
@@ -1583,7 +1617,21 @@ export function mountLayeredRig(host: {
       view.motion.classList.add('is-drawn');
       view.motion.dataset.rig = rig.id;
       view.motion.dataset.renderer = painter!.mode;
+      view.motion.dataset.breathRate = breathRuntime.rate.toFixed(3);
+      view.motion.dataset.breathAmp = breathRuntime.amp.toFixed(3);
+      view.motion.dataset.breathEmotion = breathRuntime.emotion;
       return true;
+    },
+    setBreathEmotion(emotion) { pinnedEmotion = emotion; },
+    setBreathRate(rate) { breathRuntime.overrideRate = rate; },
+    setBreathAmp(amp) { breathRuntime.overrideAmp = amp; },
+    breathState() {
+      return {
+        phase: breathRuntime.phase,
+        rate: breathRuntime.rate,
+        amp: breathRuntime.amp,
+        emotion: breathRuntime.emotion,
+      };
     },
     release() {
       painter?.release();
@@ -1591,6 +1639,9 @@ export function mountLayeredRig(host: {
       host.motion.classList.remove('is-drawn');
       delete host.motion.dataset.rig;
       delete host.motion.dataset.renderer;
+      delete host.motion.dataset.breathRate;
+      delete host.motion.dataset.breathAmp;
+      delete host.motion.dataset.breathEmotion;
     },
   };
 }
