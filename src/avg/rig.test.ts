@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { resolveStandeeRig, standeeRigMetaFile } from './art';
 import {
-  boneChainFor, boneWeightsAt, buildBoneChain, headDiffFiles, isMistLayer, parseRigMeta,
+  boneChainFor, boneWeightsAt, buildBoneChain, headDiffFiles, isManeLayer, isMistLayer, mistDrive, parseRigMeta,
   rigMoodFromExpression, rootPin, skinMaterialOf, skinPairDrive, skinPoint, solveBones,
   standeeRigFolder, standeeRigId, wingLiftSign,
 } from './rig';
@@ -166,7 +166,9 @@ describe('published monster rigs 08-20', () => {
     expect(boneChainFor(zephyr, 'togaBack')?.joints.length).toBe(3);
     expect(boneChainFor(zephyr, 'togaFront')).toBeNull();
     const kamui = parseRigMeta(JSON.parse(readFileSync(new URL('../../art/review/rigs/18-monster/rig-meta.json', import.meta.url), 'utf8')));
+    expect(kamui.zOrder.map(layer => layer.id)).toEqual(['maneBack', 'mane', 'coatLeft', 'coatRight', 'body', 'earLeft', 'earRight', 'head']);
     expect(boneChainFor(kamui, 'mane')?.joints.length).toBe(5);
+    expect(boneChainFor(kamui, 'maneBack')?.joints.length).toBe(5);
     expect(boneChainFor(kamui, 'coatLeft')?.joints.length).toBe(5);
   });
 });
@@ -207,7 +209,16 @@ describe('monster rig material audit', () => {
     expect(skinMaterialOf('bandages')).toBe('light');
     expect(isMistLayer('hairBack')).toBe(true);
     expect(isMistLayer('mane')).toBe(true);
+    expect(isMistLayer('maneBack')).toBe(true);
+    expect(isManeLayer('maneBack')).toBe(true);
     expect(skinMaterialOf('hairBack')).toBe('mist');
+    expect(skinMaterialOf('mane')).toBe('mist');
+    expect(skinMaterialOf('maneBack')).toBe('mist');
+    expect(skinMaterialOf('maneBack')).not.toBe('tail');
+    expect(mistDrive('mane').phase).not.toBe(mistDrive('maneBack').phase);
+    expect(mistDrive('maneBack').amp).toBeLessThanOrEqual(mistDrive('mane').amp);
+    expect(mistDrive('mane').amp).toBeLessThan(0.5);
+    expect(skinPairDrive('maneBack').phase).toBeGreaterThan(skinPairDrive('mane').phase);
     expect(wingLiftSign('wingLeft')).toBe(1);
     expect(wingLiftSign('wingRight')).toBe(-1);
     expect(skinPairDrive('coatLeft').freqMul).toBe(1);

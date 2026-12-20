@@ -73,9 +73,22 @@ const PERK_DEG = 7;
 
 export type SkinMaterial = 'tail' | 'cloth' | 'cape' | 'light' | 'wing' | 'mist';
 
+/** Energy-mane layers shimmer as mist; `maneBack` is the trailing lock sheet behind `mane`. */
+export function isManeLayer(layerId: string): boolean {
+  return layerId === 'mane' || layerId === 'maneBack';
+}
+
 /** Smoke, mist, and energy manes are shaded as turbulence, not hinged bone chains. */
 export function isMistLayer(layerId: string): boolean {
-  return layerId === 'hairBack' || layerId === 'mane' || layerId.startsWith('mist') || layerId.startsWith('smoke');
+  return layerId === 'hairBack' || isManeLayer(layerId) || layerId.startsWith('mist') || layerId.startsWith('smoke');
+}
+
+/** Mane sheets stay close to the shoulder; trailing locks lag the upper crest. */
+export function mistDrive(layerId: string): { phase: number; freqMul: number; amp: number } {
+  if (layerId === 'maneBack') return { phase: 1.92, freqMul: 0.86, amp: 0.38 };
+  if (layerId === 'mane') return { phase: 1.05, freqMul: 0.88, amp: 0.42 };
+  if (layerId === 'hairBack') return { phase: 0.64, freqMul: 0.92, amp: 1 };
+  return { phase: 0, freqMul: 1, amp: 1 };
 }
 
 /** Genuine animal tails stay `tail`. Cloth, wings, hair, and bandages keep their own materials. */
@@ -96,6 +109,7 @@ export function skinPairDrive(layerId: string): { phase: number; freqMul: number
   if (layerId === 'togaBack') return { phase: 0.18, freqMul: 1, ampMul: 1 };
   if (layerId === 'hairBack') return { phase: 0.64, freqMul: 0.92, ampMul: 1 };
   if (layerId === 'mane') return { phase: 1.05, freqMul: 0.88, ampMul: 0.96 };
+  if (layerId === 'maneBack') return { phase: 1.92, freqMul: 0.86, ampMul: 0.9 };
   if (layerId === 'bandages' || layerId.startsWith('bandage')) return { phase: 0.47, freqMul: 1.04, ampMul: 1 };
   if (layerId === 'capeBack') return { phase: 0.22, freqMul: 0.96, ampMul: 1 };
   return { phase: 0.31, freqMul: 1, ampMul: 1 };
@@ -343,6 +357,8 @@ interface LayerImage {
 interface MistRuntime {
   layerId: string;
   phase: number;
+  restPhase: number;
+  freqMul: number;
   amp: number;
   gust: number;
   anchor: readonly [number, number];
@@ -716,8 +732,9 @@ async function loadRigUncached(id: string, asset: (file: string) => string): Pro
           ? [Number(tip[0]) - Number(root[0]), Number(tip[1]) - Number(root[1])]
           : [1, -0.32];
         const flowLen = Math.hypot(flow[0], flow[1]) || 1;
+        const drive = mistDrive(layer.id);
         mists.set(layer.id, {
-          layerId: layer.id, phase: 0, amp: layer.id === 'mane' ? 0.42 : 1, gust: 0,
+          layerId: layer.id, phase: drive.phase, restPhase: drive.phase, freqMul: drive.freqMul, amp: drive.amp, gust: 0,
           anchor, flow: [flow[0] / flowLen, flow[1] / flowLen],
         });
         continue;
@@ -1329,10 +1346,10 @@ export function mountLayeredRig(host: {
     }
     const mistAmp = paint.reducedMotion ? 0 : 1 + happyBlend * 0.28 - sadBlend * 0.35;
     for (const mist of rig.mists.values()) {
-      mist.phase += motionDt * (0.55 + happyBlend * 0.22);
+      mist.phase += motionDt * (0.55 + happyBlend * 0.22) * mist.freqMul;
       mist.gust = Math.max(0, mist.gust - motionDt * 1.1);
       if (paint.reducedMotion) {
-        mist.phase = 0;
+        mist.phase = mist.restPhase;
         mist.gust = 0;
       }
     }
