@@ -642,7 +642,8 @@ function deformSkin(skin: SkinRuntime, width: number, height: number) {
     skin.deformed[i * 2] = point.x;
     skin.deformed[i * 2 + 1] = point.y;
   }
-  if (!isLongHairLayer(skin.layerId)) constrainSkinToCanvas(skin, width, height);
+  // 翅膀贴着画布边缘（凯尔右翼 x=863，维斯珀 0..864）。全局夹紧会把振翅压成约 0px，WebGL 会在边缘裁切。
+  if (!isLongHairLayer(skin.layerId) && skin.material !== 'wing') constrainSkinToCanvas(skin, width, height);
   // 泽菲尔的后摆盖住身体上的矩形缺口。摆动超过约 20px 就会露出缺口，所以把位移收在遮盖范围内。
   if (skin.layerId === 'togaBack') limitSkinTravel(skin, 8);
   // 后衣摆贴在两腿之间，只做贴地的轻摆，避免左右甩出衣摆轮廓。

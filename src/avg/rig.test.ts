@@ -173,6 +173,16 @@ describe('published monster rigs 08-20', () => {
     expect(boneChainFor(kamui, 'maneBack')?.joints.length).toBe(5);
     expect(boneChainFor(kamui, 'coatLeft')?.joints.length).toBe(5);
     expect(boneChainFor(kamui, 'coatBack')?.joints.length).toBe(5);
+    const kyle = parseRigMeta(JSON.parse(readFileSync(new URL('../../art/review/rigs/19-monster/rig-meta.json', import.meta.url), 'utf8')));
+    expect(kyle.zOrder.map(layer => layer.id)).toEqual(['wingLeft', 'wingRight', 'coatBack', 'coatLeft', 'coatRight', 'body', 'togaFront', 'head']);
+    expect(boneChainFor(kyle, 'wingLeft')?.mesh.x0).toBeLessThanOrEqual(13);
+    expect(boneChainFor(kyle, 'wingRight')?.mesh.x1).toBeGreaterThanOrEqual(863);
+    expect(boneChainFor(kyle, 'coatLeft')?.joints.length).toBe(5);
+    expect(boneChainFor(kyle, 'coatRight')?.joints.length).toBe(5);
+    expect(boneChainFor(kyle, 'coatBack')?.joints.length).toBe(4);
+    expect(boneChainFor(kyle, 'togaFront')?.joints.length).toBe(4);
+    expect(skinMaterialOf('wingLeft')).toBe('wing');
+    expect(skinMaterialOf('togaFront')).toBe('cloth');
   });
 });
 

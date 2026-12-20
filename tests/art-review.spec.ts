@@ -1360,7 +1360,7 @@ test('monster rig masters 02-20 stay byte-identical in the review publish', () =
     '16-monster': ['16-monster-body.webp', '16-monster-head-blink.webp', '16-monster-head-talk-half.webp', '16-monster-head-talk.webp', '16-monster-head.webp', '16-monster-wing-left.webp', '16-monster-wing-right.webp', 'rig-meta.json'],
     '17-monster': ['17-monster-body.webp', '17-monster-hair-back.webp', '17-monster-head-blink.webp', '17-monster-head-talk-half.webp', '17-monster-head-talk.webp', '17-monster-head.webp', 'rig-meta.json'],
     '18-monster': ['18-monster-body.webp', '18-monster-coat-back.webp', '18-monster-coat-left.webp', '18-monster-coat-right.webp', '18-monster-ear-left.webp', '18-monster-ear-right.webp', '18-monster-head-blink.webp', '18-monster-head-talk-half.webp', '18-monster-head-talk.webp', '18-monster-head.webp', '18-monster-mane-back.webp', '18-monster-mane.webp', 'rig-meta.json'],
-    '19-monster': ['19-monster-body.webp', '19-monster-head-blink.webp', '19-monster-head-talk-half.webp', '19-monster-head-talk.webp', '19-monster-head.webp', '19-monster-wing-left.webp', '19-monster-wing-right.webp', 'rig-meta.json'],
+    '19-monster': ['19-monster-body.webp', '19-monster-coat-back.webp', '19-monster-coat-left.webp', '19-monster-coat-right.webp', '19-monster-head-blink.webp', '19-monster-head-talk-half.webp', '19-monster-head-talk.webp', '19-monster-head.webp', '19-monster-toga-front.webp', '19-monster-wing-left.webp', '19-monster-wing-right.webp', 'rig-meta.json'],
     '20-monster': ['20-monster-body.webp', '20-monster-cape.webp', '20-monster-head-blink.webp', '20-monster-head-talk-half.webp', '20-monster-head-talk.webp', '20-monster-head.webp', 'rig-meta.json'],
   };
   const digest = (folder: string, name: string) => createHash('sha256').update(readFileSync(resolve(folder, name))).digest('hex');
@@ -1810,6 +1810,122 @@ test('live2d kamui mane trails a manual head tilt', async ({ page }) => {
   expect(trail.maxLag).toBeGreaterThan(0.002);
   expect(trail.maxTip).toBeGreaterThan(0.004);
   expect(errors).toEqual([]);
+});
+
+test('live2d 凯尔 canvas-edge wings and white robe layers keep moving', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/review/live2d-test.html?rig=19-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await expect(page.locator('#status')).not.toContainText('失败');
+  await expect(page.locator('#page-title')).toContainText('凯尔');
+  await expect(page.locator('#tail-flick')).toHaveText('扇一下翅膀');
+  await expect(page.locator('#tail-amp-label')).toHaveText('振翅幅度');
+  await expect(page.locator('#layer-list')).toContainText('左翼');
+  await expect(page.locator('#layer-list')).toContainText('右翼');
+  await expect(page.locator('#layer-list')).toContainText('左衣摆');
+  await expect(page.locator('#layer-list')).toContainText('右衣摆');
+  await expect(page.locator('#layer-list')).toContainText('后衣摆');
+  await expect(page.locator('#layer-list')).toContainText('托加前摆');
+  await expect(page.locator('#layer-list')).not.toContainText('尾巴');
+  await expect(page.locator('#layer-list')).not.toContainText('wingLeft');
+  await expect(page.locator('#layer-list')).not.toContainText('coatLeft');
+  await expect(page.locator('#layer-list')).not.toContainText('togaFront');
+
+  type SkinProbe = { layerId: string, material: string, maxMove: number, wingOpen: number };
+  const sample = async () => page.evaluate(async () => {
+    const sleep = () => new Promise(requestAnimationFrame);
+    const peak: Record<string, number> = {};
+    for (let i = 0; i < 36; i++) {
+      await sleep();
+      const probes = (window as unknown as { __skinProbes: () => SkinProbe[] }).__skinProbes();
+      for (const probe of probes) peak[probe.layerId] = Math.max(peak[probe.layerId] ?? 0, probe.maxMove);
+    }
+    return peak;
+  });
+
+  const idle = await sample();
+  expect(idle.wingLeft).toBeGreaterThan(1);
+  expect(idle.wingRight).toBeGreaterThan(1);
+  expect(idle.coatLeft).toBeGreaterThan(0.4);
+  expect(idle.coatRight).toBeGreaterThan(0.4);
+  expect(idle.coatBack).toBeGreaterThan(0.2);
+  expect(idle.togaFront).toBeGreaterThan(0.4);
+
+  await page.locator('#tail-flick').click();
+  const flapOpen = await page.evaluate(async () => {
+    let peak = 0;
+    for (let i = 0; i < 18; i++) {
+      await new Promise(requestAnimationFrame);
+      const probes = (window as unknown as { __skinProbes: () => SkinProbe[] }).__skinProbes();
+      for (const probe of probes) if (probe.material === 'wing') peak = Math.max(peak, probe.wingOpen);
+    }
+    return peak;
+  });
+  expect(flapOpen).toBeGreaterThan(6);
+  const flap = await sample();
+  expect(flap.wingLeft).toBeGreaterThan(4);
+  expect(flap.wingRight).toBeGreaterThan(4);
+
+  await page.goto('/review/live2d-test.html?rig=9-monster');
+  await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
+  await page.locator('#tail-flick').click();
+  const vesper = await sample();
+  expect(vesper.wingLeft).toBeGreaterThan(4);
+  expect(vesper.wingRight).toBeGreaterThan(4);
+  expect(errors).toEqual([]);
+});
+
+test('game standee keeps 凯尔 canvas-edge wings moving', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('linkblock.fenglin.character-form', 'monster');
+    localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({
+      version: 3, unlocked: 20, cleared: Array.from({ length: 20 }, (_, index) => index + 1),
+    }));
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.locator('#menu-story').click();
+  await page.locator('#story-list button[data-level="19"][data-kind="meet"]').click();
+  await expect(page.locator('#avg')).toBeVisible();
+  await expect(page.locator('#avg-figure')).toHaveAttribute('src', /\/19-monster/);
+  await expect.poll(() => page.locator('#avg-figure-slot .avg-figure-motion').getAttribute('data-rig')).toBe('19-monster');
+  const motion = await page.evaluate(async () => {
+    const canvas = document.querySelector('#avg-figure-slot .avg-figure-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return { changed: 0, frames: 0 };
+    const grab = () => {
+      const probe = document.createElement('canvas');
+      probe.width = canvas.width;
+      probe.height = canvas.height;
+      const context = probe.getContext('2d');
+      if (!context) return null;
+      context.drawImage(canvas, 0, 0);
+      return context.getImageData(0, 0, probe.width, probe.height).data;
+    };
+    const first = grab();
+    if (!first) return { changed: 0, frames: 0 };
+    let changed = 0;
+    for (let i = 0; i < 24; i++) {
+      await new Promise(requestAnimationFrame);
+      const next = grab();
+      if (!next) continue;
+      const y0 = Math.round(canvas.height * 0.08);
+      const y1 = Math.round(canvas.height * 0.62);
+      const left1 = Math.round(canvas.width * 0.18);
+      const right0 = Math.round(canvas.width * 0.82);
+      for (let y = y0; y < y1; y += 2) {
+        for (let x = 0; x < canvas.width; x += 2) {
+          if (x > left1 && x < right0) continue;
+          const idx = (y * canvas.width + x) * 4;
+          if (Math.abs(next[idx]! - first[idx]!) + Math.abs(next[idx + 3]! - first[idx + 3]!) > 18) changed++;
+        }
+      }
+    }
+    return { changed, frames: 24 };
+  });
+  expect(motion.frames).toBe(24);
+  expect(motion.changed).toBeGreaterThan(12);
 });
 
 test('live2d breathing defaults to half amplitude and follows personality moods', async ({ page }) => {

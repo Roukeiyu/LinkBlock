@@ -1744,10 +1744,16 @@ async function startGenericRig(id) {
       if (moved > maxMove) maxMove = moved;
       if (skin.pin[i] >= 0.99 && moved > rootMove) rootMove = moved;
     }
-    if (!isLongHairLayer(skin.layerId)) constrainSkinToCanvas(skin);
+    // 翅膀贴着画布边缘（凯尔右翼 x=863，维斯珀 0..864）。全局夹紧会把振翅压成约 0px，WebGL 会在边缘裁切。
+    if (!isLongHairLayer(skin.layerId) && skin.material !== 'wing') constrainSkinToCanvas(skin);
     if (skin.layerId === 'togaBack') limitSkinTravel(skin, 8);
     if (skin.layerId === 'coatBack') limitSkinTravel(skin, 10);
     if (isLongHairLayer(skin.layerId)) attachHairToHead(skin);
+    maxMove = 0;
+    for (let i = 0; i < count; i++) {
+      const moved = Math.hypot(skin.deformed[i * 2] - skin.rest[i * 2], skin.deformed[i * 2 + 1] - skin.rest[i * 2 + 1]);
+      if (moved > maxMove) maxMove = moved;
+    }
     skin.probe = {
       anchor: rootMove, near: rootMove, root: Math.hypot(live[0].x - skin.chain.bones[0].ax, live[0].y - skin.chain.bones[0].ay),
       maxMove, len: skin.chain.len,
@@ -2469,6 +2475,9 @@ async function startGenericRig(id) {
   for (const input of [airplaneInput, tiltInput, tailInput, breathInput, breathRateInput]) input.addEventListener('input', syncOutputs);
   for (const button of breathButtons) button.addEventListener('click', () => { applyBreathEmotion(button.dataset.breath, true); syncOutputs(); });
   window.__tailProbe = () => primary?.probe || { anchor: 0, near: 0, root: 0, maxMove: 0, len: 0, tipX: 0, tipY: 0, rootX: 0, rootY: 0, bones: 0, theta: [], vel: [], live: [] };
+  window.__skinProbes = () => skins.map(skin => ({
+    layerId: skin.layerId, material: skin.material, maxMove: skin.probe?.maxMove ?? 0, wingOpen: skin.wingOpen,
+  }));
   window.__rigDebug = { pose() {} };
   reducedMotion.addEventListener?.('change', () => { if (reducedMotion.matches) { paused = true; syncPause(); } });
 }
