@@ -17,11 +17,31 @@
     },
     {
       "z": 2,
+      "id": "coatBack",
+      "file": "19-monster-coat-back.webp"
+    },
+    {
+      "z": 3,
+      "id": "coatLeft",
+      "file": "19-monster-coat-left.webp"
+    },
+    {
+      "z": 4,
+      "id": "coatRight",
+      "file": "19-monster-coat-right.webp"
+    },
+    {
+      "z": 5,
       "id": "body",
       "file": "19-monster-body.webp"
     },
     {
-      "z": 3,
+      "z": 6,
+      "id": "togaFront",
+      "file": "19-monster-toga-front.webp"
+    },
+    {
+      "z": 7,
       "id": "head",
       "file": "19-monster-head.webp"
     }
@@ -53,8 +73,8 @@
       },
       "joints": [
         [
-          318,
-          240
+          322,
+          248
         ],
         [
           250,
@@ -73,7 +93,7 @@
           685
         ]
       ],
-      "note": "Viewer-left cosmic starry purple eagle wing."
+      "note": "Viewer-left cosmic starry purple eagle wing behind shoulder."
     },
     "wingRight": {
       "sigma": 125,
@@ -81,15 +101,15 @@
       "mesh": {
         "cols": 22,
         "rows": 32,
-        "x0": 515,
+        "x0": 505,
         "y0": 40,
-        "x1": 864,
+        "x1": 863,
         "y1": 785
       },
       "joints": [
         [
-          568,
-          225
+          562,
+          238
         ],
         [
           618,
@@ -108,7 +128,139 @@
           675
         ]
       ],
-      "note": "Viewer-right cosmic starry purple eagle wing."
+      "note": "Viewer-right cosmic starry purple eagle wing behind shoulder."
+    },
+    "coatBack": {
+      "sigma": 48,
+      "phaseLag": 0.85,
+      "mesh": {
+        "cols": 12,
+        "rows": 24,
+        "x0": 360,
+        "y0": 585,
+        "x1": 485,
+        "y1": 1005
+      },
+      "joints": [
+        [
+          412,
+          630
+        ],
+        [
+          414,
+          735
+        ],
+        [
+          418,
+          845
+        ],
+        [
+          420,
+          955
+        ]
+      ],
+      "note": "Sheer cream-white back robe hem visible between the navy starry trouser legs."
+    },
+    "coatLeft": {
+      "sigma": 62,
+      "phaseLag": 0.8,
+      "mesh": {
+        "cols": 16,
+        "rows": 28,
+        "x0": 160,
+        "y0": 415,
+        "x1": 335,
+        "y1": 1045
+      },
+      "joints": [
+        [
+          282,
+          455
+        ],
+        [
+          272,
+          600
+        ],
+        [
+          252,
+          765
+        ],
+        [
+          232,
+          920
+        ],
+        [
+          225,
+          1015
+        ]
+      ],
+      "note": "Viewer-left flowing sheer cream-white robe skirt behind left arm and leg."
+    },
+    "coatRight": {
+      "sigma": 76,
+      "phaseLag": 0.82,
+      "mesh": {
+        "cols": 20,
+        "rows": 30,
+        "x0": 495,
+        "y0": 330,
+        "x1": 798,
+        "y1": 1095
+      },
+      "joints": [
+        [
+          585,
+          385
+        ],
+        [
+          610,
+          540
+        ],
+        [
+          648,
+          725
+        ],
+        [
+          692,
+          910
+        ],
+        [
+          720,
+          1055
+        ]
+      ],
+      "note": "Viewer-right billowing sheer cream-white robe train behind right arm and leg."
+    },
+    "togaFront": {
+      "sigma": 54,
+      "phaseLag": 0.78,
+      "mesh": {
+        "cols": 14,
+        "rows": 24,
+        "x0": 405,
+        "y0": 420,
+        "x1": 565,
+        "y1": 880
+      },
+      "joints": [
+        [
+          455,
+          448
+        ],
+        [
+          472,
+          555
+        ],
+        [
+          492,
+          680
+        ],
+        [
+          512,
+          815
+        ]
+      ],
+      "note": "Front-right flowing white robe sash panel draping from waist over right trouser leg."
     }
   }
 }
