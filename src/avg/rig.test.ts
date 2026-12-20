@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { resolveStandeeRig, standeeRigMetaFile } from './art';
 import {
-  boneChainFor, boneWeightsAt, buildBoneChain, headDiffFiles, parseRigMeta,
-  rigMoodFromExpression, rootPin, skinPoint, solveBones, standeeRigFolder, standeeRigId,
+  boneChainFor, boneWeightsAt, buildBoneChain, headDiffFiles, isMistLayer, parseRigMeta,
+  rigMoodFromExpression, rootPin, skinMaterialOf, skinPairDrive, skinPoint, solveBones,
+  standeeRigFolder, standeeRigId, wingLiftSign,
 } from './rig';
 
 const META = JSON.parse(readFileSync(new URL('../../art/review/rigs/1-monster/rig-meta.json', import.meta.url), 'utf8'));
@@ -167,5 +168,51 @@ describe('published monster rigs 08-20', () => {
     const kamui = parseRigMeta(JSON.parse(readFileSync(new URL('../../art/review/rigs/18-monster/rig-meta.json', import.meta.url), 'utf8')));
     expect(boneChainFor(kamui, 'mane')?.joints.length).toBe(5);
     expect(boneChainFor(kamui, 'coatLeft')?.joints.length).toBe(5);
+  });
+});
+
+describe('monster rig material audit', () => {
+  const ids = Array.from({ length: 20 }, (_, index) => `${index + 1}-monster`);
+  const genuineTails = new Set(['1-monster', '7-monster', '9-monster']);
+
+  it('keeps tailBones only on 卢坎, 不知火, and 维斯珀', () => {
+    for (const id of ids) {
+      const raw = JSON.parse(readFileSync(new URL(`../../art/review/rigs/${id}/rig-meta.json`, import.meta.url), 'utf8')) as {
+        zOrder: { id: string }[];
+        bones?: Record<string, unknown>;
+        tailBones?: unknown;
+      };
+      const layerIds = raw.zOrder.map(layer => layer.id);
+      const boneIds = Object.keys(raw.bones ?? {});
+      if (genuineTails.has(id)) {
+        expect(layerIds).toContain('tail');
+        expect(raw.tailBones).toBeTruthy();
+      } else {
+        expect(layerIds).not.toContain('tail');
+        expect(raw.tailBones).toBeUndefined();
+        expect(boneIds).not.toContain('tail');
+      }
+      for (const layerId of [...layerIds, ...boneIds]) {
+        if (layerId === 'tail') continue;
+        expect(skinMaterialOf(layerId)).not.toBe('tail');
+      }
+    }
+  });
+
+  it('classifies cloth, wings, mist, and paired sides without treating them as tails', () => {
+    expect(skinMaterialOf('coatLeft')).toBe('cloth');
+    expect(skinMaterialOf('cape')).toBe('cape');
+    expect(skinMaterialOf('capeBack')).toBe('cape');
+    expect(skinMaterialOf('wingLeft')).toBe('wing');
+    expect(skinMaterialOf('bandages')).toBe('light');
+    expect(isMistLayer('hairBack')).toBe(true);
+    expect(isMistLayer('mane')).toBe(true);
+    expect(skinMaterialOf('hairBack')).toBe('mist');
+    expect(wingLiftSign('wingLeft')).toBe(1);
+    expect(wingLiftSign('wingRight')).toBe(-1);
+    expect(skinPairDrive('coatLeft').freqMul).toBe(1);
+    expect(skinPairDrive('coatRight').freqMul).toBe(0.83);
+    expect(skinPairDrive('coatRight').phase).toBeGreaterThan(1.1);
+    expect(skinPairDrive('coatRight').phase).toBeLessThan(1.7);
   });
 });

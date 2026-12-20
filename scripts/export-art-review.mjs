@@ -316,6 +316,17 @@ async function publishMonsterRig(folder, id) {
     }
     copyFileSync(source, resolve(destDir, name));
   }
+  const genuineTail = id === '1-monster' || id === '7-monster' || id === '9-monster';
+  const hasTailLayer = rig.zOrder.some(layer => layer.id === 'tail');
+  if (hasTailLayer !== genuineTail) throw new Error(`${id} tail layer must match a genuine animal tail`);
+  if (Boolean(rig.tailBones) !== genuineTail) throw new Error(`${id} tailBones must match a genuine animal tail`);
+  if (rig.bones?.tail) throw new Error(`${id} must not hide a tail chain under bones.tail`);
+  for (const layer of rig.zOrder) {
+    if (layer.id === 'tail') continue;
+    if (rig.bones && Object.prototype.hasOwnProperty.call(rig.bones, 'tail')) {
+      throw new Error(`${id} clothing or wings cannot be stored as bones.tail`);
+    }
+  }
   if (id === '1-monster') {
     for (const key of ['head', 'earLeft', 'earRight', 'tail']) {
       const pivot = rig.pivots?.[key]?.pivot;

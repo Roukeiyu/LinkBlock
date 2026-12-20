@@ -71,6 +71,44 @@ const TILT_DEG = 3.8;
 const TAIL_DEG = 16;
 const PERK_DEG = 7;
 
+export type SkinMaterial = 'tail' | 'cloth' | 'cape' | 'light' | 'wing' | 'mist';
+
+/** Smoke, mist, and energy manes are shaded as turbulence, not hinged bone chains. */
+export function isMistLayer(layerId: string): boolean {
+  return layerId === 'hairBack' || layerId === 'mane' || layerId.startsWith('mist') || layerId.startsWith('smoke');
+}
+
+/** Genuine animal tails stay `tail`. Cloth, wings, hair, and bandages keep their own materials. */
+export function skinMaterialOf(layerId: string): SkinMaterial {
+  if (layerId === 'tail') return 'tail';
+  if (isMistLayer(layerId)) return 'mist';
+  if (layerId === 'wingLeft' || layerId === 'wingRight' || layerId.startsWith('wing')) return 'wing';
+  if (layerId === 'cape' || layerId === 'capeBack' || layerId === 'cloak' || layerId.startsWith('cape')) return 'cape';
+  if (layerId === 'bandages' || layerId.startsWith('bandage') || layerId.startsWith('hair')) return 'light';
+  return 'cloth';
+}
+
+/** Left/right pairs never share the same phase, rate, or amplitude. */
+export function skinPairDrive(layerId: string): { phase: number; freqMul: number; ampMul: number } {
+  if (layerId.endsWith('Right')) return { phase: 1.38, freqMul: 0.83, ampMul: 0.91 };
+  if (layerId.endsWith('Left')) return { phase: 0, freqMul: 1, ampMul: 1 };
+  if (layerId === 'togaFront') return { phase: 1.22, freqMul: 0.87, ampMul: 0.94 };
+  if (layerId === 'togaBack') return { phase: 0.18, freqMul: 1, ampMul: 1 };
+  if (layerId === 'hairBack') return { phase: 0.64, freqMul: 0.92, ampMul: 1 };
+  if (layerId === 'mane') return { phase: 1.05, freqMul: 0.88, ampMul: 0.96 };
+  if (layerId === 'bandages' || layerId.startsWith('bandage')) return { phase: 0.47, freqMul: 1.04, ampMul: 1 };
+  if (layerId === 'capeBack') return { phase: 0.22, freqMul: 0.96, ampMul: 1 };
+  return { phase: 0.31, freqMul: 1, ampMul: 1 };
+}
+
+/**
+ * Canvas y grows downward, so positive bone theta is clockwise on screen.
+ * Left wings spread outward/up with +θ; right wings need −θ for the same lift.
+ */
+export function wingLiftSign(layerId: string): number {
+  return layerId.endsWith('Right') ? -1 : 1;
+}
+
 type Mat3 = Float32Array;
 
 function damp(current: number, target: number, dt: number, lambda: number): number {
@@ -277,6 +315,7 @@ function deformBreath(x: number, y: number, amount: number, amp: number, width: 
 
 interface SkinRuntime {
   layerId: string;
+  material: SkinMaterial;
   spec: RigBoneChain;
   chain: BoneChain;
   rest: Float32Array;
@@ -291,12 +330,23 @@ interface SkinRuntime {
   zeta: Float32Array;
   live: LiveJoint[];
   phase: number;
+  wingOpen: number;
+  wingFlap: number;
 }
 
 interface LayerImage {
   id: string;
   file: string;
   image: HTMLImageElement;
+}
+
+interface MistRuntime {
+  layerId: string;
+  phase: number;
+  amp: number;
+  gust: number;
+  anchor: readonly [number, number];
+  flow: readonly [number, number];
 }
 
 interface LoadedRig {
@@ -310,6 +360,7 @@ interface LoadedRig {
   talk: HTMLImageElement | null;
   blink: HTMLImageElement | null;
   skins: Map<string, SkinRuntime>;
+  mists: Map<string, MistRuntime>;
 }
 
 const rigCache = new Map<string, Promise<LoadedRig | null>>();
@@ -406,7 +457,8 @@ function initSkin(layerId: string, spec: RigBoneChain, image: HTMLImageElement, 
   }
   const bones = chain.bones.length;
   return {
-    layerId, spec: { ...spec, mesh: box, sigma, phaseLag: spec.phaseLag > 0 ? spec.phaseLag : 0.75 },
+    layerId, material: skinMaterialOf(layerId),
+    spec: { ...spec, mesh: box, sigma, phaseLag: spec.phaseLag > 0 ? spec.phaseLag : 0.75 },
     chain, rest, weights, pin, deformed, quads,
     theta: new Float32Array(bones),
     vel: new Float32Array(bones),
@@ -415,6 +467,8 @@ function initSkin(layerId: string, spec: RigBoneChain, image: HTMLImageElement, 
     zeta: new Float32Array(bones),
     live: solveBones(chain, new Float32Array(bones)),
     phase: 0,
+    wingOpen: 0,
+    wingFlap: 0,
   };
 }
 
@@ -501,6 +555,8 @@ function stepSkinBones(skin: SkinRuntime, dt: number) {
   const bones = skin.chain.bones.length;
   const steps = Math.max(1, Math.ceil(dt / 0.008));
   const h = dt / steps;
+  const whip = skin.material === 'tail' ? 1 : skin.material === 'wing' ? 0.12 : skin.material === 'light' ? 0.45 : 0.16;
+  const limit = skin.material === 'wing' ? 0.28 : 1.55;
   for (let step = 0; step < steps; step++) {
     for (let k = 0; k < bones; k++) {
       const tip = bones === 1 ? 1 : k / (bones - 1);
@@ -508,15 +564,115 @@ function stepSkinBones(skin: SkinRuntime, dt: number) {
       const zeta = skin.zeta[k] || 0.5;
       const parentErr = k === 0 ? 0 : skin.theta[k - 1]! - skin.targets[k - 1]!;
       const parentVel = k === 0 ? 0 : skin.vel[k - 1]!;
-      const impulse = Math.min(1, Math.abs(parentVel) / 6);
-      const eq = skin.targets[k]! + parentErr * (0.24 + 0.16 * tip) * (1 + 3 * impulse);
+      const impulse = Math.min(1, Math.abs(parentVel) / 6) * whip;
+      const follow = skin.material === 'wing' ? 0.62 : 0.24 + 0.16 * tip;
+      const eq = skin.targets[k]! + parentErr * follow * (1 + 3 * impulse);
       const couple = (0.4 + 0.7 * tip) * omegaN * (0.2 + 1.65 * impulse);
       const accel = omegaN * omegaN * (eq - skin.theta[k]!) - 2 * zeta * omegaN * skin.vel[k]! + (parentVel - skin.vel[k]!) * couple;
       skin.vel[k]! += accel * h;
       skin.theta[k]! += skin.vel[k]! * h;
-      const limit = 1.55;
       if (skin.theta[k]! > limit) { skin.theta[k] = limit; if (skin.vel[k]! > 0) skin.vel[k]! *= -0.12; }
       if (skin.theta[k]! < -limit) { skin.theta[k] = -limit; if (skin.vel[k]! < 0) skin.vel[k]! *= -0.12; }
+    }
+  }
+}
+
+function driveSkinMotion(
+  skin: SkinRuntime,
+  motionDt: number,
+  happyBlend: number,
+  sadBlend: number,
+  ampDeg: number,
+  breath: number,
+) {
+  const bones = skin.chain.bones.length;
+  const pair = skinPairDrive(skin.layerId);
+  const ampScale = 1 + happyBlend * 0.55 - sadBlend * 0.72;
+  if (skin.material === 'wing') {
+    const sign = wingLiftSign(skin.layerId);
+    skin.phase += motionDt * (0.72 + happyBlend * 0.55);
+    skin.wingFlap = Math.max(0, skin.wingFlap - motionDt * 1.35);
+    const idleDeg = 3.1 + 2.6 * breath;
+    const micro = Math.sin(skin.phase + pair.phase * 0.35) * 0.42 * pair.ampMul;
+    const beat = happyBlend * Math.max(0, Math.sin(skin.phase * 2.15 + pair.phase * 0.2)) * 6.4;
+    const flap = skin.wingFlap * (10.5 + 2.2 * happyBlend);
+    const openDeg = Math.min(14, Math.max(0, (idleDeg + micro + beat + flap) * (1 - 0.22 * sadBlend) * pair.ampMul));
+    skin.wingOpen = damp(skin.wingOpen, openDeg, motionDt || 0.016, 5.4);
+    for (let k = 0; k < bones; k++) {
+      const share = k === 0 ? 0.74 : k === 1 ? 0.16 : 0.1 / Math.max(1, bones - 2);
+      const lag = k * 0.045;
+      skin.targets[k] = sign * (skin.wingOpen - lag) * share * Math.PI / 180;
+      skin.omegaN[k] = (k === 0 ? 9.2 : 6.4 - k * 0.25) - sadBlend * 1.1 + happyBlend * 0.8;
+      skin.zeta[k] = Math.min(1.35, 0.86 + 0.08 * k + sadBlend * 0.12);
+    }
+    return;
+  }
+  if (skin.material === 'tail') {
+    const omega = 2.4 + happyBlend * 4.4 - sadBlend * 1.55;
+    skin.phase += omega * motionDt;
+    const tailBias = -16 * sadBlend + 14 * happyBlend;
+    const amp = ampDeg * Math.PI / 180 * ampScale;
+    for (let k = 0; k < bones; k++) {
+      const tip = bones === 1 ? 1 : k / (bones - 1);
+      let waveAmp = amp * (0.92 + tip * 0.3);
+      if (sadBlend > 0) {
+        const sigh = (k >= Math.max(0, bones - 2) ? 0.3 : 0.05) * amp;
+        waveAmp = waveAmp * (1 - sadBlend) + sigh * sadBlend;
+      }
+      const lag = skin.spec.phaseLag;
+      const wave = Math.sin(skin.phase - k * lag);
+      const wave2 = Math.sin(skin.phase * 2 + 0.7 - k * lag);
+      skin.targets[k] = wave * waveAmp + wave2 * waveAmp * (0.1 + 0.1 * happyBlend);
+    }
+    skin.targets[0]! += -tailBias * Math.PI / 180;
+    for (let k = 1; k < bones; k++) skin.targets[k]! += -0.16 * happyBlend * (0.35 + 0.16 * k);
+    for (let k = 2; k < bones; k++) skin.targets[k]! += 0.34 * sadBlend * (k === bones - 1 ? 1.15 : 1);
+    for (let k = 0; k < bones; k++) {
+      const tip = bones === 1 ? 1 : k / (bones - 1);
+      const idleW = 16 - tip * 2;
+      const happyW = 19 - tip * 11;
+      const sadW = 5.2;
+      skin.omegaN[k] = idleW + (happyW - idleW) * happyBlend + (sadW - idleW) * sadBlend;
+      const idleZ = 0.56;
+      const happyZ = 0.24 + tip * 0.08;
+      const sadZ = 1.2;
+      skin.zeta[k] = Math.min(1.45, Math.max(0.16, idleZ + (happyZ - idleZ) * happyBlend + (sadZ - idleZ) * sadBlend));
+    }
+    return;
+  }
+  const heavy = skin.material === 'cloth' || skin.material === 'cape';
+  const freqMul = (heavy ? 0.55 : 0.78) * pair.freqMul;
+  const ampMul = (heavy ? (skin.material === 'cape' ? 0.42 : 0.38) : 0.62) * pair.ampMul;
+  const omega = (2.4 + happyBlend * 4.4 - sadBlend * 1.55) * freqMul;
+  skin.phase += omega * motionDt;
+  const amp = ampDeg * Math.PI / 180 * ampScale * ampMul;
+  for (let k = 0; k < bones; k++) {
+    const tip = bones === 1 ? 1 : k / (bones - 1);
+    const waveAmp = amp * (heavy ? 0.62 + tip * 0.28 : 0.78 + tip * 0.22);
+    const lag = skin.spec.phaseLag * (heavy ? 0.55 : 0.85);
+    const wave = Math.sin(skin.phase + pair.phase - k * lag);
+    if (heavy) {
+      const gust = Math.sin(skin.phase * 0.37 + 1.15 + pair.phase) * 0.42 + Math.sin(skin.phase * 0.19 + 2.4) * 0.28;
+      skin.targets[k] = (wave * 0.78 + gust * 0.22) * waveAmp;
+    } else {
+      const drift = Math.sin(skin.phase * 0.63 + 0.9 + pair.phase * 1.4 - k * lag);
+      skin.targets[k] = wave * waveAmp + drift * waveAmp * 0.28;
+    }
+  }
+  for (let k = 0; k < bones; k++) {
+    const tip = bones === 1 ? 1 : k / (bones - 1);
+    if (heavy) {
+      const idleW = 7.2 - tip * 1.1;
+      const happyW = 8.4 - tip * 1.3;
+      const sadW = 4.6;
+      skin.omegaN[k] = idleW + (happyW - idleW) * happyBlend + (sadW - idleW) * sadBlend;
+      skin.zeta[k] = Math.min(1.4, 0.94 + sadBlend * 0.18 - happyBlend * 0.08);
+    } else {
+      const idleW = 11.2 - tip * 1.6;
+      const happyW = 13.1 - tip * 2.2;
+      const sadW = 6.1;
+      skin.omegaN[k] = idleW + (happyW - idleW) * happyBlend + (sadW - idleW) * sadBlend;
+      skin.zeta[k] = Math.min(1.3, 0.64 + sadBlend * 0.22 - happyBlend * 0.08 + tip * 0.04);
     }
   }
 }
@@ -547,7 +703,25 @@ async function loadRigUncached(id: string, asset: (file: string) => string): Pro
       }
     };
     const skins = new Map<string, SkinRuntime>();
+    const mists = new Map<string, MistRuntime>();
     for (const layer of layers) {
+      if (isMistLayer(layer.id)) {
+        const spec = boneChainFor(meta, layer.id);
+        const root = spec?.joints?.[0];
+        const tip = spec?.joints?.[spec.joints.length - 1];
+        const anchor: [number, number] = root
+          ? [Number(root[0]) / width, Number(root[1]) / height]
+          : [0.5, 0.14];
+        const flow: [number, number] = root && tip
+          ? [Number(tip[0]) - Number(root[0]), Number(tip[1]) - Number(root[1])]
+          : [1, -0.32];
+        const flowLen = Math.hypot(flow[0], flow[1]) || 1;
+        mists.set(layer.id, {
+          layerId: layer.id, phase: 0, amp: layer.id === 'mane' ? 0.42 : 1, gust: 0,
+          anchor, flow: [flow[0] / flowLen, flow[1] / flowLen],
+        });
+        continue;
+      }
       const spec = boneChainFor(meta, layer.id);
       if (spec?.joints?.length) skins.set(layer.id, initSkin(layer.id, spec, layer.image, width, height));
     }
@@ -557,7 +731,7 @@ async function loadRigUncached(id: string, asset: (file: string) => string): Pro
       half: await optional(diffs.half),
       talk: await optional(diffs.talk),
       blink: await optional(diffs.blink),
-      skins,
+      skins, mists,
     };
   } catch {
     return null;
@@ -585,6 +759,8 @@ interface Pose {
   earScaleY: number;
   mouth: [number, number, number];
   blink: number;
+  mistTime: number;
+  mistAmp: number;
 }
 
 interface RigPainter {
@@ -671,6 +847,40 @@ void main() {
   };
   const single = program(singleSource);
   const head = program(headSource);
+  const mistSource = `
+precision mediump float;
+uniform sampler2D u_tex;
+uniform float u_alpha;
+uniform float u_time;
+uniform float u_amp;
+uniform float u_gust;
+uniform vec2 u_anchor;
+uniform vec2 u_flow;
+varying vec2 v_uv;
+float wave(vec2 p, float t) {
+  return sin(p.x * 6.4 + p.y * 3.3 + t) * 0.52
+    + sin(p.x * 11.8 - p.y * 7.1 + t * 1.31) * 0.31
+    + sin(p.x * 18.6 + p.y * 12.4 - t * 0.77) * 0.17;
+}
+void main() {
+  vec2 img = vec2(v_uv.x, 1.0 - v_uv.y);
+  float dist = distance(img, u_anchor);
+  float ramp = smoothstep(0.035, 0.26, dist);
+  float n1 = wave(img, u_time);
+  float n2 = wave(img * 1.73 + vec2(1.7, 0.9), u_time * 0.83 + 1.4);
+  float n3 = wave(img * 2.45 - vec2(0.6, 1.8), u_time * 1.17 + 2.6);
+  vec2 flow = normalize(u_flow);
+  vec2 perp = vec2(-flow.y, flow.x);
+  float travel = (n1 * 0.62 + n2 * 0.38) * (0.010 + 0.006 * u_gust) * u_amp * ramp;
+  float sway = (n2 * 0.55 + n3 * 0.45) * 0.007 * u_amp * ramp;
+  vec2 imgDisp = flow * travel + perp * sway;
+  vec2 uv = v_uv + vec2(imgDisp.x, -imgDisp.y);
+  vec4 color = texture2D(u_tex, uv);
+  float tip = smoothstep(0.10, 0.30, dist);
+  float density = 1.0 + tip * 0.07 * n1 * u_amp;
+  gl_FragColor = color * u_alpha * density;
+}`;
+  const mist = program(mistSource);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   const upload = (image: HTMLImageElement | null) => {
@@ -819,6 +1029,24 @@ void main() {
           gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
           continue;
         }
+        const mistLayer = rig.mists.get(layer.id);
+        if (mistLayer) {
+          gl.useProgram(mist);
+          gl.uniformMatrix3fv(gl.getUniformLocation(mist, 'u_mvp'), false, view);
+          gl.uniform2f(gl.getUniformLocation(mist, 'u_fb'), canvas.width, canvas.height);
+          gl.uniform1f(gl.getUniformLocation(mist, 'u_alpha'), 1);
+          gl.uniform1f(gl.getUniformLocation(mist, 'u_time'), mistLayer.phase);
+          gl.uniform1f(gl.getUniformLocation(mist, 'u_amp'), pose.mistAmp * mistLayer.amp);
+          gl.uniform1f(gl.getUniformLocation(mist, 'u_gust'), mistLayer.gust);
+          gl.uniform2f(gl.getUniformLocation(mist, 'u_anchor'), mistLayer.anchor[0], mistLayer.anchor[1]);
+          gl.uniform2f(gl.getUniformLocation(mist, 'u_flow'), mistLayer.flow[0], mistLayer.flow[1]);
+          gl.uniform1i(gl.getUniformLocation(mist, 'u_tex'), 0);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          bindMesh(quad);
+          gl.drawElements(gl.TRIANGLES, quad.count, gl.UNSIGNED_SHORT, 0);
+          continue;
+        }
         const skinMesh = skinMeshes.get(layer.id);
         if (skinMesh) {
           drawSingle(texture, skinMesh, view);
@@ -830,9 +1058,9 @@ void main() {
         }
         const mvp = layer.id === 'earLeft' ? mul(view, earLM)
           : layer.id === 'earRight' ? mul(view, earRM)
-          : layer.id === 'crownBack' || layer.id.endsWith('Back') ? mul(view, headM)
+          : layer.id === 'crownBack' ? mul(view, headM)
           : view;
-        const mesh = layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' || layer.id.endsWith('Back') ? quad : body;
+        const mesh = layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' ? quad : body;
         drawSingle(texture, mesh, mvp);
       }
     },
@@ -974,11 +1202,16 @@ function createCanvasPainter(canvas: HTMLCanvasElement, rig: LoadedRig): RigPain
           drawSkin(sceneCtx, skin, layer.image);
           continue;
         }
+        if (rig.mists.has(layer.id)) {
+          sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+          sceneCtx.drawImage(layer.image, 0, 0);
+          continue;
+        }
         if (layer.id === 'body') {
           drawBody(pose.breath, pose.breathAmp);
           continue;
         }
-        if (layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack' || layer.id.endsWith('Back')) {
+        if (layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack') {
           const matrix = layer.id === 'earLeft' ? earLM
             : layer.id === 'earRight' ? earRM
             : headM;
@@ -1085,43 +1318,23 @@ export function mountLayeredRig(host: {
     const headRot = paint.reducedMotion ? droop : sway * (TILT_DEG * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
     const droopY = 8 * sadBlend;
     for (const skin of rig.skins.values()) {
-      const bones = skin.chain.bones.length;
-      const omega = 2.4 + happyBlend * 4.4 - sadBlend * 1.55;
-      const ampScale = 1 + happyBlend * 0.55 - sadBlend * 0.72;
-      skin.phase += omega * motionDt;
-      const tailBias = -16 * sadBlend + 14 * happyBlend;
-      const amp = TAIL_DEG * Math.PI / 180 * ampScale;
-      for (let k = 0; k < bones; k++) {
-        const tip = bones === 1 ? 1 : k / (bones - 1);
-        let waveAmp = amp * (0.92 + tip * 0.3);
-        if (sadBlend > 0) {
-          const sigh = (k >= Math.max(0, bones - 2) ? 0.3 : 0.05) * amp;
-          waveAmp = waveAmp * (1 - sadBlend) + sigh * sadBlend;
-        }
-        const lag = skin.spec.phaseLag;
-        const wave = Math.sin(skin.phase - k * lag);
-        const wave2 = Math.sin(skin.phase * 2 + 0.7 - k * lag);
-        skin.targets[k] = wave * waveAmp + wave2 * waveAmp * (0.1 + 0.1 * happyBlend);
-      }
-      skin.targets[0]! += -tailBias * Math.PI / 180;
-      for (let k = 1; k < bones; k++) skin.targets[k]! += -0.16 * happyBlend * (0.35 + 0.16 * k);
-      for (let k = 2; k < bones; k++) skin.targets[k]! += 0.34 * sadBlend * (k === bones - 1 ? 1.15 : 1);
-      for (let k = 0; k < bones; k++) {
-        const tip = bones === 1 ? 1 : k / (bones - 1);
-        const idleW = 16 - tip * 2;
-        const happyW = 19 - tip * 11;
-        const sadW = 5.2;
-        skin.omegaN[k] = idleW + (happyW - idleW) * happyBlend + (sadW - idleW) * sadBlend;
-        const idleZ = 0.56;
-        const happyZ = 0.24 + tip * 0.08;
-        const sadZ = 1.2;
-        skin.zeta[k] = Math.min(1.45, Math.max(0.16, idleZ + (happyZ - idleZ) * happyBlend + (sadZ - idleZ) * sadBlend));
-      }
+      driveSkinMotion(skin, motionDt, happyBlend, sadBlend, TAIL_DEG, breath);
       if (paint.reducedMotion) {
         skin.theta.fill(0);
         skin.vel.fill(0);
+        skin.wingOpen = 0;
+        skin.wingFlap = 0;
       } else stepSkinBones(skin, dt || 0.016);
       deformSkin(skin, rig.width, rig.height);
+    }
+    const mistAmp = paint.reducedMotion ? 0 : 1 + happyBlend * 0.28 - sadBlend * 0.35;
+    for (const mist of rig.mists.values()) {
+      mist.phase += motionDt * (0.55 + happyBlend * 0.22);
+      mist.gust = Math.max(0, mist.gust - motionDt * 1.1);
+      if (paint.reducedMotion) {
+        mist.phase = 0;
+        mist.gust = 0;
+      }
     }
     const mouth: [number, number, number] = paint.talks.length > 1
       ? [paint.closed, paint.talks[0] ?? 0, paint.talks[paint.talks.length - 1] ?? 0]
@@ -1135,7 +1348,7 @@ export function mountLayeredRig(host: {
       breath, breathAmp, headDy, headRot, droopY, leftRot, rightRot,
       earScaleX: 1 + 0.055 * sadBlend,
       earScaleY: 1 - 0.08 * sadBlend,
-      mouth, blink: paint.blink,
+      mouth, blink: paint.blink, mistTime: 0, mistAmp,
     };
   }
 
