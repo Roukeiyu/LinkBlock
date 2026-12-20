@@ -7,21 +7,26 @@
   "zOrder": [
     {
       "z": 0,
+      "id": "coatBack",
+      "file": "5-monster-coat-back.webp"
+    },
+    {
+      "z": 1,
       "id": "coatLeft",
       "file": "5-monster-coat-left.webp"
     },
     {
-      "z": 1,
+      "z": 2,
       "id": "coatRight",
       "file": "5-monster-coat-right.webp"
     },
     {
-      "z": 2,
+      "z": 3,
       "id": "body",
       "file": "5-monster-body.webp"
     },
     {
-      "z": 3,
+      "z": 4,
       "id": "head",
       "file": "5-monster-head.webp"
     }
@@ -109,6 +114,41 @@
         ]
       ],
       "note": "Viewer's right lower blue coat tail behind right thigh and boot."
+    },
+    "coatBack": {
+      "sigma": 90,
+      "phaseLag": 0.9,
+      "mesh": {
+        "cols": 16,
+        "rows": 24,
+        "x0": 339,
+        "y0": 630,
+        "x1": 504,
+        "y1": 850
+      },
+      "joints": [
+        [
+          422,
+          657
+        ],
+        [
+          422,
+          699
+        ],
+        [
+          422,
+          741
+        ],
+        [
+          422,
+          783
+        ],
+        [
+          422,
+          825
+        ]
+      ],
+      "note": "Center back coat lining panel behind torso/legs; extends behind inner thighs/knees so sway opens no seam."
     }
   }
 }

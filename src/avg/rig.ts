@@ -98,6 +98,7 @@ export function skinMaterialOf(layerId: string): SkinMaterial {
   if (layerId === 'wingLeft' || layerId === 'wingRight' || layerId.startsWith('wing')) return 'wing';
   if (layerId === 'cape' || layerId === 'capeBack' || layerId === 'cloak' || layerId.startsWith('cape')) return 'cape';
   if (layerId === 'bandages' || layerId.startsWith('bandage') || layerId.startsWith('hair')) return 'light';
+  if (layerId === 'coatBack' || layerId.startsWith('coat')) return 'cloth';
   return 'cloth';
 }
 
@@ -112,6 +113,7 @@ export function skinPairDrive(layerId: string): { phase: number; freqMul: number
   if (layerId === 'maneBack') return { phase: 1.92, freqMul: 0.86, ampMul: 0.9 };
   if (layerId === 'bandages' || layerId.startsWith('bandage')) return { phase: 0.47, freqMul: 1.04, ampMul: 1 };
   if (layerId === 'capeBack') return { phase: 0.22, freqMul: 0.96, ampMul: 1 };
+  if (layerId === 'coatBack') return { phase: 0.69, freqMul: 0.91, ampMul: 0.7 };
   return { phase: 0.31, freqMul: 1, ampMul: 1 };
 }
 
@@ -536,6 +538,8 @@ function deformSkin(skin: SkinRuntime, width: number, height: number) {
   constrainSkinToCanvas(skin, width, height);
   // 泽菲尔的后摆盖住身体上的矩形缺口。摆动超过约 20px 就会露出缺口，所以把位移收在遮盖范围内。
   if (skin.layerId === 'togaBack') limitSkinTravel(skin, 8);
+  // 后衣摆贴在两腿之间，只做贴地的轻摆，避免左右甩出衣摆轮廓。
+  if (skin.layerId === 'coatBack') limitSkinTravel(skin, 10);
 }
 
 function limitSkinTravel(skin: SkinRuntime, maxMove: number) {

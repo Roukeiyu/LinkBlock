@@ -7,21 +7,26 @@
   "zOrder": [
     {
       "z": 0,
+      "id": "coatBack",
+      "file": "3-monster-coat-back.webp"
+    },
+    {
+      "z": 1,
       "id": "coatLeft",
       "file": "3-monster-coat-left.webp"
     },
     {
-      "z": 1,
+      "z": 2,
       "id": "coatRight",
       "file": "3-monster-coat-right.webp"
     },
     {
-      "z": 2,
+      "z": 3,
       "id": "body",
       "file": "3-monster-body.webp"
     },
     {
-      "z": 3,
+      "z": 4,
       "id": "head",
       "file": "3-monster-head.webp"
     }
@@ -109,6 +114,41 @@
         ]
       ],
       "note": "Viewer's right lower coat tail behind right hand and right leg."
+    },
+    "coatBack": {
+      "sigma": 90,
+      "phaseLag": 0.9,
+      "mesh": {
+        "cols": 16,
+        "rows": 24,
+        "x0": 337,
+        "y0": 614,
+        "x1": 490,
+        "y1": 995
+      },
+      "joints": [
+        [
+          414,
+          641
+        ],
+        [
+          414,
+          723
+        ],
+        [
+          414,
+          806
+        ],
+        [
+          414,
+          888
+        ],
+        [
+          414,
+          970
+        ]
+      ],
+      "note": "Center back coat lining panel behind torso/legs; extends behind inner thighs/knees so sway opens no seam."
     }
   }
 }

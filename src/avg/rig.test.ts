@@ -118,9 +118,10 @@ describe('published monster rigs 02-07', () => {
     expect(fox.zOrder.map(layer => layer.id)).toEqual(['tail', 'body', 'earLeft', 'earRight', 'head']);
     expect(buildBoneChain(boneChainFor(fox, 'tail')!.joints).bones).toHaveLength(4);
     const nereion = parseRigMeta(JSON.parse(readFileSync(new URL('../../art/review/rigs/6-monster/rig-meta.json', import.meta.url), 'utf8')));
-    expect(nereion.zOrder.map(layer => layer.id)).toEqual(['coatLeft', 'coatRight', 'body', 'earLeft', 'head']);
+    expect(nereion.zOrder.map(layer => layer.id)).toEqual(['coatBack', 'coatLeft', 'coatRight', 'body', 'earLeft', 'head']);
     expect(nereion.pivots.earRight).toBeUndefined();
     expect(boneChainFor(nereion, 'coatLeft')?.joints.length).toBe(5);
+    expect(boneChainFor(nereion, 'coatBack')?.joints.length).toBe(5);
     const lucian = parseRigMeta(JSON.parse(readFileSync(new URL('../../art/review/rigs/4-monster/rig-meta.json', import.meta.url), 'utf8')));
     expect(boneChainFor(lucian, 'capeBack')?.joints.length).toBe(5);
   });
@@ -166,10 +167,11 @@ describe('published monster rigs 08-20', () => {
     expect(boneChainFor(zephyr, 'togaBack')?.joints.length).toBe(3);
     expect(boneChainFor(zephyr, 'togaFront')).toBeNull();
     const kamui = parseRigMeta(JSON.parse(readFileSync(new URL('../../art/review/rigs/18-monster/rig-meta.json', import.meta.url), 'utf8')));
-    expect(kamui.zOrder.map(layer => layer.id)).toEqual(['maneBack', 'mane', 'coatLeft', 'coatRight', 'body', 'earLeft', 'earRight', 'head']);
+    expect(kamui.zOrder.map(layer => layer.id)).toEqual(['maneBack', 'mane', 'coatBack', 'coatLeft', 'coatRight', 'body', 'earLeft', 'earRight', 'head']);
     expect(boneChainFor(kamui, 'mane')?.joints.length).toBe(5);
     expect(boneChainFor(kamui, 'maneBack')?.joints.length).toBe(5);
     expect(boneChainFor(kamui, 'coatLeft')?.joints.length).toBe(5);
+    expect(boneChainFor(kamui, 'coatBack')?.joints.length).toBe(5);
   });
 });
 
@@ -203,6 +205,8 @@ describe('monster rig material audit', () => {
 
   it('classifies cloth, wings, mist, and paired sides without treating them as tails', () => {
     expect(skinMaterialOf('coatLeft')).toBe('cloth');
+    expect(skinMaterialOf('coatBack')).toBe('cloth');
+    expect(skinMaterialOf('coatBack')).not.toBe('tail');
     expect(skinMaterialOf('cape')).toBe('cape');
     expect(skinMaterialOf('capeBack')).toBe('cape');
     expect(skinMaterialOf('wingLeft')).toBe('wing');
@@ -225,5 +229,9 @@ describe('monster rig material audit', () => {
     expect(skinPairDrive('coatRight').freqMul).toBe(0.83);
     expect(skinPairDrive('coatRight').phase).toBeGreaterThan(1.1);
     expect(skinPairDrive('coatRight').phase).toBeLessThan(1.7);
+    expect(skinPairDrive('coatBack').phase).toBeGreaterThan(skinPairDrive('coatLeft').phase);
+    expect(skinPairDrive('coatBack').phase).toBeLessThan(skinPairDrive('coatRight').phase);
+    expect(skinPairDrive('coatBack').ampMul).toBeLessThan(skinPairDrive('coatLeft').ampMul);
+    expect(skinPairDrive('coatBack').ampMul).toBeLessThan(0.8);
   });
 });

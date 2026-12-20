@@ -1341,10 +1341,10 @@ test('lukan rig masters stay byte-identical in the review publish', () => {
 test('monster rig masters 02-20 stay byte-identical in the review publish', () => {
   const rigs = {
     '2-monster': ['2-monster-bandages.webp', '2-monster-body.webp', '2-monster-head-blink.webp', '2-monster-head-talk-half.webp', '2-monster-head-talk.webp', '2-monster-head.webp', 'rig-meta.json'],
-    '3-monster': ['3-monster-body.webp', '3-monster-coat-left.webp', '3-monster-coat-right.webp', '3-monster-head-blink.webp', '3-monster-head-talk-half.webp', '3-monster-head-talk.webp', '3-monster-head.webp', 'rig-meta.json'],
+    '3-monster': ['3-monster-body.webp', '3-monster-coat-back.webp', '3-monster-coat-left.webp', '3-monster-coat-right.webp', '3-monster-head-blink.webp', '3-monster-head-talk-half.webp', '3-monster-head-talk.webp', '3-monster-head.webp', 'rig-meta.json'],
     '4-monster': ['4-monster-body.webp', '4-monster-cape-back.webp', '4-monster-ear-left.webp', '4-monster-ear-right.webp', '4-monster-head-blink.webp', '4-monster-head-talk-half.webp', '4-monster-head-talk.webp', '4-monster-head.webp', 'rig-meta.json'],
-    '5-monster': ['5-monster-body.webp', '5-monster-coat-left.webp', '5-monster-coat-right.webp', '5-monster-head-blink.webp', '5-monster-head-talk-half.webp', '5-monster-head-talk.webp', '5-monster-head.webp', 'rig-meta.json'],
-    '6-monster': ['6-monster-body.webp', '6-monster-coat-left.webp', '6-monster-coat-right.webp', '6-monster-ear-left.webp', '6-monster-head-blink.webp', '6-monster-head-talk-half.webp', '6-monster-head-talk.webp', '6-monster-head.webp', 'rig-meta.json'],
+    '5-monster': ['5-monster-body.webp', '5-monster-coat-back.webp', '5-monster-coat-left.webp', '5-monster-coat-right.webp', '5-monster-head-blink.webp', '5-monster-head-talk-half.webp', '5-monster-head-talk.webp', '5-monster-head.webp', 'rig-meta.json'],
+    '6-monster': ['6-monster-body.webp', '6-monster-coat-back.webp', '6-monster-coat-left.webp', '6-monster-coat-right.webp', '6-monster-ear-left.webp', '6-monster-head-blink.webp', '6-monster-head-talk-half.webp', '6-monster-head-talk.webp', '6-monster-head.webp', 'rig-meta.json'],
     '7-monster': ['7-monster-body.webp', '7-monster-ear-left.webp', '7-monster-ear-right.webp', '7-monster-head-blink.webp', '7-monster-head-talk-half.webp', '7-monster-head-talk.webp', '7-monster-head.webp', '7-monster-tail.webp', 'rig-meta.json'],
     '8-monster': ['8-monster-body.webp', '8-monster-cape.webp', '8-monster-head-blink.webp', '8-monster-head-talk-half.webp', '8-monster-head-talk.webp', '8-monster-head.webp', 'rig-meta.json'],
     '9-monster': ['9-monster-body.webp', '9-monster-head-blink.webp', '9-monster-head-talk-half.webp', '9-monster-head-talk.webp', '9-monster-head.webp', '9-monster-tail.webp', '9-monster-wing-left.webp', '9-monster-wing-right.webp', 'rig-meta.json'],
@@ -1353,10 +1353,10 @@ test('monster rig masters 02-20 stay byte-identical in the review publish', () =
     '12-monster': ['12-monster-body.webp', '12-monster-cardigan-left.webp', '12-monster-cardigan-right.webp', '12-monster-ear-left.webp', '12-monster-ear-right.webp', '12-monster-head-blink.webp', '12-monster-head-talk-half.webp', '12-monster-head-talk.webp', '12-monster-head.webp', 'rig-meta.json'],
     '13-monster': ['13-monster-body.webp', '13-monster-ear-left.webp', '13-monster-ear-right.webp', '13-monster-head-blink.webp', '13-monster-head-talk-half.webp', '13-monster-head-talk.webp', '13-monster-head.webp', '13-monster-toga-back.webp', '13-monster-toga-front.webp', 'rig-meta.json'],
     '14-monster': ['14-monster-body.webp', '14-monster-cape.webp', '14-monster-head-blink.webp', '14-monster-head-talk-half.webp', '14-monster-head-talk.webp', '14-monster-head.webp', 'rig-meta.json'],
-    '15-monster': ['15-monster-body.webp', '15-monster-coat-left.webp', '15-monster-coat-right.webp', '15-monster-head-blink.webp', '15-monster-head-talk-half.webp', '15-monster-head-talk.webp', '15-monster-head.webp', 'rig-meta.json'],
+    '15-monster': ['15-monster-body.webp', '15-monster-coat-back.webp', '15-monster-coat-left.webp', '15-monster-coat-right.webp', '15-monster-head-blink.webp', '15-monster-head-talk-half.webp', '15-monster-head-talk.webp', '15-monster-head.webp', 'rig-meta.json'],
     '16-monster': ['16-monster-body.webp', '16-monster-head-blink.webp', '16-monster-head-talk-half.webp', '16-monster-head-talk.webp', '16-monster-head.webp', '16-monster-wing-left.webp', '16-monster-wing-right.webp', 'rig-meta.json'],
     '17-monster': ['17-monster-body.webp', '17-monster-hair-back.webp', '17-monster-head-blink.webp', '17-monster-head-talk-half.webp', '17-monster-head-talk.webp', '17-monster-head.webp', 'rig-meta.json'],
-    '18-monster': ['18-monster-body.webp', '18-monster-coat-left.webp', '18-monster-coat-right.webp', '18-monster-ear-left.webp', '18-monster-ear-right.webp', '18-monster-head-blink.webp', '18-monster-head-talk-half.webp', '18-monster-head-talk.webp', '18-monster-head.webp', '18-monster-mane-back.webp', '18-monster-mane.webp', 'rig-meta.json'],
+    '18-monster': ['18-monster-body.webp', '18-monster-coat-back.webp', '18-monster-coat-left.webp', '18-monster-coat-right.webp', '18-monster-ear-left.webp', '18-monster-ear-right.webp', '18-monster-head-blink.webp', '18-monster-head-talk-half.webp', '18-monster-head-talk.webp', '18-monster-head.webp', '18-monster-mane-back.webp', '18-monster-mane.webp', 'rig-meta.json'],
     '19-monster': ['19-monster-body.webp', '19-monster-head-blink.webp', '19-monster-head-talk-half.webp', '19-monster-head-talk.webp', '19-monster-head.webp', '19-monster-wing-left.webp', '19-monster-wing-right.webp', 'rig-meta.json'],
     '20-monster': ['20-monster-body.webp', '20-monster-cape.webp', '20-monster-head-blink.webp', '20-monster-head-talk-half.webp', '20-monster-head-talk.webp', '20-monster-head.webp', 'rig-meta.json'],
   };
@@ -1687,7 +1687,9 @@ test('live2d panel hides ear controls on 康拉德 and keeps 塞莱斯特 mist u
   await expect(page.locator('#tail-amp-label')).toHaveText('衣摆幅度');
   await expect(page.getByRole('button', { name: '平时（待机）' })).toBeVisible();
   await expect(page.locator('#layer-list')).toContainText('左衣摆');
+  await expect(page.locator('#layer-list')).toContainText('后衣摆');
   await expect(page.locator('#layer-list')).not.toContainText('尾巴');
+  await expect(page.locator('#layer-list')).not.toContainText('coatBack');
 
   await page.goto('/review/live2d-test.html?rig=16-monster');
   await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
@@ -1705,8 +1707,10 @@ test('live2d panel hides ear controls on 康拉德 and keeps 塞莱斯特 mist u
   await page.waitForFunction(() => (window as unknown as { __rigReady?: boolean }).__rigReady === true);
   await expect(page.locator('#layer-list')).toContainText('后鬃');
   await expect(page.locator('#layer-list')).toContainText('鬃毛');
+  await expect(page.locator('#layer-list')).toContainText('后衣摆');
   await expect(page.locator('#layer-list')).not.toContainText('尾巴');
   await expect(page.locator('#layer-list')).not.toContainText('maneBack');
+  await expect(page.locator('#layer-list')).not.toContainText('coatBack');
   await expect(page.locator('#tail-flick')).toHaveText('拂动衣摆');
 
   await page.goto('/review/live2d-test.html?rig=17-monster');
