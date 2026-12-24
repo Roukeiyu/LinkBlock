@@ -39,6 +39,11 @@ export interface StandeeRenderer {
   readonly blinkReady: boolean;
   setPlates(talks: readonly string[], blink: string | null, asset: (file: string) => string): void;
   draw(paint: StandeePaint): void;
+  /** True when a layered monster zone consumed the tap. */
+  tapClient?(clientX: number, clientY: number): boolean;
+  hoverZone?(clientX: number, clientY: number): string | null;
+  sampleClient?(zone: string): { x: number; y: number } | null;
+  touchState?(): { zone: string | null; combo: number; note: string; headRot: number; chest: number; hip: number };
   /** Drop the GL context. Game pages never open the story, so they never create one. */
   release(): void;
 }
@@ -571,6 +576,20 @@ export function createStandeeRenderer(host: {
       }
       if (rig) dropRig();
       ensureMesh().draw(paint);
+    },
+    tapClient(clientX, clientY) {
+      return Boolean(rig?.ready && rig.tapClient(clientX, clientY));
+    },
+    hoverZone(clientX, clientY) {
+      return rig?.ready ? rig.hoverZone(clientX, clientY) : null;
+    },
+    sampleClient(zone) {
+      return rig?.ready ? rig.sampleClient(zone as Parameters<LayeredRigHandle['sampleClient']>[0]) : null;
+    },
+    touchState() {
+      return rig?.ready
+        ? rig.touchState()
+        : { zone: null, combo: 0, note: '', headRot: 0, chest: 0, hip: 0 };
     },
     release() {
       dropRig();

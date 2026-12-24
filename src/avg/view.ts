@@ -802,7 +802,19 @@ export function mountStory(hooks: StoryHooks) {
     hooks.shade();
   }
 
-  stage.addEventListener('click', () => { if (gating || !state || state.logOpen) return; goAdvance(); });
+  function consumeStandeeTap(event: MouseEvent): boolean {
+    if (npcActor.phase === 'off' || npcActor.slot.classList.contains('is-off')) return false;
+    return npcActor.renderer.tapClient?.(event.clientX, event.clientY) ?? false;
+  }
+  stage.addEventListener('click', event => {
+    if (gating || !state || state.logOpen) return;
+    if (consumeStandeeTap(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    goAdvance();
+  });
   advanceButton.addEventListener('click', () => { if (gating || !state || state.logOpen) return; goAdvance(); });
   chapterEl.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); });
   choices.addEventListener('click', event => {

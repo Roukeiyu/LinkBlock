@@ -99,6 +99,8 @@ describe('avg stage presentation', () => {
     expect(view).toContain('is-player');
     expect(view).toContain('is-npc');
     expect(view).toContain('createStandeeRenderer');
+    expect(view).toContain('consumeStandeeTap');
+    expect(view).toContain('tapClient');
     expect(view).toContain('breathInhale');
     expect(view).toContain('mouthChain');
     expect(view).toContain('dataset.voice');
