@@ -39,11 +39,11 @@
       "sigma": 100,
       "phaseLag": 0.72,
       "mesh": {
-        "cols": 20,
+        "cols": 24,
         "rows": 16,
-        "x0": 415,
+        "x0": 300,
         "y0": 0,
-        "x1": 715,
+        "x1": 725,
         "y1": 215
       },
       "joints": [
@@ -68,7 +68,7 @@
           10
         ]
       ],
-      "note": "Billowing smoky floating hair plume trailing up-right behind crown."
+      "note": "Unified smoky hair plume: left mist (x~308+) and right billowing plume, trailing up-right behind the crown."
     }
   }
 }
