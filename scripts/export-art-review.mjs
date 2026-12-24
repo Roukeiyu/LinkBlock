@@ -720,7 +720,8 @@ try{
 applyFilters();
 syncForm();
 const initialPreviews=previewCards.filter(card=>inViewport(card.figure)).flatMap(card=>card.preloadBoth(true));
-previewCards.forEach(card=>card.preloadBoth(false));
+// Chapter 1 formal CG cards stay hidden on the default 关卡图 filter, so they should not join the background preview queue until shown.
+previewCards.forEach(card=>{if(card.figure.dataset.imageType!=='cg'||!card.figure.hidden)card.preloadBoth(false);});
 preloadsStarted=true;pumpPreviews();
 Promise.all(initialPreviews).then(()=>{backgroundAllowed=true;pumpPreviews();});
 function persistReview(){
@@ -747,6 +748,7 @@ function applyFilters(){
       const show=!selected||selected.has(figure.dataset.imageType);
       figure.hidden=!show;
       if(show)shown++;
+      if(show&&figure.updatePreload)figure.updatePreload(inViewport(figure));
     }
     section.hidden=!levelMatches||!!(selected&&(selected.size===0||(figures.length>0&&shown===0)));
   }

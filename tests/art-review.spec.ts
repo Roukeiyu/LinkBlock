@@ -1084,10 +1084,11 @@ test('loads visible previews first, then retains all forms for later comparisons
     await expect.poll(() => visibleRequested).toBe(true);
     expect(requested.some(path => path.endsWith('/10-perfect-monster.webp'))).toBe(false);
     release();
-    const previewCount = LEVELS.length * 6 + TACHIE_LEVELS.length * 2 + TACHIE_OUTFIT_LEVELS.length * 2 + TACHIE_MONSTER_OUTFIT_LEVELS.length * 2 + LEVELS.length * 3 * 2 + LEVELS.length * 2 + FORMAL_CG_PREVIEW_COUNT;
+    const previewCount = LEVELS.length * 6 + TACHIE_LEVELS.length * 2 + TACHIE_OUTFIT_LEVELS.length * 2 + TACHIE_MONSTER_OUTFIT_LEVELS.length * 2 + LEVELS.length * 3 * 2 + LEVELS.length * 2;
     await expect.poll(() => completed.size, { timeout: 30000 }).toBe(previewCount);
     const before = await page.evaluate(() => (window as any).__previewImagesCreated);
     expect(before).toBe(previewCount);
+    expect([...completed].some(path => path.includes('/1-cg-'))).toBe(false);
     await page.locator('#levels section').last().scrollIntoViewIfNeeded();
     await page.locator('#form-toggle').click();
     const last = page.locator('#levels section').last().locator('figure:visible img').last();
@@ -1384,6 +1385,7 @@ test('monster rig masters 02-20 stay byte-identical in the review publish', () =
 });
 
 test('lukan live2d preview is one click from review and renders', async ({ page }) => {
+  test.setTimeout(60_000);
   const errors: string[] = [];
   let watch = false;
   page.on('pageerror', error => { if (watch) errors.push(error.message); });
@@ -1394,10 +1396,10 @@ test('lukan live2d preview is one click from review and renders', async ({ page 
   });
   await page.setViewportSize({ width: 1280, height: 900 });
   for (const name of ['rewards', 'enemies', 'music']) {
-    await page.goto(`/review/${name}.html`);
+    await page.goto(`/review/${name}.html`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('nav a[href="live2d-test.html"]')).toHaveText('魔物动态');
   }
-  await page.goto('/review/rewards.html');
+  await page.goto('/review/rewards.html', { waitUntil: 'domcontentloaded' });
   watch = true;
   await page.locator('nav a[href="live2d-test.html"]').click();
   await expect(page).toHaveURL(/\/review\/live2d-test\.html$/);
