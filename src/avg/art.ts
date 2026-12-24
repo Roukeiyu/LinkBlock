@@ -1,7 +1,7 @@
 import { artworkRevision, LEVELS, type StageSlot } from '../levels';
 import { imageUv, type EarTwitchConfig } from './ears';
 import type { CharacterForm } from './form';
-import type { SceneKind, AvgLine, CutoutId, ExpressionId } from './script';
+import type { SceneKind, AvgLine, CutoutId, ExpressionId, CgVariant } from './script';
 
 export type PlateBg = 'clear' | 'boss';
 
@@ -92,14 +92,47 @@ export function defaultBackground(kind: SceneKind): PlateBg {
   return kind === 'hidden' || kind === 'hiddenClear' ? 'boss' : 'clear';
 }
 
-/** Temporary intimate CG plates. Formal chapter CGs will replace these later. */
-export function stageCgPath(chapterId: number, slot: StageSlot, monster = false): string {
+const FORMAL_CG_KINDS = new Set<SceneKind>(['meetClear', 'giftClear', 'hiddenClear']);
+
+/** Chapter 1 post-clear scenes use the formal full-scene illustrations. Opening stages keep standees. */
+export function hasFormalCg(level: number, stage: SceneKind | StageSlot): boolean {
+  if (level !== 1) return false;
+  if (stage === 'meet') return false;
+  if (stage === 'gift' || stage === 'hidden') return false;
+  return FORMAL_CG_KINDS.has(stage);
+}
+
+/** Gallery rewards use the same formal plates as the matching post-clear scene. */
+export function hasFormalCgReward(level: number): boolean {
+  return level === 1;
+}
+
+function formalCgScene(slot: StageSlot): 'meet' | 'gift' | 'hidden' {
+  return slot;
+}
+
+/**
+ * Chapter 1 formal CGs live under `cg/1/`. Variant 2 is the mid-scene differential.
+ * Levels 2–20 still use the restored / ninety / perfect placeholder plates.
+ */
+export function stageCgPath(chapterId: number, slot: StageSlot, monster = false, variant: CgVariant = 1): string {
+  if (chapterId === 1) {
+    const form = monster ? 'monster' : 'human';
+    const suffix = variant === 2 ? '-2' : '';
+    return `cg/1/${formalCgScene(slot)}-${form}${suffix}.webp`;
+  }
   const chapter = LEVELS.find(level => level.id === chapterId) ?? LEVELS[0];
   const art = slot === 'meet' ? 'restored' : slot === 'gift' ? 'ninety' : 'perfect';
   if (monster) return `monster/${chapter.id}/${art}.webp`;
   if (slot === 'meet') return chapter.restored;
   if (slot === 'gift') return chapter.rewardNinety;
   return chapter.rewardPerfect;
+}
+
+/** Both plates for a formal scene, used to preload the differential before it is shown. */
+export function formalCgPair(chapterId: number, slot: StageSlot, monster = false): readonly [string, string] | null {
+  if (!hasFormalCgReward(chapterId)) return null;
+  return [stageCgPath(chapterId, slot, monster, 1), stageCgPath(chapterId, slot, monster, 2)];
 }
 
 export function stageSlotForScene(kind: SceneKind): StageSlot {
@@ -114,10 +147,11 @@ export function stageSlotForScene(kind: SceneKind): StageSlot {
  * Level 17's ninety costume also has soft and tense faces. Every other ninety or perfect line keeps that costume plate.
  * smile, hurt, and an untagged line keep the costume plate, which for the normal cutout is the default portrait.
  */
-export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form: CharacterForm = 'human'): { background: string; cutout: string | null } {
+export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form: CharacterForm = 'human', variant?: CgVariant): { background: string; cutout: string | null } {
   const bg = line.bg ?? defaultBackground(kind);
+  const plate = variant ?? line.cgVariant ?? 1;
   const background = kind === 'meetClear' || kind === 'giftClear' || kind === 'hiddenClear'
-    ? stageCgPath(levelId, stageSlotForScene(kind), form === 'monster')
+    ? stageCgPath(levelId, stageSlotForScene(kind), form === 'monster', plate)
     : backgroundFile(levelId, bg);
   const resolved = expressionCutout(kind, line, form);
   const figure = resolved === undefined ? defaultCutout(kind, form) : resolved;

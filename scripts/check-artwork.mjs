@@ -56,5 +56,14 @@ for (const level of LEVELS) {
     if (!character || !background) errors.push(`${file}: mask must contain both character and background`);
   }
 }
+for (const scene of ['meet', 'gift', 'hidden']) {
+  for (const form of ['human', 'monster']) {
+    for (const suffix of ['', '-2']) {
+      const file = `cg/1/${scene}-${form}${suffix}.webp`;
+      const { width, height } = imageDimensions(resolve(root, 'public', file));
+      if (width !== 1536 || height !== 1024) errors.push(`${file}: ${width} × ${height}; expected 1536 × 1024`);
+    }
+  }
+}
 if (errors.length) throw new Error(`Artwork canvas mismatch:\n${errors.join('\n')}`);
 console.log(`Artwork canvases and character masks checked for all ${LEVELS.length} levels in both forms.`);

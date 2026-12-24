@@ -539,7 +539,13 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg[hidden]{display:none}
 .avg-stage{position:absolute;inset:0;z-index:1;overflow:hidden;cursor:pointer}
 .avg-plate{position:absolute;inset:0}
-#avg-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
+#avg-bg,#avg-bg-next{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
+#avg-bg{opacity:1;transition:opacity 320ms ease-out}
+#avg-bg.is-fading{opacity:0}
+#avg-bg-next{opacity:0;transition:opacity 320ms ease-out}
+#avg-bg-next.is-on{opacity:1}
+#avg-bg-next[hidden]{display:block;visibility:hidden}
+@media(prefers-reduced-motion:reduce){#avg-bg,#avg-bg-next{transition:none}}
 /* Before 「我」 enters, the NPC stands in the center. Once both are in the scene the NPC
    slides to the left slot and the player stands on the right. A listener is dimmed, not hidden.
    Opacity fades the entrance and the exit. Brightness dims whoever is not speaking.
@@ -687,7 +693,7 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
  .avg-figure-slot.is-left{left:0;right:auto;transform:translateX(-24%)}
  .avg-figure-slot.is-right{left:auto;right:0;transform:translateX(18%)}
  .avg.is-pair .avg-figure-slot{height:76%}
- #avg-bg{object-fit:cover;object-position:center center}
+ #avg-bg,#avg-bg-next{object-fit:cover;object-position:center center}
  .avg-box{min-height:22vh;max-height:34vh}
 }
 @media(max-width:620px){.avg-box{font-size:17px}.avg-panel.is-speech .avg-nameplate{font-size:15px}.avg-choices button{font-size:16px}}

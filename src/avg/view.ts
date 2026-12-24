@@ -1,7 +1,7 @@
 import { LEVELS, chapterNumberLabel, levelById, stageById } from '../levels';
 import type { RewardId } from '../rewards';
 import { presentFormLine } from './appearance';
-import { resolveStandeeDiffs, resolveStandeeEars, scenePlate } from './art';
+import { formalCgPair, hasFormalCg, resolveStandeeDiffs, resolveStandeeEars, scenePlate, stageSlotForScene } from './art';
 import { breathInhale } from './breath';
 import {
   resolveFade, settleFade, stageCast, STANDEE_FADE_MS, type FadePhase, type StandeeAnchor,
@@ -23,7 +23,7 @@ import { rollPlayerName } from './names';
 import { presentLine, substituteProtagonist } from './present';
 import { sceneMusicStem } from './music';
 import { chapterById, CHAPTERS } from './story';
-import { linesOf, type AvgLine, type SceneKind } from './script';
+import { cgVariantAt, linesOf, type AvgLine, type SceneKind } from './script';
 import { hasSeen, markSeen, normalizePlayerName, protagonistName, readAvg, writeAvg, type AvgSave } from './storage';
 
 export { lineVoice, speechSide };
@@ -128,6 +128,7 @@ export function mountStory(hooks: StoryHooks) {
   const text = document.querySelector<HTMLElement>('#avg-text')!;
   const meta = document.querySelector<HTMLElement>('#avg-meta')!;
   const bg = document.querySelector<HTMLImageElement>('#avg-bg')!;
+  const bgNext = document.querySelector<HTMLImageElement>('#avg-bg-next')!;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const autoButton = document.querySelector<HTMLButtonElement>('#avg-auto')!;
   const skipAllButton = document.querySelector<HTMLButtonElement>('#avg-skip-all')!;
@@ -164,6 +165,11 @@ export function mountStory(hooks: StoryHooks) {
   let typedRest = '';
   let uttered: { token: string; text: string; side: SpeakerSide; started: number } | null = null;
   let lastStandeeNow = 0;
+  let shownBg = '';
+  let bgFadeTimer = 0;
+  let bgFadeToken = 0;
+  let preloadedScene = '';
+  const CG_CROSSFADE_MS = 320;
 
   interface FigureActor {
     side: Exclude<SpeakerSide, 'narration'>;
@@ -367,8 +373,13 @@ export function mountStory(hooks: StoryHooks) {
     const level = levelById(view.ref.levelId);
     const chapter = chapterById(view.ref.levelId);
     const formedLine = formed(view.line, view.ref);
-    const plate = scenePlate(view.ref.levelId, view.ref.kind, formedLine, hooks.characterForm());
-    setImage(bg, plate.background, '');
+    const sceneLines = linesOf(chapter, view.ref.kind);
+    const variant = cgVariantAt(sceneLines, view.lineIndex);
+    const plate = scenePlate(view.ref.levelId, view.ref.kind, formedLine, hooks.characterForm(), variant);
+    const formal = hasFormalCg(view.ref.levelId, view.ref.kind);
+    root.classList.toggle('is-formal-cg', formal);
+    preloadFormalCg(view.ref, formal);
+    paintBackground(plate.background, formal);
     const savedName = protagonistName(save);
     const lineKey = `${view.ref.levelId}:${view.ref.kind}:${view.lineIndex}:${view.waitingChoice ? 'choice' : 'shown'}`;
     const asking = Boolean(view.line.askName);
@@ -405,7 +416,7 @@ export function mountStory(hooks: StoryHooks) {
     advanceButton.dataset.side = side;
     advanceButton.setAttribute('aria-roledescription', speech ? '对白' : '旁白');
     nameField.hidden = !asking;
-    syncCast(cast, chapter.name, spoken.speaker ?? activeName);
+    syncCast(formal ? hideCast(cast) : cast, chapter.name, spoken.speaker ?? activeName);
     syncUtterance({
       token: `${view.ref.levelId}:${view.ref.kind}:${view.lineIndex}:${state.reply ?? 'prompt'}`,
       text: spoken.text,
@@ -548,10 +559,76 @@ export function mountStory(hooks: StoryHooks) {
     syncDiffs(actor);
   }
 
+  function hideCast(cast: ReturnType<typeof stageCast>): ReturnType<typeof stageCast> {
+    return {
+      side: cast.side,
+      npc: { ...cast.npc, present: false, lit: false },
+      player: { ...cast.player, present: false, lit: false },
+    };
+  }
+
   function syncCast(cast: ReturnType<typeof stageCast>, npcAlt: string, playerAlt: string) {
     syncActor(npcActor, cast.npc, npcAlt);
     syncActor(playerActor, cast.player, playerAlt);
     root.classList.toggle('is-pair', cast.npc.present && cast.player.present);
+  }
+
+  function preloadFormalCg(ref: SceneRef, formal: boolean) {
+    if (!formal) return;
+    const key = `${ref.levelId}:${ref.kind}:${hooks.characterForm()}`;
+    if (preloadedScene === key) return;
+    preloadedScene = key;
+    const pair = formalCgPair(ref.levelId, stageSlotForScene(ref.kind), hooks.characterForm() === 'monster');
+    if (!pair) return;
+    for (const file of pair) {
+      const image = new Image();
+      image.src = hooks.asset(file);
+    }
+  }
+
+  function settleBackground(file: string) {
+    window.clearTimeout(bgFadeTimer);
+    bgFadeTimer = 0;
+    setImage(bg, file, '');
+    bg.classList.remove('is-fading');
+    bgNext.classList.remove('is-on');
+    bgNext.hidden = true;
+    bgNext.removeAttribute('src');
+    delete bgNext.dataset.file;
+    shownBg = file;
+  }
+
+  function paintBackground(file: string, formal: boolean) {
+    if (shownBg === file) return;
+    const instant = !shownBg || !formal || reducedMotion.matches || shownBg === file;
+    if (instant) {
+      bgFadeToken += 1;
+      settleBackground(file);
+      return;
+    }
+    const token = ++bgFadeToken;
+    window.clearTimeout(bgFadeTimer);
+    bgFadeTimer = 0;
+    bgNext.hidden = false;
+    bgNext.alt = '';
+    bgNext.dataset.file = file;
+    const beginFade = () => {
+      if (token !== bgFadeToken) return;
+      bgNext.classList.add('is-on');
+      bg.classList.add('is-fading');
+      bgFadeTimer = window.setTimeout(() => {
+        if (token !== bgFadeToken) return;
+        settleBackground(file);
+      }, CG_CROSSFADE_MS);
+    };
+    const url = hooks.asset(file);
+    if (bgNext.getAttribute('src') !== url) bgNext.src = url;
+    if (bgNext.complete && bgNext.naturalWidth > 0) beginFade();
+    else {
+      bgNext.onload = () => beginFade();
+      bgNext.onerror = () => { if (token === bgFadeToken) settleBackground(file); };
+    }
+    shownBg = file;
   }
 
   function paintTyped(full: string, shown: number) {
@@ -671,7 +748,15 @@ export function mountStory(hooks: StoryHooks) {
     typedShown = '';
     typedRest = '';
     lastStandeeNow = 0;
-    root.classList.remove('is-pair');
+    root.classList.remove('is-pair', 'is-formal-cg');
+    window.clearTimeout(bgFadeTimer);
+    bgFadeTimer = 0;
+    bgFadeToken += 1;
+    shownBg = '';
+    preloadedScene = '';
+    bg.classList.remove('is-fading');
+    bgNext.classList.remove('is-on');
+    bgNext.hidden = true;
     for (const actor of actors) {
       window.clearTimeout(actor.fadeTimer);
       actor.fadeTimer = 0;

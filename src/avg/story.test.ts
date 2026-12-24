@@ -87,6 +87,7 @@ describe('twenty-chapter script', () => {
     expect([...chapterById(11).meet, ...chapterById(11).meetClear].map(line => line.text).join('')).toContain('蜘蛛');
     const clear = scenePlate(1, 'meet', { text: '初见' });
     expect(clear).toEqual({ background: 'review/backgrounds/1-bg-clear.webp', cutout: 'review/cutouts/1-human.webp' });
+    expect(scenePlate(1, 'meetClear', { text: '软', expression: 'soft' }).background).toBe('cg/1/meet-human.webp');
     expect(scenePlate(1, 'meetClear', { text: '软', expression: 'soft' }).cutout).toBe('review/expressions/1-human-mood-soft.webp');
     expect(scenePlate(1, 'meetClear', { text: '暖', expression: 'warm' }).cutout).toBe('review/expressions/1-human-mood-warm.webp');
     expect(scenePlate(1, 'hiddenClear', { text: '暖', expression: 'smile' }).cutout).toBe('review/cutouts/1-human-perfect.webp');
