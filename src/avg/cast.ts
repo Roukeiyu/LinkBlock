@@ -54,6 +54,7 @@ function shownBeat(line: AvgLine, optionIndex: number | null): AvgLine {
     text: option.reply,
     ...(line.cutout !== undefined ? { cutout: line.cutout } : {}),
     ...(line.bg ? { bg: line.bg } : {}),
+    ...(line.cgVariant ? { cgVariant: line.cgVariant } : {}),
     ...(option.expression ? { expression: option.expression } : {}),
     ...(line.askName ? { askName: true } : {}),
     ...(line.enter ? { enter: true } : {}),

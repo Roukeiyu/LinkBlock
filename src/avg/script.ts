@@ -20,6 +20,9 @@ export interface AvgOption {
   expression?: ExpressionId;
 }
 
+/** Formal CG plate. 1 is the base illustration; 2 is the mid-scene differential. */
+export type CgVariant = 1 | 2;
+
 export interface AvgLine {
   speaker?: string;
   text: string;
@@ -27,6 +30,11 @@ export interface AvgLine {
   cutout?: CutoutId | null;
   bg?: 'clear' | 'boss';
   expression?: ExpressionId;
+  /**
+   * Formal CG differential. Sticky: a tagged line holds until a later `@cg` tag.
+   * Untagged scenes stay on the base plate.
+   */
+  cgVariant?: CgVariant;
   /**
    * Clickable replies. They do not branch the plot: every option returns to the next line.
    * The first option is the neutral default used when the scene is skipped.
@@ -94,14 +102,21 @@ interface ParsedHead {
   body: string;
   cutout?: AvgLine['cutout'];
   expression?: ExpressionId;
+  cgVariant?: CgVariant;
   enter: boolean;
   askName: boolean;
+}
+
+function parseCgVariant(raw: string, label: string, index: number): CgVariant {
+  if (raw === '1' || raw === '2') return Number(raw) as CgVariant;
+  throw new Error(`${label} block ${index + 1} has unknown CG variant @cg ${raw}`);
 }
 
 function takeTags(source: string, label: string, index: number): ParsedHead {
   let body = source.trim();
   let cutout: AvgLine['cutout'] | undefined;
   let expression: ExpressionId | undefined;
+  let cgVariant: CgVariant | undefined;
   let enter = false;
   let askName = false;
   while (body.startsWith('@')) {
@@ -110,6 +125,12 @@ function takeTags(source: string, label: string, index: number): ParsedHead {
       if (!EXPRESSIONS.has(mood[1])) throw new Error(`${label} block ${index + 1} has unknown expression @mood ${mood[1]}`);
       expression = mood[1] as ExpressionId;
       body = body.slice(mood[0].length).trim();
+      continue;
+    }
+    const cg = /^@cg\s+(\S+)\n/.exec(body);
+    if (cg) {
+      cgVariant = parseCgVariant(cg[1], label, index);
+      body = body.slice(cg[0].length).trim();
       continue;
     }
     const tag = /^@(\S+)\n/.exec(body);
@@ -128,7 +149,7 @@ function takeTags(source: string, label: string, index: number): ParsedHead {
     cutout = tag[1] === 'none' ? null : tag[1] as CutoutId;
     body = body.slice(tag[0].length).trim();
   }
-  return { body, cutout, expression, enter, askName };
+  return { body, cutout, expression, cgVariant, enter, askName };
 }
 
 function spoken(body: string, label: string, index: number): { speaker?: string; text: string } {
@@ -140,17 +161,24 @@ function spoken(body: string, label: string, index: number): { speaker?: string;
   return { speaker: head === '旁白' ? undefined : head, text };
 }
 
-/** Costume tags may sit above `@choice`. They belong to the prompt and, through the engine, its replies. */
-function leadingCutout(raw: string): { body: string; cutout?: AvgLine['cutout'] } {
+/** Costume and CG tags may sit above `@choice`. They belong to the prompt and, through the engine, its replies. */
+function leadingCutout(raw: string, label: string, index: number): { body: string; cutout?: AvgLine['cutout']; cgVariant?: CgVariant } {
   let body = raw.trim();
   let cutout: AvgLine['cutout'] | undefined;
+  let cgVariant: CgVariant | undefined;
   while (!body.startsWith('@choice')) {
+    const cg = /^@cg\s+(\S+)\n/.exec(body);
+    if (cg) {
+      cgVariant = parseCgVariant(cg[1], label, index);
+      body = body.slice(cg[0].length).trim();
+      continue;
+    }
     const tag = /^@(\S+)\n/.exec(body);
     if (!tag || !CUTOUTS.has(tag[1])) break;
     cutout = tag[1] === 'none' ? null : tag[1] as CutoutId;
     body = body.slice(tag[0].length).trim();
   }
-  return { body, cutout };
+  return { body, cutout, cgVariant };
 }
 
 function parseChoice(source: string, label: string, index: number): AvgLine {
@@ -183,7 +211,7 @@ function parseChoice(source: string, label: string, index: number): AvgLine {
 /**
  * Blocks are separated by a blank line.
  * First line is `旁白` or a speaker name.
- * Optional tags may precede the speaker: `@cutout`, `@none`, `@enter`, `@askname`, `@mood soft`.
+ * Optional tags may precede the speaker: `@cutout`, `@none`, `@enter`, `@askname`, `@mood soft`, `@cg 1`, `@cg 2`.
  * A `@choice` … `@endchoice` block is one prompt plus short replies that merge afterward.
  * A costume tag may precede `@choice`; it stays on the prompt.
  */
@@ -193,10 +221,11 @@ export function parseScript(source: string, label = 'script', preserved: readonl
   blocks.forEach((block, index) => {
     const raw = block.trim();
     if (!raw) return;
-    const headed = leadingCutout(raw);
+    const headed = leadingCutout(raw, label, index);
     if (/^@choice(\n|$)/.test(headed.body)) {
       const choice = parseChoice(headed.body, label, index);
       if (headed.cutout !== undefined) choice.cutout = headed.cutout;
+      if (headed.cgVariant) choice.cgVariant = headed.cgVariant;
       lines.push(choice);
       return;
     }
@@ -206,12 +235,24 @@ export function parseScript(source: string, label = 'script', preserved: readonl
       ...line,
       ...(tagged.cutout !== undefined ? { cutout: tagged.cutout } : {}),
       ...(tagged.expression ? { expression: tagged.expression } : {}),
+      ...(tagged.cgVariant ? { cgVariant: tagged.cgVariant } : {}),
       ...(tagged.enter ? { enter: true } : {}),
       ...(tagged.askName ? { askName: true } : {}),
     }, preserved));
   });
   if (!lines.length) throw new Error(`${label} has no lines`);
   return lines;
+}
+
+/** Sticky CG plate at this line. Untagged prefixes stay on the base illustration. */
+export function cgVariantAt(lines: readonly AvgLine[], lineIndex: number): CgVariant {
+  let variant: CgVariant = 1;
+  const end = Math.min(Math.max(0, lineIndex), Math.max(0, lines.length - 1));
+  for (let i = 0; i <= end && i < lines.length; i++) {
+    const tagged = lines[i]?.cgVariant;
+    if (tagged === 1 || tagged === 2) variant = tagged;
+  }
+  return variant;
 }
 
 function requireEnter(lines: AvgLine[], label: string): AvgLine[] {

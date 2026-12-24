@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { LEVELS } from '../levels';
+import { hasFormalCg, hasFormalCgReward, scenePlate, stageCgPath } from './art';
+import { cgVariantAt, parseScript } from './script';
+import { chapterById } from './story';
+
+describe('formal chapter CGs', () => {
+  it('routes chapter 1 post-clear plates to cg/1 and keeps later chapters on placeholders', () => {
+    expect(stageCgPath(1, 'meet')).toBe('cg/1/meet-human.webp');
+    expect(stageCgPath(1, 'gift')).toBe('cg/1/gift-human.webp');
+    expect(stageCgPath(1, 'hidden')).toBe('cg/1/hidden-human.webp');
+    expect(stageCgPath(1, 'meet', true)).toBe('cg/1/meet-monster.webp');
+    expect(stageCgPath(1, 'gift', true, 2)).toBe('cg/1/gift-monster-2.webp');
+    expect(stageCgPath(1, 'hidden', false, 2)).toBe('cg/1/hidden-human-2.webp');
+    expect(stageCgPath(2, 'meet')).toBe(LEVELS[1].restored);
+    expect(stageCgPath(2, 'gift', true)).toBe('monster/2/ninety.webp');
+    expect(stageCgPath(20, 'hidden')).toBe(LEVELS[19].rewardPerfect);
+    expect(stageCgPath(20, 'hidden', true, 2)).toBe('monster/20/perfect.webp');
+  });
+
+  it('marks only chapter 1 post-clear scenes as formal CGs', () => {
+    expect(hasFormalCg(1, 'meetClear')).toBe(true);
+    expect(hasFormalCg(1, 'giftClear')).toBe(true);
+    expect(hasFormalCg(1, 'hiddenClear')).toBe(true);
+    expect(hasFormalCg(1, 'meet')).toBe(false);
+    expect(hasFormalCg(1, 'gift')).toBe(false);
+    expect(hasFormalCg(1, 'hidden')).toBe(false);
+    expect(hasFormalCg(2, 'meetClear')).toBe(false);
+    expect(hasFormalCgReward(1)).toBe(true);
+    expect(hasFormalCgReward(2)).toBe(false);
+    expect(scenePlate(1, 'meetClear', { text: '解封' }).background).toBe('cg/1/meet-human.webp');
+    expect(scenePlate(1, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('cg/1/gift-monster-2.webp');
+    expect(scenePlate(1, 'hiddenClear', { text: '亲密', cgVariant: 2 }).background).toBe('cg/1/hidden-human-2.webp');
+    expect(scenePlate(2, 'meetClear', { text: '解封' }).background).toBe(LEVELS[1].restored);
+    expect(scenePlate(1, 'meet', { text: '初见' }).background).toBe('review/backgrounds/1-bg-clear.webp');
+  });
+});
+
+describe('CG variant script state', () => {
+  it('parses @cg tags and rejects unknown plates', () => {
+    const lines = parseScript(`@cg 1
+旁白
+先看底图。
+
+@cg 2
+卢坎
+再换成差分。
+
+@cg 1
+旁白
+又回到底图。`);
+    expect(lines.map(line => line.cgVariant)).toEqual([1, 2, 1]);
+    expect(() => parseScript(`@cg 3\n旁白\n没有这张。`)).toThrow(/unknown CG variant/);
+  });
+
+  it('keeps a tagged plate sticky until the next @cg cue, including rewind', () => {
+    const lines = parseScript(`@cg 1
+旁白
+开场。还有一句。
+
+旁白
+中间没有新标签。
+
+@cg 2
+旁白
+换成差分。`);
+    expect(cgVariantAt(lines, 0)).toBe(1);
+    expect(cgVariantAt(lines, 1)).toBe(1);
+    expect(cgVariantAt(lines, 2)).toBe(1);
+    expect(cgVariantAt(lines, lines.length - 1)).toBe(2);
+    expect(cgVariantAt(lines, 1)).toBe(1);
+  });
+
+  it('places chapter 1 differentials on the matching emotional beats', () => {
+    const meet = chapterById(1).meetClear;
+    const refuse = meet.findIndex(line => line.speaker === '沈照微' && line.text === '不行。');
+    const stay = meet.findIndex(line => line.text.startsWith('印松开了，湖还是那面湖。'));
+    expect(cgVariantAt(meet, 0)).toBe(1);
+    expect(cgVariantAt(meet, refuse)).toBe(2);
+    expect(cgVariantAt(meet, refuse - 1)).toBe(1);
+    expect(cgVariantAt(meet, stay)).toBe(1);
+
+    const gift = chapterById(1).giftClear;
+    const smile = gift.findIndex(line => line.text.startsWith('他笑了一下，这次笑得很短'));
+    expect(cgVariantAt(gift, 0)).toBe(1);
+    expect(cgVariantAt(gift, smile)).toBe(2);
+    expect(cgVariantAt(gift, smile - 1)).toBe(1);
+
+    const hidden = chapterById(1).hiddenClear;
+    const climax = hidden.findIndex(line => line.text.includes('把额头几乎抵上来'));
+    expect(cgVariantAt(hidden, 0)).toBe(1);
+    expect(cgVariantAt(hidden, climax)).toBe(2);
+    const switched = hidden.findIndex(line => line.cgVariant === 2);
+    expect(cgVariantAt(hidden, switched - 1)).toBe(1);
+  });
+});

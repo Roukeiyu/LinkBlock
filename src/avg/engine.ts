@@ -249,6 +249,7 @@ export function viewOf(state: PlayState, book: ScriptBook): PlayView | undefined
         speaker: option.speaker,
         text: option.reply,
         ...(scriptLine.cutout !== undefined ? { cutout: scriptLine.cutout } : {}),
+        ...(scriptLine.cgVariant ? { cgVariant: scriptLine.cgVariant } : {}),
         ...(option.expression ? { expression: option.expression } : {}),
       }
     : scriptLine;

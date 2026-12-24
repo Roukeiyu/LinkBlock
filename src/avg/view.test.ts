@@ -13,7 +13,8 @@ describe('avg stage presentation', () => {
   it('fills the view with a cover plate and overlays the dialogue', () => {
     const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
     expect(css).toMatch(/\.avg-stage\{[^}]*position:absolute[^}]*inset:0/);
-    expect(css).toMatch(/#avg-bg\{[^}]*object-fit:cover/);
+    expect(css).toMatch(/#avg-bg,#avg-bg-next\{[^}]*object-fit:cover/);
+    expect(css).toMatch(/#avg-bg\{[^}]*opacity 320ms ease-out/);
     expect(css).toMatch(/\.avg-figure-slot\{[^}]*bottom:0/);
     expect(css).toMatch(/\.avg-figure-slot\.is-right\{[^}]*left:auto[^}]*right:0/);
     expect(css).toMatch(/\.avg-figure-slot\.is-center\{[^}]*left:50%/);
@@ -35,11 +36,12 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/\.avg-untyped\{[^}]*color:transparent/);
     expect(css).toMatch(/\.avg-dock\{[^}]*position:absolute/);
     expect(css).toMatch(/\.avg\.is-text-hidden \.avg-dock[^{]*\{[^}]*visibility:hidden/);
-    expect(css).toMatch(/@media\(max-width:620px\) and \(orientation:portrait\)\{[\s\S]*?#avg-bg\{[^}]*object-fit:cover/);
+    expect(css).toMatch(/@media\(max-width:620px\) and \(orientation:portrait\)\{[\s\S]*?#avg-bg,#avg-bg-next\{[^}]*object-fit:cover/);
     expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\)\{[\s\S]*?#app\{[^}]*aspect-ratio:16\/9/);
     expect(css).toMatch(/@media\(min-width:621px\) and \(min-height:561px\)\{[\s\S]*?#app\{[^}]*transform:translateZ\(0\)/);
     expect(css).toMatch(/\.name-roll[^{]*\{[^}]*width:44px[^}]*height:44px/);
     const html = readFileSync(new URL('../main.ts', import.meta.url), 'utf8');
+    expect(html).toContain('id="avg-bg-next"');
     expect(html).toContain('id="avg-figure-talk"');
     expect(html).toContain('id="avg-figure-blink"');
     expect(html).toContain('id="avg-player-slot"');

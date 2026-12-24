@@ -103,6 +103,9 @@ export function artworkRevision(file: string): string {
   if (/^review\/tachie\/(?:[6-9]|1[0-9]|20)-monster-(?:ninety|perfect)\.webp$/.test(file)
     || /^review\/previews\/(?:[6-9]|1[0-9]|20)-tachie-monster-(?:ninety|perfect)\.webp$/.test(file))
     return '?v=outfit-m2';
+  if (/^cg\/1\/(?:meet|gift|hidden)-(?:human|monster)(?:-2)?\.webp$/.test(file)
+    || /^review\/previews\/1-cg-(?:meet|gift|hidden)-(?:human|monster)(?:-2)?\.webp$/.test(file))
+    return '?v=cg-1';
   return '';
 }
 

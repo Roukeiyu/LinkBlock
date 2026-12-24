@@ -1150,7 +1150,9 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         return { src: img.getAttribute('src'), natural: [img.naturalWidth, img.naturalHeight], ratio: box.width / box.height };
       }));
     }
-    const paths = LEVELS.flatMap(level => [level.restored, level.rewardNinety, level.rewardPerfect]);
+    const paths = LEVELS.flatMap(level => level.id === 1
+      ? ['cg/1/meet-human.webp', 'cg/1/gift-human.webp', 'cg/1/hidden-human.webp']
+      : [level.restored, level.rewardNinety, level.rewardPerfect]);
     for (let i = 0; i < sizes.length; i++) {
       expect(sizes[i].src).toContain(paths[i]);
       expect(sizes[i].natural).toEqual([1536, 1024]);

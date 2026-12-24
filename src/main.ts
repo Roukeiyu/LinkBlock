@@ -5,7 +5,8 @@ import { OPENING_SECONDS, openingPercent } from './opening';
 import { DragJoystick } from './joystick';
 import { bindLandscapes, clipPolygons, drawLandscape, lakeDissolve, lakeTheme, polygonPath, enemyCelebration, bossHitPulse, inkSlayFlash, pickupBurst, sealBreak, type CaptureEffect } from './effects';
 import { codexForProgress, applyUnlocks, readCodex, rewardsFor, writeCodex, type Codex, type RewardId } from './rewards';
-import { CAMPAIGN_MENU_NOTE, LEVELS, STAGES, artworkRevision, bossConfigFor, chapterMainCleared, clearedChapterCount, gameOptionsFor, hiddenUnlocked, levelById, nextMainStage, noteClear, readLevelProgress, stageAvailable, stageById, writeLevelProgress, type LevelDef, type LevelProgress, type StageDef } from './levels';
+import { CAMPAIGN_MENU_NOTE, LEVELS, STAGES, artworkRevision, bossConfigFor, chapterMainCleared, clearedChapterCount, gameOptionsFor, hiddenUnlocked, levelById, nextMainStage, noteClear, readLevelProgress, stageAvailable, stageById, writeLevelProgress, type LevelDef, type LevelProgress, type StageDef, type StageSlot } from './levels';
+import { hasFormalCgReward, stageCgPath } from './avg/art';
 import { maskFromPixels } from './completion';
 import { useSpriteSheet } from './render-enemies';
 import { lakeAudio, MENU_MUSIC } from './audio';
@@ -201,7 +202,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </div>
   <div id="avg" class="avg" hidden>
     <div id="avg-stage" class="avg-stage">
-      <div class="avg-plate"><img id="avg-bg" alt="" /><div id="avg-figure-slot" class="avg-figure-slot is-center is-off" data-anchor="center" data-fade="off" aria-hidden="true"><div class="avg-figure-motion"><div class="avg-figure-speak"><img id="avg-figure" alt="" hidden /><img id="avg-figure-talk" class="avg-figure-diff" alt="" aria-hidden="true" /><img id="avg-figure-blink" class="avg-figure-diff" alt="" aria-hidden="true" /></div></div></div><div id="avg-player-slot" class="avg-figure-slot is-right is-off" data-anchor="right" data-fade="off" aria-hidden="true"><div class="avg-figure-motion"><div class="avg-figure-speak"><img id="avg-player" alt="" hidden /><img id="avg-player-talk" class="avg-figure-diff" alt="" aria-hidden="true" /><img id="avg-player-blink" class="avg-figure-diff" alt="" aria-hidden="true" /></div></div></div></div>
+      <div class="avg-plate"><img id="avg-bg" alt="" /><img id="avg-bg-next" alt="" hidden /><div id="avg-figure-slot" class="avg-figure-slot is-center is-off" data-anchor="center" data-fade="off" aria-hidden="true"><div class="avg-figure-motion"><div class="avg-figure-speak"><img id="avg-figure" alt="" hidden /><img id="avg-figure-talk" class="avg-figure-diff" alt="" aria-hidden="true" /><img id="avg-figure-blink" class="avg-figure-diff" alt="" aria-hidden="true" /></div></div></div><div id="avg-player-slot" class="avg-figure-slot is-right is-off" data-anchor="right" data-fade="off" aria-hidden="true"><div class="avg-figure-motion"><div class="avg-figure-speak"><img id="avg-player" alt="" hidden /><img id="avg-player-talk" class="avg-figure-diff" alt="" aria-hidden="true" /><img id="avg-player-blink" class="avg-figure-diff" alt="" aria-hidden="true" /></div></div></div></div>
     </div>
     <div class="avg-dock">
       <div class="avg-toolbar"><p id="avg-meta" class="avg-meta"></p><div class="avg-controls"><button id="avg-back" type="button" aria-label="上一句" title="上一句">${icon('back')}<span class="avg-label">上一句</span></button><button id="avg-log" type="button" aria-pressed="false" aria-label="记录" title="记录">${icon('log')}<span class="avg-label">记录</span></button><button id="avg-auto" type="button" aria-pressed="false" aria-label="自动" title="自动"><span class="avg-ico avg-ico-play">${icon('play')}</span><span class="avg-ico avg-ico-pause" hidden>${icon('pause')}</span><span class="avg-label">自动</span></button><button id="avg-hide" type="button" aria-pressed="false" aria-label="隐藏" title="隐藏">${icon('eyeOff')}<span class="avg-label">隐藏</span></button><button id="avg-skip" type="button" aria-label="跳过本段" title="跳过本段">${icon('skip')}<span class="avg-label">跳过本段</span></button><button id="avg-skip-all" type="button" aria-label="全部跳过" title="全部跳过">${icon('skipAll')}<span class="avg-label">全部跳过</span></button><button id="avg-leave" type="button" aria-label="返回" title="返回">${icon('leave')}<span class="avg-label">返回</span></button></div></div>
@@ -321,8 +322,11 @@ let previewOtherForm = false;
 let viewerCard: GalleryCard | undefined;
 const monsterAsset = (level: number, kind: 'restored' | 'ninety' | 'perfect' | 'sealed' | 'mask' | 'portrait' | 'portrait-sealed') =>
   `monster/${level}/${kind}.${kind === 'mask' ? 'png' : 'webp'}`;
-const rewardArt = (card: GalleryCard, monster: boolean) => monster
-  ? monsterAsset(card.level, card.id === 'clear' ? 'restored' : card.id) : card.src;
+const rewardSlot = (id: RewardId): StageSlot => id === 'clear' ? 'meet' : id === 'ninety' ? 'gift' : 'hidden';
+const rewardArt = (card: GalleryCard, monster: boolean) => hasFormalCgReward(card.level)
+  ? stageCgPath(card.level, rewardSlot(card.id), monster)
+  : monster
+    ? monsterAsset(card.level, card.id === 'clear' ? 'restored' : card.id) : card.src;
 function paintFormPrompt() {
   $('#form-prompt').hidden = hasChosenCharacterForm();
 }
