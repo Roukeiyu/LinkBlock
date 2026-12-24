@@ -10,6 +10,10 @@ const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 const TACHIE_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const TACHIE_MONSTER_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const TACHIE_CARD_COUNT = TACHIE_LEVELS.length + TACHIE_OUTFIT_LEVELS.length * 2;
+/** Chapter 1 formal CG cards: meet/gift/hidden × base/diff. */
+const FORMAL_CG_CARD_COUNT = 6;
+/** Each formal CG card preloads a human preview and a monster preview. */
+const FORMAL_CG_PREVIEW_COUNT = FORMAL_CG_CARD_COUNT * 2;
 const FIRST_SET_TACHIE: Record<string, string> = {
   '1-human.webp': '8f26c472e0e7b305756a1517f59037a363f2313b9d9776008729cbb5e8b30e00',
   '1-monster.webp': 'e7e753f1ac416bcfa18b037fd55d26cb9893ae12a06e36ef83b438b8180e353c',
@@ -847,9 +851,13 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     const tachieCount = pageName === 'rewards' ? TACHIE_CARD_COUNT : 0;
     const cutoutCount = pageName === 'rewards' ? LEVELS.length * 3 : 0;
     const backgroundCount = pageName === 'rewards' ? LEVELS.length * 2 : 0;
+    const formalCgCount = pageName === 'rewards' ? FORMAL_CG_CARD_COUNT : 0;
     const art = page.locator(pageName === 'rewards' ? '#levels figure[data-image-type="clear"], #levels figure[data-image-type="full"], #levels figure[data-image-type="boss"]' : '#levels figure');
     await expect(page.locator('#levels section')).toHaveCount(LEVELS.length);
-    await expect(page.locator('#levels img')).toHaveCount(count + tachieCount + cutoutCount + backgroundCount);
+    await expect(page.locator('#levels img')).toHaveCount(count + tachieCount + cutoutCount + backgroundCount + formalCgCount);
+    if (pageName === 'rewards') {
+      await expect(page.locator('#levels figure[data-image-type="cg"]')).toHaveCount(FORMAL_CG_CARD_COUNT);
+    }
     // Trigger lazy assets, including the final chapters below the viewport.
     const broken = await page.locator('#levels img').evaluateAll(async images => {
       await Promise.all(images.map(image => {
@@ -1076,7 +1084,7 @@ test('loads visible previews first, then retains all forms for later comparisons
     await expect.poll(() => visibleRequested).toBe(true);
     expect(requested.some(path => path.endsWith('/10-perfect-monster.webp'))).toBe(false);
     release();
-    const previewCount = LEVELS.length * 6 + TACHIE_LEVELS.length * 2 + TACHIE_OUTFIT_LEVELS.length * 2 + TACHIE_MONSTER_OUTFIT_LEVELS.length * 2 + LEVELS.length * 3 * 2 + LEVELS.length * 2;
+    const previewCount = LEVELS.length * 6 + TACHIE_LEVELS.length * 2 + TACHIE_OUTFIT_LEVELS.length * 2 + TACHIE_MONSTER_OUTFIT_LEVELS.length * 2 + LEVELS.length * 3 * 2 + LEVELS.length * 2 + FORMAL_CG_PREVIEW_COUNT;
     await expect.poll(() => completed.size, { timeout: 30000 }).toBe(previewCount);
     const before = await page.evaluate(() => (window as any).__previewImagesCreated);
     expect(before).toBe(previewCount);
