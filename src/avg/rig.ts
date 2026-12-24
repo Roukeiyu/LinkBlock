@@ -1,8 +1,13 @@
 import { BREATH_PAD_X, BREATH_PAD_Y, smoothstep } from './breath';
 import {
-  breathEmotionFromExpression, createBreathRuntime, stepBreathRuntime,
+  breathEmotionFromExpression, createBreathRuntime, resolveBreathTargets, stepBreathRuntime,
   type BreathEmotion, type BreathRuntime,
 } from './rig-breath';
+import {
+  applyTouchMouth, applyTouchTap, artToPaddedCanvas, buildHitModel, createTouchRuntime,
+  paddedCanvasToArt, stepTouchRuntime, touchBreathBoost,
+  type HitModel, type TouchImpulse, type TouchRuntime, type TouchZone,
+} from './rig-touch';
 
 export {
   BASE_BREATH_SPEED, BREATH_EMOTIONS, DEFAULT_BREATH_RATE, IDLE_BREATH_AMP, MONSTER_BREATH_PROFILES,
@@ -407,7 +412,10 @@ export function skinPoint(
   return { x, y };
 }
 
-function deformBreath(x: number, y: number, amount: number, amp: number, width: number, height: number) {
+function deformBreath(
+  x: number, y: number, amount: number, amp: number, width: number, height: number,
+  chestKick = 0, hipKick = 0,
+) {
   const cx = BREATH.chestX * width;
   const cy = BREATH.chestY * height;
   const dx = (x - cx) / (width * 0.2);
@@ -420,9 +428,10 @@ function deformBreath(x: number, y: number, amount: number, amp: number, width: 
   const k = amount * amp;
   const liftW = (bulge * 0.75 + upper * 0.42) * fade;
   const bulgeW = bulge * fade;
+  const hipW = smoothstep((y - height * 0.48) / (height * 0.2));
   return {
-    x: x + (x - cx) * bulgeW * k * BREATH.bulge,
-    y: y - liftW * k * BREATH.liftPx,
+    x: x + (x - cx) * bulgeW * k * BREATH.bulge + hipKick * hipW,
+    y: y - liftW * k * BREATH.liftPx - chestKick * liftW * 14,
   };
 }
 
@@ -968,6 +977,8 @@ interface Pose {
   blink: number;
   mistTime: number;
   mistAmp: number;
+  chestKick: number;
+  hipKick: number;
 }
 
 interface RigPainter {
@@ -1191,7 +1202,7 @@ void main() {
       let k = 0;
       for (let y = 0; y <= body.rows; y++) {
         for (let x = 0; x <= body.cols; x++) {
-          const point = deformBreath((x / body.cols) * rig.width, (y / body.rows) * rig.height, pose.breath, pose.breathAmp, rig.width, rig.height);
+          const point = deformBreath((x / body.cols) * rig.width, (y / body.rows) * rig.height, pose.breath, pose.breathAmp, rig.width, rig.height, pose.chestKick, pose.hipKick);
           body.pos[k++] = point.x;
           body.pos[k++] = point.y;
         }
@@ -1306,7 +1317,7 @@ function createCanvasPainter(canvas: HTMLCanvasElement, rig: LoadedRig): RigPain
     ctx.drawImage(image, 0, 0, rig.width, rig.height);
     ctx.restore();
   }
-  function drawBody(amount: number, amp: number, image = images.get('body')) {
+  function drawBody(amount: number, amp: number, image = images.get('body'), chestKick = 0, hipKick = 0) {
     const bands = 72;
     const y0 = 170;
     const span = rig.height - y0;
@@ -1316,9 +1327,9 @@ function createCanvasPainter(canvas: HTMLCanvasElement, rig: LoadedRig): RigPain
       const top = y0 + (span * i) / bands;
       const bot = y0 + (span * (i + 1)) / bands;
       const mid = (top + bot) / 2;
-      const left = deformBreath(cx - 120, mid, amount, amp, rig.width, rig.height);
-      const right = deformBreath(cx + 120, mid, amount, amp, rig.width, rig.height);
-      const center = deformBreath(cx, mid, amount, amp, rig.width, rig.height);
+      const left = deformBreath(cx - 120, mid, amount, amp, rig.width, rig.height, chestKick, hipKick);
+      const right = deformBreath(cx + 120, mid, amount, amp, rig.width, rig.height, chestKick, hipKick);
+      const center = deformBreath(cx, mid, amount, amp, rig.width, rig.height, chestKick, hipKick);
       const sx = (right.x - left.x) / 240;
       const dy = center.y - mid;
       sceneCtx.save();
@@ -1416,7 +1427,7 @@ function createCanvasPainter(canvas: HTMLCanvasElement, rig: LoadedRig): RigPain
           continue;
         }
         if (layer.id === 'body') {
-          drawBody(pose.breath, pose.breathAmp);
+          drawBody(pose.breath, pose.breathAmp, images.get('body'), pose.chestKick, pose.hipKick);
           continue;
         }
         if (layer.id === 'earLeft' || layer.id === 'earRight' || layer.id === 'crownBack') {
@@ -1425,7 +1436,7 @@ function createCanvasPainter(canvas: HTMLCanvasElement, rig: LoadedRig): RigPain
             : headM;
           paint(sceneCtx, layer.image, matrix, 1);
         } else {
-          drawBody(pose.breath, pose.breathAmp, layer.image);
+          drawBody(pose.breath, pose.breathAmp, layer.image, pose.chestKick, pose.hipKick);
         }
       }
       if (!drewHead) {
@@ -1454,6 +1465,11 @@ export interface LayeredRigHandle {
   /** Pin breathing amplitude. `null` returns to the personality profile. */
   setBreathAmp(amp: number | null): void;
   breathState(): { phase: number; rate: number; amp: number; emotion: BreathEmotion };
+  /** Hit-test a click on the padded standee canvas. A zone tap is consumed by the caller. */
+  tapClient(clientX: number, clientY: number): boolean;
+  hoverZone(clientX: number, clientY: number): TouchZone | null;
+  sampleClient(zone: TouchZone): { x: number; y: number } | null;
+  touchState(): { zone: TouchZone | null; combo: number; note: string; headRot: number; chest: number; hip: number };
   release(): void;
 }
 
@@ -1486,6 +1502,10 @@ export function mountLayeredRig(host: {
       setBreathRate() {},
       setBreathAmp() {},
       breathState() { return { phase: 0, rate: 1, amp: 0.5, emotion: 'calm' as const }; },
+      tapClient() { return false; },
+      hoverZone() { return null; },
+      sampleClient() { return null; },
+      touchState() { return { zone: null, combo: 0, note: '', headRot: 0, chest: 0, hip: 0 }; },
       release() {},
     };
   }
@@ -1500,6 +1520,55 @@ export function mountLayeredRig(host: {
   let headOmega = 0;
   const breathRuntime: BreathRuntime = createBreathRuntime(rig.id);
   let pinnedEmotion: BreathEmotion | null = null;
+  const touchRuntime: TouchRuntime = createTouchRuntime(rig.id);
+  const hitImages: Record<string, HTMLImageElement> = {};
+  for (const layer of rig.layers) hitImages[layer.id] = layer.image;
+  const hitModel: HitModel = buildHitModel(rig.meta, hitImages, rig.width, rig.height);
+  let pendingTouch: TouchImpulse | null = null;
+  const earL = { x: 0, v: 0 };
+  const earR = { x: 0, v: 0 };
+
+  function stepEarSpring(spring: { x: number; v: number }, dt: number) {
+    const omega = 16;
+    const zeta = 0.7;
+    const accel = -omega * omega * spring.x - 2 * zeta * omega * spring.v;
+    spring.v += accel * dt;
+    spring.x += spring.v * dt;
+    if (spring.x > 0.55) { spring.x = 0.55; if (spring.v > 0) spring.v = 0; }
+    if (spring.x < -0.55) { spring.x = -0.55; if (spring.v < 0) spring.v = 0; }
+  }
+
+  function artFromClient(clientX: number, clientY: number): { x: number; y: number } | null {
+    const rect = surface.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return null;
+    return paddedCanvasToArt(clientX, clientY, rect, rig.width, rig.height, BREATH_PAD_X, BREATH_PAD_Y);
+  }
+
+  function applyPendingTouch() {
+    if (!pendingTouch) return;
+    earL.v -= pendingTouch.ear;
+    earR.v += pendingTouch.ear;
+    if (pendingTouch.tail) {
+      for (const skin of rig.skins.values()) if (skin.material === 'tail') {
+        skin.vel[0] = (skin.vel[0] ?? 0) + pendingTouch.tail;
+        if (skin.vel.length > 1) skin.vel[1] = (skin.vel[1] ?? 0) + pendingTouch.tail * 0.7;
+      }
+    }
+    if (pendingTouch.wing) {
+      for (const skin of rig.skins.values()) if (skin.material === 'wing') {
+        skin.wingFlap = Math.max(skin.wingFlap, pendingTouch.wing);
+      }
+    }
+    if (pendingTouch.cloth) {
+      for (const skin of rig.skins.values()) {
+        if (skin.material === 'cloth' || skin.material === 'cape' || skin.material === 'light' || skin.material === 'mist') {
+          skin.vel[0] = (skin.vel[0] ?? 0) + pendingTouch.cloth * (skin.material === 'mist' ? 0.4 : 1);
+        }
+      }
+      for (const mist of rig.mists.values()) mist.gust = Math.max(mist.gust, Math.min(1, pendingTouch.cloth / 8));
+    }
+    pendingTouch = null;
+  }
 
   function size(): Layout | null {
     const w = host.base.clientWidth;
@@ -1529,20 +1598,28 @@ export function mountLayeredRig(host: {
     phaseA += motionDt * (0.58 * (1 + 0.45 * happyBlend));
     phaseB += motionDt * (0.24 * (1 + 0.25 * happyBlend));
     const emotion = paint.breathEmotion ?? pinnedEmotion ?? breathEmotionFromExpression(paint.expression);
+    stepTouchRuntime(touchRuntime, dt || 0.016);
+    const boost = touchBreathBoost(touchRuntime);
+    const breathTarget = resolveBreathTargets(rig.id, breathRuntime, emotion, paint.breathRate, paint.breathAmp);
     const stepped = stepBreathRuntime(
-      breathRuntime, rig.id, dt || 0.016, motionDt, emotion, paint.breathRate, paint.breathAmp,
+      breathRuntime, rig.id, dt || 0.016, motionDt, emotion,
+      breathTarget.rate + boost.rate, breathTarget.amp + boost.amp,
     );
     const breath = paint.reducedMotion ? 0 : stepped.inhale;
     const breathAmp = paint.reducedMotion ? 0 : stepped.amp;
+    const chestKick = touchRuntime.chest.x;
+    const hipKick = touchRuntime.hip.x;
     const seamY = SEAM.y * rig.height;
-    const seam = deformBreath(SEAM.x * rig.width, seamY, breath, breathAmp, rig.width, rig.height);
+    const seam = deformBreath(SEAM.x * rig.width, seamY, breath, breathAmp, rig.width, rig.height, chestKick, hipKick);
     const lift = Math.max(0, seamY - seam.y);
     followLift = paint.reducedMotion ? lift : damp(followLift, lift, dt || 0.016, 7);
-    const headDy = -followLift * (1 + 0.05 * (1 - sadBlend));
+    const lookRot = touchRuntime.headRot.x + touchRuntime.lean.x * 0.012;
+    const lookDy = touchRuntime.headDy.x;
+    const headDy = -followLift * (1 + 0.05 * (1 - sadBlend)) + lookDy;
     const sway = Math.sin(phaseA) * 0.72 + Math.sin(phaseB) * 0.28;
     const droop = (7 * Math.PI / 180) * sadBlend;
     const nod = Math.sin(breathRuntime.phase - 0.55) * (1.15 * Math.PI / 180) * breathAmp;
-    const headRot = paint.reducedMotion ? droop : sway * (TILT_DEG * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4);
+    const headRot = (paint.reducedMotion ? droop : sway * (TILT_DEG * Math.PI / 180) + droop + nod * (1 - sadBlend * 0.4)) + lookRot;
     const droopY = 8 * sadBlend;
     const headDyTotal = headDy + droopY;
     const stepDt = dt || 0.016;
@@ -1575,30 +1652,43 @@ export function mountLayeredRig(host: {
         skin.wingOpen = 0;
         skin.wingFlap = 0;
       } else stepSkinBones(skin, stepDt);
+    }
+    applyPendingTouch();
+    for (const skin of rig.skins.values()) {
+      if (paint.reducedMotion && (skin.vel.some(value => Math.abs(value) > 0.001) || skin.wingFlap > 0.001)) {
+        stepSkinBones(skin, stepDt);
+      }
       deformSkin(skin, rig.width, rig.height);
     }
     const mistAmp = paint.reducedMotion ? 0 : 1 + happyBlend * 0.28 - sadBlend * 0.35;
     for (const mist of rig.mists.values()) {
       mist.phase += motionDt * (0.55 + happyBlend * 0.22) * mist.freqMul;
       mist.gust = Math.max(0, mist.gust - motionDt * 1.1);
-      if (paint.reducedMotion) {
+      if (paint.reducedMotion && mist.gust <= 0) {
         mist.phase = mist.restPhase;
         mist.gust = 0;
       }
     }
-    const mouth: [number, number, number] = paint.talks.length > 1
+    const talking = paint.talks.some(weight => weight > 0.12) || paint.closed < 0.82;
+    const mouthBase: [number, number, number] = paint.talks.length > 1
       ? [paint.closed, paint.talks[0] ?? 0, paint.talks[paint.talks.length - 1] ?? 0]
       : [paint.closed, 0, paint.talks[0] ?? 0];
+    const mouth = applyTouchMouth(mouthBase, talking, touchRuntime);
+    const touchBlink = touchRuntime.blink ? 1 : 0;
+    if (touchRuntime.blink) touchRuntime.blink = false;
+    stepEarSpring(earL, stepDt);
+    stepEarSpring(earR, stepDt);
     const flickL = paint.reducedMotion ? 0 : paint.earLeft;
     const flickR = paint.reducedMotion ? 0 : paint.earRight;
     const perk = PERK_DEG * happyBlend;
-    const leftRot = ((-AIRPLANE_DEG * sadBlend) - perk) * Math.PI / 180 + flickL * 0.22;
-    const rightRot = ((AIRPLANE_DEG * sadBlend) + perk) * Math.PI / 180 + flickR * -0.22;
+    const leftRot = ((-AIRPLANE_DEG * sadBlend) - perk) * Math.PI / 180 + flickL * 0.22 + earL.x;
+    const rightRot = ((AIRPLANE_DEG * sadBlend) + perk) * Math.PI / 180 + flickR * -0.22 + earR.x;
     return {
       breath, breathAmp, headDy, headRot, droopY, leftRot, rightRot,
       earScaleX: 1 + 0.055 * sadBlend,
       earScaleY: 1 - 0.08 * sadBlend,
-      mouth, blink: paint.blink, mistTime: 0, mistAmp,
+      mouth, blink: Math.max(paint.blink, touchBlink), mistTime: 0, mistAmp,
+      chestKick, hipKick,
     };
   }
 
@@ -1621,6 +1711,34 @@ export function mountLayeredRig(host: {
       view.motion.dataset.breathRate = breathRuntime.rate.toFixed(3);
       view.motion.dataset.breathAmp = breathRuntime.amp.toFixed(3);
       view.motion.dataset.breathEmotion = breathRuntime.emotion;
+      if (touchRuntime.zone) {
+        view.motion.dataset.touchZone = touchRuntime.zone;
+        view.motion.dataset.touchCombo = String(touchRuntime.combo);
+      }
+      (view.motion as HTMLElement & {
+        avgTouch?: {
+          zones: () => TouchZone[];
+          sample: (zone: TouchZone) => { x: number; y: number } | null;
+          state: () => ReturnType<LayeredRigHandle['touchState']>;
+        };
+      }).avgTouch = {
+        zones: () => hitModel.zones.slice(),
+        sample: zone => {
+          const point = hitModel.sample(zone);
+          if (!point) return null;
+          const rect = surface.getBoundingClientRect();
+          if (rect.width < 2 || rect.height < 2) return null;
+          return artToPaddedCanvas(rect, rig.width, rig.height, BREATH_PAD_X, BREATH_PAD_Y, point.x, point.y);
+        },
+        state: () => ({
+          zone: touchRuntime.zone,
+          combo: touchRuntime.combo,
+          note: touchRuntime.note,
+          headRot: touchRuntime.headRot.x,
+          chest: touchRuntime.chest.x,
+          hip: touchRuntime.hip.x,
+        }),
+      };
       return true;
     },
     setBreathEmotion(emotion) { pinnedEmotion = emotion; },
@@ -1634,6 +1752,35 @@ export function mountLayeredRig(host: {
         emotion: breathRuntime.emotion,
       };
     },
+    tapClient(clientX, clientY) {
+      const art = artFromClient(clientX, clientY);
+      if (!art) return false;
+      const zone = hitModel.hit(art.x, art.y);
+      if (!zone) return false;
+      pendingTouch = applyTouchTap(touchRuntime, zone);
+      return Boolean(pendingTouch);
+    },
+    hoverZone(clientX, clientY) {
+      const art = artFromClient(clientX, clientY);
+      return art ? hitModel.hit(art.x, art.y) : null;
+    },
+    sampleClient(zone) {
+      const point = hitModel.sample(zone);
+      if (!point) return null;
+      const rect = surface.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return null;
+      return artToPaddedCanvas(rect, rig.width, rig.height, BREATH_PAD_X, BREATH_PAD_Y, point.x, point.y);
+    },
+    touchState() {
+      return {
+        zone: touchRuntime.zone,
+        combo: touchRuntime.combo,
+        note: touchRuntime.note,
+        headRot: touchRuntime.headRot.x,
+        chest: touchRuntime.chest.x,
+        hip: touchRuntime.hip.x,
+      };
+    },
     release() {
       painter?.release();
       surface.remove();
@@ -1643,6 +1790,9 @@ export function mountLayeredRig(host: {
       delete host.motion.dataset.breathRate;
       delete host.motion.dataset.breathAmp;
       delete host.motion.dataset.breathEmotion;
+      delete host.motion.dataset.touchZone;
+      delete host.motion.dataset.touchCombo;
+      delete (host.motion as HTMLElement & { avgTouch?: unknown }).avgTouch;
     },
   };
 }

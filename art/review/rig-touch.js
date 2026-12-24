@@ -1,79 +1,94 @@
-/** Per-character body-zone hits and personality reactions for the live2d review page. */
-
-export const ZONE_LABELS = {
-  head: '头部',
-  ear: '耳朵',
-  face: '脸',
-  chest: '胸部',
-  tail: '尾巴',
-  wing: '翅膀',
-  thigh: '大腿',
-  groin: '裆部',
+// src/avg/rig-touch.ts
+var ZONE_LABELS = {
+  head: "\u5934\u90E8",
+  ear: "\u8033\u6735",
+  face: "\u8138",
+  chest: "\u80F8\u90E8",
+  tail: "\u5C3E\u5DF4",
+  wing: "\u7FC5\u8180",
+  thigh: "\u5927\u817F",
+  groin: "\u88C6\u90E8"
 };
-
-export const ZONE_COLORS = {
-  head: 'rgba(120, 196, 255, 0.28)',
-  ear: 'rgba(255, 176, 92, 0.34)',
-  face: 'rgba(255, 214, 120, 0.34)',
-  chest: 'rgba(255, 112, 138, 0.28)',
-  tail: 'rgba(168, 132, 255, 0.32)',
-  wing: 'rgba(92, 214, 196, 0.30)',
-  thigh: 'rgba(132, 196, 120, 0.28)',
-  groin: 'rgba(232, 120, 196, 0.32)',
+var ZONE_COLORS = {
+  head: "rgba(120, 196, 255, 0.28)",
+  ear: "rgba(255, 176, 92, 0.34)",
+  face: "rgba(255, 214, 120, 0.34)",
+  chest: "rgba(255, 112, 138, 0.28)",
+  tail: "rgba(168, 132, 255, 0.32)",
+  wing: "rgba(92, 214, 196, 0.30)",
+  thigh: "rgba(132, 196, 120, 0.28)",
+  groin: "rgba(232, 120, 196, 0.32)"
 };
-
-const ALPHA_CUT = 28;
-const COMBO_WINDOW = 0.78;
-const COMBO_COOLDOWN = 1.45;
-
-const CAST_NAMES = {
-  '1-monster': '卢坎',
-  '2-monster': '门赫特',
-  '3-monster': '康拉德',
-  '4-monster': '卢希安',
-  '5-monster': '哈伦',
-  '6-monster': '涅里翁',
-  '7-monster': '不知火',
-  '8-monster': '阿斯蒙蒂斯',
-  '9-monster': '维斯珀',
-  '10-monster': '卡利班',
-  '11-monster': '天照',
-  '12-monster': '奥里昂',
-  '13-monster': '泽菲尔',
-  '14-monster': '巴尔',
-  '15-monster': '诺克斯',
-  '16-monster': '皮拉利斯',
-  '17-monster': '塞莱斯特',
-  '18-monster': '卡穆伊',
-  '19-monster': '凯尔',
-  '20-monster': '科斯莫斯',
+var ALPHA_CUT = 28;
+var COMBO_WINDOW = 0.78;
+var COMBO_COOLDOWN = 1.45;
+var TOUCH_RIG_IDS = [
+  "1-monster",
+  "2-monster",
+  "3-monster",
+  "4-monster",
+  "5-monster",
+  "6-monster",
+  "7-monster",
+  "8-monster",
+  "9-monster",
+  "10-monster",
+  "11-monster",
+  "12-monster",
+  "13-monster",
+  "14-monster",
+  "15-monster",
+  "16-monster",
+  "17-monster",
+  "18-monster",
+  "19-monster",
+  "20-monster"
+];
+var CAST_NAMES = {
+  "1-monster": "\u5362\u574E",
+  "2-monster": "\u95E8\u8D6B\u7279",
+  "3-monster": "\u5EB7\u62C9\u5FB7",
+  "4-monster": "\u5362\u5E0C\u5B89",
+  "5-monster": "\u54C8\u4F26",
+  "6-monster": "\u6D85\u91CC\u7FC1",
+  "7-monster": "\u4E0D\u77E5\u706B",
+  "8-monster": "\u963F\u65AF\u8499\u8482\u65AF",
+  "9-monster": "\u7EF4\u65AF\u73C0",
+  "10-monster": "\u5361\u5229\u73ED",
+  "11-monster": "\u5929\u7167",
+  "12-monster": "\u5965\u91CC\u6602",
+  "13-monster": "\u6CFD\u83F2\u5C14",
+  "14-monster": "\u5DF4\u5C14",
+  "15-monster": "\u8BFA\u514B\u65AF",
+  "16-monster": "\u76AE\u62C9\u5229\u65AF",
+  "17-monster": "\u585E\u83B1\u65AF\u7279",
+  "18-monster": "\u5361\u7A46\u4F0A",
+  "19-monster": "\u51EF\u5C14",
+  "20-monster": "\u79D1\u65AF\u83AB\u65AF"
 };
-
-/** Personality kinds drive impulse shape; notes stay character-specific. */
-const PERSONAS = {
-  '1-monster': { kind: 'shy', gain: 1.08, breath: { rate: 0.42, amp: 0.12 } },
-  '2-monster': { kind: 'stoic', gain: 0.62, breath: { rate: 0.12, amp: 0.03 } },
-  '3-monster': { kind: 'shy', gain: 0.96, breath: { rate: 0.38, amp: 0.1 } },
-  '4-monster': { kind: 'playful', gain: 0.88, breath: { rate: 0.18, amp: 0.06 } },
-  '5-monster': { kind: 'stoic', gain: 0.7, breath: { rate: 0.1, amp: 0.03 } },
-  '6-monster': { kind: 'shy', gain: 0.92, breath: { rate: 0.28, amp: 0.08 } },
-  '7-monster': { kind: 'playful', gain: 1.16, breath: { rate: 0.52, amp: 0.16 } },
-  '8-monster': { kind: 'stoic', gain: 0.58, breath: { rate: 0.08, amp: 0.04 } },
-  '9-monster': { kind: 'stoic', gain: 0.74, breath: { rate: 0.16, amp: 0.05 } },
-  '10-monster': { kind: 'proud', gain: 1.22, breath: { rate: 0.62, amp: 0.22 } },
-  '11-monster': { kind: 'shy', gain: 0.9, breath: { rate: 0.36, amp: 0.09 } },
-  '12-monster': { kind: 'gentle', gain: 0.78, breath: { rate: 0.2, amp: 0.05 } },
-  '13-monster': { kind: 'proud', gain: 1.18, breath: { rate: 0.58, amp: 0.2 } },
-  '14-monster': { kind: 'playful', gain: 0.72, breath: { rate: 0.1, amp: 0.04 } },
-  '15-monster': { kind: 'stoic', gain: 0.66, breath: { rate: 0.12, amp: 0.03 } },
-  '16-monster': { kind: 'feral', gain: 1.12, breath: { rate: 0.46, amp: 0.16 } },
-  '17-monster': { kind: 'shy', gain: 1.02, breath: { rate: 0.44, amp: 0.12 } },
-  '18-monster': { kind: 'proud', gain: 1.26, breath: { rate: 0.68, amp: 0.24 } },
-  '19-monster': { kind: 'stoic', gain: 0.6, breath: { rate: 0.08, amp: 0.02 } },
-  '20-monster': { kind: 'stoic', gain: 0.56, breath: { rate: 0.07, amp: 0.02 } },
+var PERSONAS = {
+  "1-monster": { kind: "shy", gain: 1.08, breath: { rate: 0.42, amp: 0.12 } },
+  "2-monster": { kind: "stoic", gain: 0.62, breath: { rate: 0.12, amp: 0.03 } },
+  "3-monster": { kind: "shy", gain: 0.96, breath: { rate: 0.38, amp: 0.1 } },
+  "4-monster": { kind: "playful", gain: 0.88, breath: { rate: 0.18, amp: 0.06 } },
+  "5-monster": { kind: "stoic", gain: 0.7, breath: { rate: 0.1, amp: 0.03 } },
+  "6-monster": { kind: "shy", gain: 0.92, breath: { rate: 0.28, amp: 0.08 } },
+  "7-monster": { kind: "playful", gain: 1.16, breath: { rate: 0.52, amp: 0.16 } },
+  "8-monster": { kind: "stoic", gain: 0.58, breath: { rate: 0.08, amp: 0.04 } },
+  "9-monster": { kind: "stoic", gain: 0.74, breath: { rate: 0.16, amp: 0.05 } },
+  "10-monster": { kind: "proud", gain: 1.22, breath: { rate: 0.62, amp: 0.22 } },
+  "11-monster": { kind: "shy", gain: 0.9, breath: { rate: 0.36, amp: 0.09 } },
+  "12-monster": { kind: "gentle", gain: 0.78, breath: { rate: 0.2, amp: 0.05 } },
+  "13-monster": { kind: "proud", gain: 1.18, breath: { rate: 0.58, amp: 0.2 } },
+  "14-monster": { kind: "playful", gain: 0.72, breath: { rate: 0.1, amp: 0.04 } },
+  "15-monster": { kind: "stoic", gain: 0.66, breath: { rate: 0.12, amp: 0.03 } },
+  "16-monster": { kind: "feral", gain: 1.12, breath: { rate: 0.46, amp: 0.16 } },
+  "17-monster": { kind: "shy", gain: 1.02, breath: { rate: 0.44, amp: 0.12 } },
+  "18-monster": { kind: "proud", gain: 1.26, breath: { rate: 0.68, amp: 0.24 } },
+  "19-monster": { kind: "stoic", gain: 0.6, breath: { rate: 0.08, amp: 0.02 } },
+  "20-monster": { kind: "stoic", gain: 0.56, breath: { rate: 0.07, amp: 0.02 } }
 };
-
-const KIND_MOTION = {
+var KIND_MOTION = {
   shy: {
     head: { rot: -0.07, dy: 5.5, lean: -3 },
     ear: { twitch: 16, airplane: 0.55 },
@@ -82,7 +97,7 @@ const KIND_MOTION = {
     tail: { rot: 0.04, tail: 14, hip: -4 },
     wing: { rot: 0.03, wing: 0.7 },
     thigh: { rot: -0.025, hip: 7, dy: 2.4 },
-    groin: { rot: -0.05, hip: 9, dy: 4.2, chest: -0.35, mouth: 1 },
+    groin: { rot: -0.05, hip: 9, dy: 4.2, chest: -0.35, mouth: 1 }
   },
   stoic: {
     head: { rot: 0.035, dy: 2.2, lean: 1 },
@@ -92,7 +107,7 @@ const KIND_MOTION = {
     tail: { rot: 0.02, tail: 8, hip: -1.5 },
     wing: { rot: 0.018, wing: 0.45 },
     thigh: { rot: 0.012, hip: 3.2, dy: 1 },
-    groin: { rot: 0.02, hip: 4.4, dy: 1.8, chest: 0.12 },
+    groin: { rot: 0.02, hip: 4.4, dy: 1.8, chest: 0.12 }
   },
   playful: {
     head: { rot: 0.08, dy: -2.4, lean: 4 },
@@ -102,7 +117,7 @@ const KIND_MOTION = {
     tail: { rot: 0.05, tail: 18, hip: 3 },
     wing: { rot: 0.04, wing: 0.95 },
     thigh: { rot: -0.03, hip: -5, dy: 1.6 },
-    groin: { rot: 0.06, hip: -6.5, dy: 2.2, chest: 0.4, mouth: 2 },
+    groin: { rot: 0.06, hip: -6.5, dy: 2.2, chest: 0.4, mouth: 2 }
   },
   proud: {
     head: { rot: 0.09, dy: -3.6, lean: 2 },
@@ -112,7 +127,7 @@ const KIND_MOTION = {
     tail: { rot: 0.06, tail: 20, hip: 4 },
     wing: { rot: 0.045, wing: 1.05 },
     thigh: { rot: 0.04, hip: 8, dy: 2.8 },
-    groin: { rot: 0.07, hip: 10, dy: 3.6, chest: 0.7, mouth: 2 },
+    groin: { rot: 0.07, hip: 10, dy: 3.6, chest: 0.7, mouth: 2 }
   },
   gentle: {
     head: { rot: -0.04, dy: 2.6, lean: -1.5 },
@@ -122,7 +137,7 @@ const KIND_MOTION = {
     tail: { rot: 0.02, tail: 9, hip: -2 },
     wing: { rot: 0.016, wing: 0.4 },
     thigh: { rot: -0.015, hip: 3.6, dy: 1.2 },
-    groin: { rot: -0.03, hip: 5, dy: 2, chest: -0.1, mouth: 1 },
+    groin: { rot: -0.03, hip: 5, dy: 2, chest: -0.1, mouth: 1 }
   },
   feral: {
     head: { rot: -0.08, dy: 3.8, lean: -4 },
@@ -132,189 +147,182 @@ const KIND_MOTION = {
     tail: { rot: 0.05, tail: 16, hip: -5 },
     wing: { rot: 0.05, wing: 1.15 },
     thigh: { rot: -0.035, hip: 8.5, dy: 3 },
-    groin: { rot: -0.06, hip: 11, dy: 4, chest: 0.5, mouth: 2 },
-  },
+    groin: { rot: -0.06, hip: 11, dy: 4, chest: 0.5, mouth: 2 }
+  }
 };
-
-const NOTES = {
-  '1-monster': {
-    head: ['卢坎耳朵先转过来，头顶的毛轻轻一颤。', '卢坎把脑袋偏开半寸，又忍不住靠回来。', '卢坎整颗狼头往后一缩，耳根热得发软。'],
-    ear: ['卢坎的狼耳猛地一抖，像被风掀了一下。', '卢坎飞机耳摊开，又努力立回去。', '卢坎双耳贴平，尾巴也不知道往哪藏。'],
-    face: ['卢坎眨眼，鼻尖轻轻皱了一下。', '卢坎别过脸，又偷偷看回来。', '卢坎耳根通红，嘴张开又合上。'],
-    chest: ['卢坎胸口一缩，呼吸浅了一拍。', '卢坎抬手似的绷住胸肌，又慢慢放下。', '卢坎胸口起伏乱了，像被摸到软处。'],
-    tail: ['卢坎尾巴扫了一下，又夹回腿后。', '卢坎尾根绷紧，绒尖却还在晃。', '卢坎尾巴夹紧，整个人往旁边让了让。'],
-    thigh: ['卢坎后腿轻轻一弹，站姿乱了半拍。', '卢坎重心换脚，尾巴跟着扫过来。', '卢坎腿侧一紧，像要躲开又没躲开。'],
-    groin: ['卢坎腰腹猛地一收，耳朵立刻贴平。', '卢坎往后让了半步，呼吸乱了。', '卢坎整个人绷住，尾巴死死夹住。'],
+var NOTES = {
+  "1-monster": {
+    head: ["\u5362\u574E\u8033\u6735\u5148\u8F6C\u8FC7\u6765\uFF0C\u5934\u9876\u7684\u6BDB\u8F7B\u8F7B\u4E00\u98A4\u3002", "\u5362\u574E\u628A\u8111\u888B\u504F\u5F00\u534A\u5BF8\uFF0C\u53C8\u5FCD\u4E0D\u4F4F\u9760\u56DE\u6765\u3002", "\u5362\u574E\u6574\u9897\u72FC\u5934\u5F80\u540E\u4E00\u7F29\uFF0C\u8033\u6839\u70ED\u5F97\u53D1\u8F6F\u3002"],
+    ear: ["\u5362\u574E\u7684\u72FC\u8033\u731B\u5730\u4E00\u6296\uFF0C\u50CF\u88AB\u98CE\u6380\u4E86\u4E00\u4E0B\u3002", "\u5362\u574E\u98DE\u673A\u8033\u644A\u5F00\uFF0C\u53C8\u52AA\u529B\u7ACB\u56DE\u53BB\u3002", "\u5362\u574E\u53CC\u8033\u8D34\u5E73\uFF0C\u5C3E\u5DF4\u4E5F\u4E0D\u77E5\u9053\u5F80\u54EA\u85CF\u3002"],
+    face: ["\u5362\u574E\u7728\u773C\uFF0C\u9F3B\u5C16\u8F7B\u8F7B\u76B1\u4E86\u4E00\u4E0B\u3002", "\u5362\u574E\u522B\u8FC7\u8138\uFF0C\u53C8\u5077\u5077\u770B\u56DE\u6765\u3002", "\u5362\u574E\u8033\u6839\u901A\u7EA2\uFF0C\u5634\u5F20\u5F00\u53C8\u5408\u4E0A\u3002"],
+    chest: ["\u5362\u574E\u80F8\u53E3\u4E00\u7F29\uFF0C\u547C\u5438\u6D45\u4E86\u4E00\u62CD\u3002", "\u5362\u574E\u62AC\u624B\u4F3C\u7684\u7EF7\u4F4F\u80F8\u808C\uFF0C\u53C8\u6162\u6162\u653E\u4E0B\u3002", "\u5362\u574E\u80F8\u53E3\u8D77\u4F0F\u4E71\u4E86\uFF0C\u50CF\u88AB\u6478\u5230\u8F6F\u5904\u3002"],
+    tail: ["\u5362\u574E\u5C3E\u5DF4\u626B\u4E86\u4E00\u4E0B\uFF0C\u53C8\u5939\u56DE\u817F\u540E\u3002", "\u5362\u574E\u5C3E\u6839\u7EF7\u7D27\uFF0C\u7ED2\u5C16\u5374\u8FD8\u5728\u6643\u3002", "\u5362\u574E\u5C3E\u5DF4\u5939\u7D27\uFF0C\u6574\u4E2A\u4EBA\u5F80\u65C1\u8FB9\u8BA9\u4E86\u8BA9\u3002"],
+    thigh: ["\u5362\u574E\u540E\u817F\u8F7B\u8F7B\u4E00\u5F39\uFF0C\u7AD9\u59FF\u4E71\u4E86\u534A\u62CD\u3002", "\u5362\u574E\u91CD\u5FC3\u6362\u811A\uFF0C\u5C3E\u5DF4\u8DDF\u7740\u626B\u8FC7\u6765\u3002", "\u5362\u574E\u817F\u4FA7\u4E00\u7D27\uFF0C\u50CF\u8981\u8EB2\u5F00\u53C8\u6CA1\u8EB2\u5F00\u3002"],
+    groin: ["\u5362\u574E\u8170\u8179\u731B\u5730\u4E00\u6536\uFF0C\u8033\u6735\u7ACB\u523B\u8D34\u5E73\u3002", "\u5362\u574E\u5F80\u540E\u8BA9\u4E86\u534A\u6B65\uFF0C\u547C\u5438\u4E71\u4E86\u3002", "\u5362\u574E\u6574\u4E2A\u4EBA\u7EF7\u4F4F\uFF0C\u5C3E\u5DF4\u6B7B\u6B7B\u5939\u4F4F\u3002"]
   },
-  '2-monster': {
-    head: ['门赫特头几乎不动，只把目光抬了一线。', '门赫特像核对名册，停了半拍。', '门赫特仍站得直，只把呼吸放慢。'],
-    ear: ['门赫特没有耳朵可抖，只把头侧了一点。', '门赫特额前绷带轻轻一颤。', '门赫特仍按书吏的拍子，并不躲开。'],
-    face: ['门赫特金眼眨了一下，表情几乎不变。', '门赫特把视线收回，像合上一页。', '门赫特仍平静，只多停了一息。'],
-    chest: ['门赫特胸口只沉了一线。', '门赫特肩还是平的，呼吸略紧。', '门赫特把气收住，像把印按稳。'],
-    thigh: ['门赫特腿侧微微一顿。', '门赫特重心仍稳，布料只晃一下。', '门赫特退了半寸，又站回原处。'],
-    groin: ['门赫特腰封轻轻一紧。', '门赫特停住，像等人把话说完。', '门赫特仍不乱，只把距离留出来。'],
+  "2-monster": {
+    head: ["\u95E8\u8D6B\u7279\u5934\u51E0\u4E4E\u4E0D\u52A8\uFF0C\u53EA\u628A\u76EE\u5149\u62AC\u4E86\u4E00\u7EBF\u3002", "\u95E8\u8D6B\u7279\u50CF\u6838\u5BF9\u540D\u518C\uFF0C\u505C\u4E86\u534A\u62CD\u3002", "\u95E8\u8D6B\u7279\u4ECD\u7AD9\u5F97\u76F4\uFF0C\u53EA\u628A\u547C\u5438\u653E\u6162\u3002"],
+    ear: ["\u95E8\u8D6B\u7279\u6CA1\u6709\u8033\u6735\u53EF\u6296\uFF0C\u53EA\u628A\u5934\u4FA7\u4E86\u4E00\u70B9\u3002", "\u95E8\u8D6B\u7279\u989D\u524D\u7EF7\u5E26\u8F7B\u8F7B\u4E00\u98A4\u3002", "\u95E8\u8D6B\u7279\u4ECD\u6309\u4E66\u540F\u7684\u62CD\u5B50\uFF0C\u5E76\u4E0D\u8EB2\u5F00\u3002"],
+    face: ["\u95E8\u8D6B\u7279\u91D1\u773C\u7728\u4E86\u4E00\u4E0B\uFF0C\u8868\u60C5\u51E0\u4E4E\u4E0D\u53D8\u3002", "\u95E8\u8D6B\u7279\u628A\u89C6\u7EBF\u6536\u56DE\uFF0C\u50CF\u5408\u4E0A\u4E00\u9875\u3002", "\u95E8\u8D6B\u7279\u4ECD\u5E73\u9759\uFF0C\u53EA\u591A\u505C\u4E86\u4E00\u606F\u3002"],
+    chest: ["\u95E8\u8D6B\u7279\u80F8\u53E3\u53EA\u6C89\u4E86\u4E00\u7EBF\u3002", "\u95E8\u8D6B\u7279\u80A9\u8FD8\u662F\u5E73\u7684\uFF0C\u547C\u5438\u7565\u7D27\u3002", "\u95E8\u8D6B\u7279\u628A\u6C14\u6536\u4F4F\uFF0C\u50CF\u628A\u5370\u6309\u7A33\u3002"],
+    thigh: ["\u95E8\u8D6B\u7279\u817F\u4FA7\u5FAE\u5FAE\u4E00\u987F\u3002", "\u95E8\u8D6B\u7279\u91CD\u5FC3\u4ECD\u7A33\uFF0C\u5E03\u6599\u53EA\u6643\u4E00\u4E0B\u3002", "\u95E8\u8D6B\u7279\u9000\u4E86\u534A\u5BF8\uFF0C\u53C8\u7AD9\u56DE\u539F\u5904\u3002"],
+    groin: ["\u95E8\u8D6B\u7279\u8170\u5C01\u8F7B\u8F7B\u4E00\u7D27\u3002", "\u95E8\u8D6B\u7279\u505C\u4F4F\uFF0C\u50CF\u7B49\u4EBA\u628A\u8BDD\u8BF4\u5B8C\u3002", "\u95E8\u8D6B\u7279\u4ECD\u4E0D\u4E71\uFF0C\u53EA\u628A\u8DDD\u79BB\u7559\u51FA\u6765\u3002"]
   },
-  '3-monster': {
-    head: ['康拉德头顶的线像被轻轻扯了一下。', '康拉德偏头，先确认缝还在。', '康拉德整颗头往后让，怕人拆开针脚。'],
-    ear: ['康拉德额角一紧，没有耳朵可抖。', '康拉德白发微微一颤。', '康拉德把肩缩起来，护住头顶。'],
-    face: ['康拉德眨眼，两只眼睛互相拦住。', '康拉德别过缝合的脸，呼吸细了。', '康拉德嘴张开，又把话按回去。'],
-    chest: ['康拉德按住胸口的缝，呼吸细而快。', '康拉德胸前针脚一紧。', '康拉德整片胸口绷住，像怕线崩开。'],
-    thigh: ['康拉德腿侧一僵。', '康拉德重心挪开，衣摆跟着晃。', '康拉德退开，先护住自己的线。'],
-    groin: ['康拉德腰腹一收，呼吸乱了一拍。', '康拉德往后让，手像要挡住缝。', '康拉德整个人绷紧，不敢再靠近。'],
+  "3-monster": {
+    head: ["\u5EB7\u62C9\u5FB7\u5934\u9876\u7684\u7EBF\u50CF\u88AB\u8F7B\u8F7B\u626F\u4E86\u4E00\u4E0B\u3002", "\u5EB7\u62C9\u5FB7\u504F\u5934\uFF0C\u5148\u786E\u8BA4\u7F1D\u8FD8\u5728\u3002", "\u5EB7\u62C9\u5FB7\u6574\u9897\u5934\u5F80\u540E\u8BA9\uFF0C\u6015\u4EBA\u62C6\u5F00\u9488\u811A\u3002"],
+    ear: ["\u5EB7\u62C9\u5FB7\u989D\u89D2\u4E00\u7D27\uFF0C\u6CA1\u6709\u8033\u6735\u53EF\u6296\u3002", "\u5EB7\u62C9\u5FB7\u767D\u53D1\u5FAE\u5FAE\u4E00\u98A4\u3002", "\u5EB7\u62C9\u5FB7\u628A\u80A9\u7F29\u8D77\u6765\uFF0C\u62A4\u4F4F\u5934\u9876\u3002"],
+    face: ["\u5EB7\u62C9\u5FB7\u7728\u773C\uFF0C\u4E24\u53EA\u773C\u775B\u4E92\u76F8\u62E6\u4F4F\u3002", "\u5EB7\u62C9\u5FB7\u522B\u8FC7\u7F1D\u5408\u7684\u8138\uFF0C\u547C\u5438\u7EC6\u4E86\u3002", "\u5EB7\u62C9\u5FB7\u5634\u5F20\u5F00\uFF0C\u53C8\u628A\u8BDD\u6309\u56DE\u53BB\u3002"],
+    chest: ["\u5EB7\u62C9\u5FB7\u6309\u4F4F\u80F8\u53E3\u7684\u7F1D\uFF0C\u547C\u5438\u7EC6\u800C\u5FEB\u3002", "\u5EB7\u62C9\u5FB7\u80F8\u524D\u9488\u811A\u4E00\u7D27\u3002", "\u5EB7\u62C9\u5FB7\u6574\u7247\u80F8\u53E3\u7EF7\u4F4F\uFF0C\u50CF\u6015\u7EBF\u5D29\u5F00\u3002"],
+    thigh: ["\u5EB7\u62C9\u5FB7\u817F\u4FA7\u4E00\u50F5\u3002", "\u5EB7\u62C9\u5FB7\u91CD\u5FC3\u632A\u5F00\uFF0C\u8863\u6446\u8DDF\u7740\u6643\u3002", "\u5EB7\u62C9\u5FB7\u9000\u5F00\uFF0C\u5148\u62A4\u4F4F\u81EA\u5DF1\u7684\u7EBF\u3002"],
+    groin: ["\u5EB7\u62C9\u5FB7\u8170\u8179\u4E00\u6536\uFF0C\u547C\u5438\u4E71\u4E86\u4E00\u62CD\u3002", "\u5EB7\u62C9\u5FB7\u5F80\u540E\u8BA9\uFF0C\u624B\u50CF\u8981\u6321\u4F4F\u7F1D\u3002", "\u5EB7\u62C9\u5FB7\u6574\u4E2A\u4EBA\u7EF7\u7D27\uFF0C\u4E0D\u6562\u518D\u9760\u8FD1\u3002"]
   },
-  '4-monster': {
-    head: ['卢希安把头一偏，像把玩笑接住。', '卢希安耳尖轻晃，仍维持体面。', '卢希安笑意更深，头却先让开。'],
-    ear: ['卢希安蝠耳轻轻一颤。', '卢希安双耳张开，又优雅地收回。', '卢希安耳朵往后一抿，玩笑没收住。'],
-    face: ['卢希安眨眼，嘴角还带着笑。', '卢希安侧过脸，像等人把话说完。', '卢希安低笑一声，目光仍停着。'],
-    chest: ['卢希安胸口轻轻一抬，披风跟着收。', '卢希安把气稳住，仍像在待客。', '卢希安呼吸轻快一点，像转了转玫瑰。'],
-    thigh: ['卢希安腿侧一让，披风扫过。', '卢希安换了重心，仍站得体面。', '卢希安退半步，笑还在。'],
-    groin: ['卢希安腰线一紧，先把披风拢住。', '卢希安停半拍，玩笑收好。', '卢希安仍体面，只把距离拉开。'],
+  "4-monster": {
+    head: ["\u5362\u5E0C\u5B89\u628A\u5934\u4E00\u504F\uFF0C\u50CF\u628A\u73A9\u7B11\u63A5\u4F4F\u3002", "\u5362\u5E0C\u5B89\u8033\u5C16\u8F7B\u6643\uFF0C\u4ECD\u7EF4\u6301\u4F53\u9762\u3002", "\u5362\u5E0C\u5B89\u7B11\u610F\u66F4\u6DF1\uFF0C\u5934\u5374\u5148\u8BA9\u5F00\u3002"],
+    ear: ["\u5362\u5E0C\u5B89\u8760\u8033\u8F7B\u8F7B\u4E00\u98A4\u3002", "\u5362\u5E0C\u5B89\u53CC\u8033\u5F20\u5F00\uFF0C\u53C8\u4F18\u96C5\u5730\u6536\u56DE\u3002", "\u5362\u5E0C\u5B89\u8033\u6735\u5F80\u540E\u4E00\u62BF\uFF0C\u73A9\u7B11\u6CA1\u6536\u4F4F\u3002"],
+    face: ["\u5362\u5E0C\u5B89\u7728\u773C\uFF0C\u5634\u89D2\u8FD8\u5E26\u7740\u7B11\u3002", "\u5362\u5E0C\u5B89\u4FA7\u8FC7\u8138\uFF0C\u50CF\u7B49\u4EBA\u628A\u8BDD\u8BF4\u5B8C\u3002", "\u5362\u5E0C\u5B89\u4F4E\u7B11\u4E00\u58F0\uFF0C\u76EE\u5149\u4ECD\u505C\u7740\u3002"],
+    chest: ["\u5362\u5E0C\u5B89\u80F8\u53E3\u8F7B\u8F7B\u4E00\u62AC\uFF0C\u62AB\u98CE\u8DDF\u7740\u6536\u3002", "\u5362\u5E0C\u5B89\u628A\u6C14\u7A33\u4F4F\uFF0C\u4ECD\u50CF\u5728\u5F85\u5BA2\u3002", "\u5362\u5E0C\u5B89\u547C\u5438\u8F7B\u5FEB\u4E00\u70B9\uFF0C\u50CF\u8F6C\u4E86\u8F6C\u73AB\u7470\u3002"],
+    thigh: ["\u5362\u5E0C\u5B89\u817F\u4FA7\u4E00\u8BA9\uFF0C\u62AB\u98CE\u626B\u8FC7\u3002", "\u5362\u5E0C\u5B89\u6362\u4E86\u91CD\u5FC3\uFF0C\u4ECD\u7AD9\u5F97\u4F53\u9762\u3002", "\u5362\u5E0C\u5B89\u9000\u534A\u6B65\uFF0C\u7B11\u8FD8\u5728\u3002"],
+    groin: ["\u5362\u5E0C\u5B89\u8170\u7EBF\u4E00\u7D27\uFF0C\u5148\u628A\u62AB\u98CE\u62E2\u4F4F\u3002", "\u5362\u5E0C\u5B89\u505C\u534A\u62CD\uFF0C\u73A9\u7B11\u6536\u597D\u3002", "\u5362\u5E0C\u5B89\u4ECD\u4F53\u9762\uFF0C\u53EA\u628A\u8DDD\u79BB\u62C9\u5F00\u3002"]
   },
-  '5-monster': {
-    head: ['哈伦的南瓜头轻轻一点，灯还亮着。', '哈伦停住，像在守一条规矩。', '哈伦灯焰跳了一下，头仍不乱晃。'],
-    ear: ['哈伦头顶的梗轻轻一颤。', '哈伦南瓜顶晃了晃，又稳住。', '哈伦把灯拧亮一点，并不躲开。'],
-    face: ['哈伦眼里的火苗闪了一下。', '哈伦笑容没收，只把目光放低。', '哈伦灯更亮，仍不催人。'],
-    chest: ['哈伦胸口的甲轻轻一沉。', '哈伦呼吸加深一点，仍稳。', '哈伦像把灯芯按住，气不喘乱。'],
-    thigh: ['哈伦腿甲轻轻一顿。', '哈伦重心仍正，衣摆只晃一下。', '哈伦让出半步，规矩还在。'],
-    groin: ['哈伦腰甲一紧。', '哈伦停住，像拦住越界的脚步。', '哈伦仍静，只把灯举稳。'],
+  "5-monster": {
+    head: ["\u54C8\u4F26\u7684\u5357\u74DC\u5934\u8F7B\u8F7B\u4E00\u70B9\uFF0C\u706F\u8FD8\u4EAE\u7740\u3002", "\u54C8\u4F26\u505C\u4F4F\uFF0C\u50CF\u5728\u5B88\u4E00\u6761\u89C4\u77E9\u3002", "\u54C8\u4F26\u706F\u7130\u8DF3\u4E86\u4E00\u4E0B\uFF0C\u5934\u4ECD\u4E0D\u4E71\u6643\u3002"],
+    ear: ["\u54C8\u4F26\u5934\u9876\u7684\u6897\u8F7B\u8F7B\u4E00\u98A4\u3002", "\u54C8\u4F26\u5357\u74DC\u9876\u6643\u4E86\u6643\uFF0C\u53C8\u7A33\u4F4F\u3002", "\u54C8\u4F26\u628A\u706F\u62E7\u4EAE\u4E00\u70B9\uFF0C\u5E76\u4E0D\u8EB2\u5F00\u3002"],
+    face: ["\u54C8\u4F26\u773C\u91CC\u7684\u706B\u82D7\u95EA\u4E86\u4E00\u4E0B\u3002", "\u54C8\u4F26\u7B11\u5BB9\u6CA1\u6536\uFF0C\u53EA\u628A\u76EE\u5149\u653E\u4F4E\u3002", "\u54C8\u4F26\u706F\u66F4\u4EAE\uFF0C\u4ECD\u4E0D\u50AC\u4EBA\u3002"],
+    chest: ["\u54C8\u4F26\u80F8\u53E3\u7684\u7532\u8F7B\u8F7B\u4E00\u6C89\u3002", "\u54C8\u4F26\u547C\u5438\u52A0\u6DF1\u4E00\u70B9\uFF0C\u4ECD\u7A33\u3002", "\u54C8\u4F26\u50CF\u628A\u706F\u82AF\u6309\u4F4F\uFF0C\u6C14\u4E0D\u5598\u4E71\u3002"],
+    thigh: ["\u54C8\u4F26\u817F\u7532\u8F7B\u8F7B\u4E00\u987F\u3002", "\u54C8\u4F26\u91CD\u5FC3\u4ECD\u6B63\uFF0C\u8863\u6446\u53EA\u6643\u4E00\u4E0B\u3002", "\u54C8\u4F26\u8BA9\u51FA\u534A\u6B65\uFF0C\u89C4\u77E9\u8FD8\u5728\u3002"],
+    groin: ["\u54C8\u4F26\u8170\u7532\u4E00\u7D27\u3002", "\u54C8\u4F26\u505C\u4F4F\uFF0C\u50CF\u62E6\u4F4F\u8D8A\u754C\u7684\u811A\u6B65\u3002", "\u54C8\u4F26\u4ECD\u9759\uFF0C\u53EA\u628A\u706F\u4E3E\u7A33\u3002"]
   },
-  '6-monster': {
-    head: ['涅里翁鳍冠轻轻一颤，像潮停了一拍。', '涅里翁把头偏低，先看对方的脚。', '涅里翁整颗头往后让，歌声含住。'],
-    ear: ['涅里翁左侧鳍冠猛地一抖。', '涅里翁鳍边张开，又慢慢贴回。', '涅里翁鳍冠贴平，像怕那一声说完。'],
-    face: ['涅里翁眨眼，把气含住。', '涅里翁别过吻部，又看回来。', '涅里翁嘴张开，最后一声仍咬住。'],
-    chest: ['涅里翁胸口鳞片轻轻一缩。', '涅里翁呼吸跟着潮收紧。', '涅里翁胸腔起伏乱了，仍怕唱破。'],
-    thigh: ['涅里翁腿侧一让，衣摆带起水意。', '涅里翁重心换脚，仍盯着地面。', '涅里翁退开，鳍冠还在颤。'],
-    groin: ['涅里翁腰腹一收，呼吸停半拍。', '涅里翁往后让，像潮退下去。', '涅里翁整个人绷住，不敢再靠近。'],
+  "6-monster": {
+    head: ["\u6D85\u91CC\u7FC1\u9CCD\u51A0\u8F7B\u8F7B\u4E00\u98A4\uFF0C\u50CF\u6F6E\u505C\u4E86\u4E00\u62CD\u3002", "\u6D85\u91CC\u7FC1\u628A\u5934\u504F\u4F4E\uFF0C\u5148\u770B\u5BF9\u65B9\u7684\u811A\u3002", "\u6D85\u91CC\u7FC1\u6574\u9897\u5934\u5F80\u540E\u8BA9\uFF0C\u6B4C\u58F0\u542B\u4F4F\u3002"],
+    ear: ["\u6D85\u91CC\u7FC1\u5DE6\u4FA7\u9CCD\u51A0\u731B\u5730\u4E00\u6296\u3002", "\u6D85\u91CC\u7FC1\u9CCD\u8FB9\u5F20\u5F00\uFF0C\u53C8\u6162\u6162\u8D34\u56DE\u3002", "\u6D85\u91CC\u7FC1\u9CCD\u51A0\u8D34\u5E73\uFF0C\u50CF\u6015\u90A3\u4E00\u58F0\u8BF4\u5B8C\u3002"],
+    face: ["\u6D85\u91CC\u7FC1\u7728\u773C\uFF0C\u628A\u6C14\u542B\u4F4F\u3002", "\u6D85\u91CC\u7FC1\u522B\u8FC7\u543B\u90E8\uFF0C\u53C8\u770B\u56DE\u6765\u3002", "\u6D85\u91CC\u7FC1\u5634\u5F20\u5F00\uFF0C\u6700\u540E\u4E00\u58F0\u4ECD\u54AC\u4F4F\u3002"],
+    chest: ["\u6D85\u91CC\u7FC1\u80F8\u53E3\u9CDE\u7247\u8F7B\u8F7B\u4E00\u7F29\u3002", "\u6D85\u91CC\u7FC1\u547C\u5438\u8DDF\u7740\u6F6E\u6536\u7D27\u3002", "\u6D85\u91CC\u7FC1\u80F8\u8154\u8D77\u4F0F\u4E71\u4E86\uFF0C\u4ECD\u6015\u5531\u7834\u3002"],
+    thigh: ["\u6D85\u91CC\u7FC1\u817F\u4FA7\u4E00\u8BA9\uFF0C\u8863\u6446\u5E26\u8D77\u6C34\u610F\u3002", "\u6D85\u91CC\u7FC1\u91CD\u5FC3\u6362\u811A\uFF0C\u4ECD\u76EF\u7740\u5730\u9762\u3002", "\u6D85\u91CC\u7FC1\u9000\u5F00\uFF0C\u9CCD\u51A0\u8FD8\u5728\u98A4\u3002"],
+    groin: ["\u6D85\u91CC\u7FC1\u8170\u8179\u4E00\u6536\uFF0C\u547C\u5438\u505C\u534A\u62CD\u3002", "\u6D85\u91CC\u7FC1\u5F80\u540E\u8BA9\uFF0C\u50CF\u6F6E\u9000\u4E0B\u53BB\u3002", "\u6D85\u91CC\u7FC1\u6574\u4E2A\u4EBA\u7EF7\u4F4F\uFF0C\u4E0D\u6562\u518D\u9760\u8FD1\u3002"]
   },
-  '7-monster': {
-    head: ['不知火耳朵一转，笑还挂在脸上。', '不知火歪头，像把场面圆回来。', '不知火整颗狐头凑近，又笑着躲开。'],
-    ear: ['不知火狐耳轻轻一抖。', '不知火双耳转向你，尾尖也跟着扫。', '不知火耳朵后抿，笑却没收住。'],
-    face: ['不知火眨眼，嘴角先扬起来。', '不知火侧过脸，尾音还带着笑。', '不知火张开嘴，像要贫一句。'],
-    chest: ['不知火胸口一挺，呼吸轻快。', '不知火笑着把气喘满。', '不知火胸口起伏藏不住，像被逗乐。'],
-    tail: ['不知火大尾巴扫过灯影。', '不知火尾尖一卷，又甩开。', '不知火整条尾巴扬起来，藏不住高兴。'],
-    thigh: ['不知火腿侧一让，尾巴跟着扫。', '不知火换脚，像要绕到你旁边。', '不知火退半步，笑还在尾尖上。'],
-    groin: ['不知火腰一软，耳朵先红。', '不知火往后跳半步，还在笑。', '不知火尾巴炸开，场面圆不回来了。'],
+  "7-monster": {
+    head: ["\u4E0D\u77E5\u706B\u8033\u6735\u4E00\u8F6C\uFF0C\u7B11\u8FD8\u6302\u5728\u8138\u4E0A\u3002", "\u4E0D\u77E5\u706B\u6B6A\u5934\uFF0C\u50CF\u628A\u573A\u9762\u5706\u56DE\u6765\u3002", "\u4E0D\u77E5\u706B\u6574\u9897\u72D0\u5934\u51D1\u8FD1\uFF0C\u53C8\u7B11\u7740\u8EB2\u5F00\u3002"],
+    ear: ["\u4E0D\u77E5\u706B\u72D0\u8033\u8F7B\u8F7B\u4E00\u6296\u3002", "\u4E0D\u77E5\u706B\u53CC\u8033\u8F6C\u5411\u4F60\uFF0C\u5C3E\u5C16\u4E5F\u8DDF\u7740\u626B\u3002", "\u4E0D\u77E5\u706B\u8033\u6735\u540E\u62BF\uFF0C\u7B11\u5374\u6CA1\u6536\u4F4F\u3002"],
+    face: ["\u4E0D\u77E5\u706B\u7728\u773C\uFF0C\u5634\u89D2\u5148\u626C\u8D77\u6765\u3002", "\u4E0D\u77E5\u706B\u4FA7\u8FC7\u8138\uFF0C\u5C3E\u97F3\u8FD8\u5E26\u7740\u7B11\u3002", "\u4E0D\u77E5\u706B\u5F20\u5F00\u5634\uFF0C\u50CF\u8981\u8D2B\u4E00\u53E5\u3002"],
+    chest: ["\u4E0D\u77E5\u706B\u80F8\u53E3\u4E00\u633A\uFF0C\u547C\u5438\u8F7B\u5FEB\u3002", "\u4E0D\u77E5\u706B\u7B11\u7740\u628A\u6C14\u5598\u6EE1\u3002", "\u4E0D\u77E5\u706B\u80F8\u53E3\u8D77\u4F0F\u85CF\u4E0D\u4F4F\uFF0C\u50CF\u88AB\u9017\u4E50\u3002"],
+    tail: ["\u4E0D\u77E5\u706B\u5927\u5C3E\u5DF4\u626B\u8FC7\u706F\u5F71\u3002", "\u4E0D\u77E5\u706B\u5C3E\u5C16\u4E00\u5377\uFF0C\u53C8\u7529\u5F00\u3002", "\u4E0D\u77E5\u706B\u6574\u6761\u5C3E\u5DF4\u626C\u8D77\u6765\uFF0C\u85CF\u4E0D\u4F4F\u9AD8\u5174\u3002"],
+    thigh: ["\u4E0D\u77E5\u706B\u817F\u4FA7\u4E00\u8BA9\uFF0C\u5C3E\u5DF4\u8DDF\u7740\u626B\u3002", "\u4E0D\u77E5\u706B\u6362\u811A\uFF0C\u50CF\u8981\u7ED5\u5230\u4F60\u65C1\u8FB9\u3002", "\u4E0D\u77E5\u706B\u9000\u534A\u6B65\uFF0C\u7B11\u8FD8\u5728\u5C3E\u5C16\u4E0A\u3002"],
+    groin: ["\u4E0D\u77E5\u706B\u8170\u4E00\u8F6F\uFF0C\u8033\u6735\u5148\u7EA2\u3002", "\u4E0D\u77E5\u706B\u5F80\u540E\u8DF3\u534A\u6B65\uFF0C\u8FD8\u5728\u7B11\u3002", "\u4E0D\u77E5\u706B\u5C3E\u5DF4\u70B8\u5F00\uFF0C\u573A\u9762\u5706\u4E0D\u56DE\u6765\u4E86\u3002"]
   },
-  '8-monster': {
-    head: ['阿斯蒙蒂斯冰角轻轻一沉，话仍少。', '阿斯蒙蒂斯头几乎不动，只把目光放平。', '阿斯蒙蒂斯仍像冰座，只退了两寸。'],
-    ear: ['阿斯蒙蒂斯冰角一颤。', '阿斯蒙蒂斯角尖凝了一层霜。', '阿斯蒙蒂斯把头侧开，仍把杯子递稳。'],
-    face: ['阿斯蒙蒂斯霜眼里的光闪了一下。', '阿斯蒙蒂斯眨眼，表情仍冷。', '阿斯蒙蒂斯停住，像等人把话说完。'],
-    chest: ['阿斯蒙蒂斯胸口只沉一线。', '阿斯蒙蒂斯呼吸压深，肩仍挡住石头。', '阿斯蒙蒂斯气更静，并不让开座位。'],
-    thigh: ['阿斯蒙蒂斯腿侧像冰面一顿。', '阿斯蒙蒂斯重心仍沉。', '阿斯蒙蒂斯退两步，仍不说话。'],
-    groin: ['阿斯蒙蒂斯腰腹一紧。', '阿斯蒙蒂斯停住，霜气更静。', '阿斯蒙蒂斯仍守着那块能坐的石头。'],
+  "8-monster": {
+    head: ["\u963F\u65AF\u8499\u8482\u65AF\u51B0\u89D2\u8F7B\u8F7B\u4E00\u6C89\uFF0C\u8BDD\u4ECD\u5C11\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u5934\u51E0\u4E4E\u4E0D\u52A8\uFF0C\u53EA\u628A\u76EE\u5149\u653E\u5E73\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u4ECD\u50CF\u51B0\u5EA7\uFF0C\u53EA\u9000\u4E86\u4E24\u5BF8\u3002"],
+    ear: ["\u963F\u65AF\u8499\u8482\u65AF\u51B0\u89D2\u4E00\u98A4\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u89D2\u5C16\u51DD\u4E86\u4E00\u5C42\u971C\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u628A\u5934\u4FA7\u5F00\uFF0C\u4ECD\u628A\u676F\u5B50\u9012\u7A33\u3002"],
+    face: ["\u963F\u65AF\u8499\u8482\u65AF\u971C\u773C\u91CC\u7684\u5149\u95EA\u4E86\u4E00\u4E0B\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u7728\u773C\uFF0C\u8868\u60C5\u4ECD\u51B7\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u505C\u4F4F\uFF0C\u50CF\u7B49\u4EBA\u628A\u8BDD\u8BF4\u5B8C\u3002"],
+    chest: ["\u963F\u65AF\u8499\u8482\u65AF\u80F8\u53E3\u53EA\u6C89\u4E00\u7EBF\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u547C\u5438\u538B\u6DF1\uFF0C\u80A9\u4ECD\u6321\u4F4F\u77F3\u5934\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u6C14\u66F4\u9759\uFF0C\u5E76\u4E0D\u8BA9\u5F00\u5EA7\u4F4D\u3002"],
+    thigh: ["\u963F\u65AF\u8499\u8482\u65AF\u817F\u4FA7\u50CF\u51B0\u9762\u4E00\u987F\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u91CD\u5FC3\u4ECD\u6C89\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u9000\u4E24\u6B65\uFF0C\u4ECD\u4E0D\u8BF4\u8BDD\u3002"],
+    groin: ["\u963F\u65AF\u8499\u8482\u65AF\u8170\u8179\u4E00\u7D27\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u505C\u4F4F\uFF0C\u971C\u6C14\u66F4\u9759\u3002", "\u963F\u65AF\u8499\u8482\u65AF\u4ECD\u5B88\u7740\u90A3\u5757\u80FD\u5750\u7684\u77F3\u5934\u3002"]
   },
-  '9-monster': {
-    head: ['维斯珀石角轻轻一偏，先数人。', '维斯珀低头，先看对方的靴。', '维斯珀整颗石头脑袋往后收，钟还没敲。'],
-    ear: ['维斯珀石角一颤。', '维斯珀双角绷住，翼也跟着收。', '维斯珀角尖后抿，像把差事咬紧。'],
-    face: ['维斯珀琥珀眼眨了一下。', '维斯珀侧过石吻，声音更低。', '维斯珀嘴张开，仍先看靴尖。'],
-    chest: ['维斯珀石胸轻轻一沉。', '维斯珀呼吸收紧，仍把人点清。', '维斯珀胸口绷住，像钟停在半下。'],
-    tail: ['维斯珀石尾在靴后扫了一下。', '维斯珀尾尖敲地，又收回。', '维斯珀尾巴绷直，像守住退路。'],
-    wing: ['维斯珀石翼轻轻一收。', '维斯珀双翼张开半寸，又拢住。', '维斯珀翅膀猛地一振，风向乱了。'],
-    thigh: ['维斯珀腿甲一顿。', '维斯珀重心换脚，尾还在身后。', '维斯珀退半步，仍先看靴。'],
-    groin: ['维斯珀腰甲一紧，翼先收拢。', '维斯珀停住，像把差事按住。', '维斯珀整个人绷直，钟仍不敲第二下。'],
+  "9-monster": {
+    head: ["\u7EF4\u65AF\u73C0\u77F3\u89D2\u8F7B\u8F7B\u4E00\u504F\uFF0C\u5148\u6570\u4EBA\u3002", "\u7EF4\u65AF\u73C0\u4F4E\u5934\uFF0C\u5148\u770B\u5BF9\u65B9\u7684\u9774\u3002", "\u7EF4\u65AF\u73C0\u6574\u9897\u77F3\u5934\u8111\u888B\u5F80\u540E\u6536\uFF0C\u949F\u8FD8\u6CA1\u6572\u3002"],
+    ear: ["\u7EF4\u65AF\u73C0\u77F3\u89D2\u4E00\u98A4\u3002", "\u7EF4\u65AF\u73C0\u53CC\u89D2\u7EF7\u4F4F\uFF0C\u7FFC\u4E5F\u8DDF\u7740\u6536\u3002", "\u7EF4\u65AF\u73C0\u89D2\u5C16\u540E\u62BF\uFF0C\u50CF\u628A\u5DEE\u4E8B\u54AC\u7D27\u3002"],
+    face: ["\u7EF4\u65AF\u73C0\u7425\u73C0\u773C\u7728\u4E86\u4E00\u4E0B\u3002", "\u7EF4\u65AF\u73C0\u4FA7\u8FC7\u77F3\u543B\uFF0C\u58F0\u97F3\u66F4\u4F4E\u3002", "\u7EF4\u65AF\u73C0\u5634\u5F20\u5F00\uFF0C\u4ECD\u5148\u770B\u9774\u5C16\u3002"],
+    chest: ["\u7EF4\u65AF\u73C0\u77F3\u80F8\u8F7B\u8F7B\u4E00\u6C89\u3002", "\u7EF4\u65AF\u73C0\u547C\u5438\u6536\u7D27\uFF0C\u4ECD\u628A\u4EBA\u70B9\u6E05\u3002", "\u7EF4\u65AF\u73C0\u80F8\u53E3\u7EF7\u4F4F\uFF0C\u50CF\u949F\u505C\u5728\u534A\u4E0B\u3002"],
+    tail: ["\u7EF4\u65AF\u73C0\u77F3\u5C3E\u5728\u9774\u540E\u626B\u4E86\u4E00\u4E0B\u3002", "\u7EF4\u65AF\u73C0\u5C3E\u5C16\u6572\u5730\uFF0C\u53C8\u6536\u56DE\u3002", "\u7EF4\u65AF\u73C0\u5C3E\u5DF4\u7EF7\u76F4\uFF0C\u50CF\u5B88\u4F4F\u9000\u8DEF\u3002"],
+    wing: ["\u7EF4\u65AF\u73C0\u77F3\u7FFC\u8F7B\u8F7B\u4E00\u6536\u3002", "\u7EF4\u65AF\u73C0\u53CC\u7FFC\u5F20\u5F00\u534A\u5BF8\uFF0C\u53C8\u62E2\u4F4F\u3002", "\u7EF4\u65AF\u73C0\u7FC5\u8180\u731B\u5730\u4E00\u632F\uFF0C\u98CE\u5411\u4E71\u4E86\u3002"],
+    thigh: ["\u7EF4\u65AF\u73C0\u817F\u7532\u4E00\u987F\u3002", "\u7EF4\u65AF\u73C0\u91CD\u5FC3\u6362\u811A\uFF0C\u5C3E\u8FD8\u5728\u8EAB\u540E\u3002", "\u7EF4\u65AF\u73C0\u9000\u534A\u6B65\uFF0C\u4ECD\u5148\u770B\u9774\u3002"],
+    groin: ["\u7EF4\u65AF\u73C0\u8170\u7532\u4E00\u7D27\uFF0C\u7FFC\u5148\u6536\u62E2\u3002", "\u7EF4\u65AF\u73C0\u505C\u4F4F\uFF0C\u50CF\u628A\u5DEE\u4E8B\u6309\u4F4F\u3002", "\u7EF4\u65AF\u73C0\u6574\u4E2A\u4EBA\u7EF7\u76F4\uFF0C\u949F\u4ECD\u4E0D\u6572\u7B2C\u4E8C\u4E0B\u3002"]
   },
-  '10-monster': {
-    head: ['卡利班魔角一扬，像要拦路。', '卡利班低头逼近，火还亮着。', '卡利班整颗头甩开，怒意写在角上。'],
-    ear: ['卡利班角尖一颤，裂缝更亮。', '卡利班双角张开，像随时质问。', '卡利班角往后压，火从缝里涌上来。'],
-    face: ['卡利班熔眼里的光一跳。', '卡利班咧开嘴，不肯露出软。', '卡利班低吼似的开口，呼吸又重。'],
-    chest: ['卡利班胸口裂缝一明，呼吸加重。', '卡利班胸肌绷起，像把火重新喘出来。', '卡利班胸口大起大落，拦在原地。'],
-    thigh: ['卡利班腿侧一沉，像钉在地上。', '卡利班重心压低，披风炸开。', '卡利班踏前半步，不肯退。'],
-    groin: ['卡利班腰腹猛地绷住。', '卡利班呼吸乱了，仍不让路。', '卡利班怒意顶上来，火从胸口喷薄。'],
+  "10-monster": {
+    head: ["\u5361\u5229\u73ED\u9B54\u89D2\u4E00\u626C\uFF0C\u50CF\u8981\u62E6\u8DEF\u3002", "\u5361\u5229\u73ED\u4F4E\u5934\u903C\u8FD1\uFF0C\u706B\u8FD8\u4EAE\u7740\u3002", "\u5361\u5229\u73ED\u6574\u9897\u5934\u7529\u5F00\uFF0C\u6012\u610F\u5199\u5728\u89D2\u4E0A\u3002"],
+    ear: ["\u5361\u5229\u73ED\u89D2\u5C16\u4E00\u98A4\uFF0C\u88C2\u7F1D\u66F4\u4EAE\u3002", "\u5361\u5229\u73ED\u53CC\u89D2\u5F20\u5F00\uFF0C\u50CF\u968F\u65F6\u8D28\u95EE\u3002", "\u5361\u5229\u73ED\u89D2\u5F80\u540E\u538B\uFF0C\u706B\u4ECE\u7F1D\u91CC\u6D8C\u4E0A\u6765\u3002"],
+    face: ["\u5361\u5229\u73ED\u7194\u773C\u91CC\u7684\u5149\u4E00\u8DF3\u3002", "\u5361\u5229\u73ED\u54A7\u5F00\u5634\uFF0C\u4E0D\u80AF\u9732\u51FA\u8F6F\u3002", "\u5361\u5229\u73ED\u4F4E\u543C\u4F3C\u7684\u5F00\u53E3\uFF0C\u547C\u5438\u53C8\u91CD\u3002"],
+    chest: ["\u5361\u5229\u73ED\u80F8\u53E3\u88C2\u7F1D\u4E00\u660E\uFF0C\u547C\u5438\u52A0\u91CD\u3002", "\u5361\u5229\u73ED\u80F8\u808C\u7EF7\u8D77\uFF0C\u50CF\u628A\u706B\u91CD\u65B0\u5598\u51FA\u6765\u3002", "\u5361\u5229\u73ED\u80F8\u53E3\u5927\u8D77\u5927\u843D\uFF0C\u62E6\u5728\u539F\u5730\u3002"],
+    thigh: ["\u5361\u5229\u73ED\u817F\u4FA7\u4E00\u6C89\uFF0C\u50CF\u9489\u5728\u5730\u4E0A\u3002", "\u5361\u5229\u73ED\u91CD\u5FC3\u538B\u4F4E\uFF0C\u62AB\u98CE\u70B8\u5F00\u3002", "\u5361\u5229\u73ED\u8E0F\u524D\u534A\u6B65\uFF0C\u4E0D\u80AF\u9000\u3002"],
+    groin: ["\u5361\u5229\u73ED\u8170\u8179\u731B\u5730\u7EF7\u4F4F\u3002", "\u5361\u5229\u73ED\u547C\u5438\u4E71\u4E86\uFF0C\u4ECD\u4E0D\u8BA9\u8DEF\u3002", "\u5361\u5229\u73ED\u6012\u610F\u9876\u4E0A\u6765\uFF0C\u706B\u4ECE\u80F8\u53E3\u55B7\u8584\u3002"]
   },
-  '11-monster': {
-    head: ['天照纱后的目光低了一线。', '天照把头轻轻偏开，怕扯痛线。', '天照整颗头往后让，流苏自己收紧。'],
-    ear: ['天照额侧的发丝轻轻一颤。', '天照纱边晃了一下。', '天照把头埋低，像把软处藏进纱里。'],
-    face: ['天照眨眼，目光更低。', '天照别过脸，声音仍软。', '天照嘴张开，话像线自己滑出来。'],
-    chest: ['天照胸口轻轻一缩，呼吸细而快。', '天照高领下的气乱了一拍。', '天照按住心口，像怕整张网跟着抖。'],
-    thigh: ['天照腿侧一让，袍角只轻轻晃。', '天照重心换脚，流苏碰腿。', '天照退开，仍不抬高声音。'],
-    groin: ['天照腰间流苏一紧。', '天照往后让，纱后的眼睛更低。', '天照整个人收住，像把结按住。'],
+  "11-monster": {
+    head: ["\u5929\u7167\u7EB1\u540E\u7684\u76EE\u5149\u4F4E\u4E86\u4E00\u7EBF\u3002", "\u5929\u7167\u628A\u5934\u8F7B\u8F7B\u504F\u5F00\uFF0C\u6015\u626F\u75DB\u7EBF\u3002", "\u5929\u7167\u6574\u9897\u5934\u5F80\u540E\u8BA9\uFF0C\u6D41\u82CF\u81EA\u5DF1\u6536\u7D27\u3002"],
+    ear: ["\u5929\u7167\u989D\u4FA7\u7684\u53D1\u4E1D\u8F7B\u8F7B\u4E00\u98A4\u3002", "\u5929\u7167\u7EB1\u8FB9\u6643\u4E86\u4E00\u4E0B\u3002", "\u5929\u7167\u628A\u5934\u57CB\u4F4E\uFF0C\u50CF\u628A\u8F6F\u5904\u85CF\u8FDB\u7EB1\u91CC\u3002"],
+    face: ["\u5929\u7167\u7728\u773C\uFF0C\u76EE\u5149\u66F4\u4F4E\u3002", "\u5929\u7167\u522B\u8FC7\u8138\uFF0C\u58F0\u97F3\u4ECD\u8F6F\u3002", "\u5929\u7167\u5634\u5F20\u5F00\uFF0C\u8BDD\u50CF\u7EBF\u81EA\u5DF1\u6ED1\u51FA\u6765\u3002"],
+    chest: ["\u5929\u7167\u80F8\u53E3\u8F7B\u8F7B\u4E00\u7F29\uFF0C\u547C\u5438\u7EC6\u800C\u5FEB\u3002", "\u5929\u7167\u9AD8\u9886\u4E0B\u7684\u6C14\u4E71\u4E86\u4E00\u62CD\u3002", "\u5929\u7167\u6309\u4F4F\u5FC3\u53E3\uFF0C\u50CF\u6015\u6574\u5F20\u7F51\u8DDF\u7740\u6296\u3002"],
+    thigh: ["\u5929\u7167\u817F\u4FA7\u4E00\u8BA9\uFF0C\u888D\u89D2\u53EA\u8F7B\u8F7B\u6643\u3002", "\u5929\u7167\u91CD\u5FC3\u6362\u811A\uFF0C\u6D41\u82CF\u78B0\u817F\u3002", "\u5929\u7167\u9000\u5F00\uFF0C\u4ECD\u4E0D\u62AC\u9AD8\u58F0\u97F3\u3002"],
+    groin: ["\u5929\u7167\u8170\u95F4\u6D41\u82CF\u4E00\u7D27\u3002", "\u5929\u7167\u5F80\u540E\u8BA9\uFF0C\u7EB1\u540E\u7684\u773C\u775B\u66F4\u4F4E\u3002", "\u5929\u7167\u6574\u4E2A\u4EBA\u6536\u4F4F\uFF0C\u50CF\u628A\u7ED3\u6309\u4F4F\u3002"]
   },
-  '12-monster': {
-    head: ['奥里昂鹿角轻轻一偏，给旁边留空。', '奥里昂低头，话更慢了。', '奥里昂整颗头让开，仍把话说完。'],
-    ear: ['奥里昂鹿耳轻轻一抖。', '奥里昂双耳转向你，又慢慢收回。', '奥里昂耳朵后抿，仍不抢步。'],
-    face: ['奥里昂眨眼，目光温和。', '奥里昂侧过脸，像萤火停了一停。', '奥里昂嘴张开，句子仍留半寸。'],
-    chest: ['奥里昂胸口轻轻一起。', '奥里昂呼吸稍快，幅度仍小。', '奥里昂把气放缓，仍给林子留空。'],
-    thigh: ['奥里昂腿侧一让。', '奥里昂换脚，仍慢慢的。', '奥里昂退半步，蕨叶似的让开。'],
-    groin: ['奥里昂腰腹轻轻一收。', '奥里昂停住，话更慢。', '奥里昂仍温和，只把距离留出来。'],
+  "12-monster": {
+    head: ["\u5965\u91CC\u6602\u9E7F\u89D2\u8F7B\u8F7B\u4E00\u504F\uFF0C\u7ED9\u65C1\u8FB9\u7559\u7A7A\u3002", "\u5965\u91CC\u6602\u4F4E\u5934\uFF0C\u8BDD\u66F4\u6162\u4E86\u3002", "\u5965\u91CC\u6602\u6574\u9897\u5934\u8BA9\u5F00\uFF0C\u4ECD\u628A\u8BDD\u8BF4\u5B8C\u3002"],
+    ear: ["\u5965\u91CC\u6602\u9E7F\u8033\u8F7B\u8F7B\u4E00\u6296\u3002", "\u5965\u91CC\u6602\u53CC\u8033\u8F6C\u5411\u4F60\uFF0C\u53C8\u6162\u6162\u6536\u56DE\u3002", "\u5965\u91CC\u6602\u8033\u6735\u540E\u62BF\uFF0C\u4ECD\u4E0D\u62A2\u6B65\u3002"],
+    face: ["\u5965\u91CC\u6602\u7728\u773C\uFF0C\u76EE\u5149\u6E29\u548C\u3002", "\u5965\u91CC\u6602\u4FA7\u8FC7\u8138\uFF0C\u50CF\u8424\u706B\u505C\u4E86\u4E00\u505C\u3002", "\u5965\u91CC\u6602\u5634\u5F20\u5F00\uFF0C\u53E5\u5B50\u4ECD\u7559\u534A\u5BF8\u3002"],
+    chest: ["\u5965\u91CC\u6602\u80F8\u53E3\u8F7B\u8F7B\u4E00\u8D77\u3002", "\u5965\u91CC\u6602\u547C\u5438\u7A0D\u5FEB\uFF0C\u5E45\u5EA6\u4ECD\u5C0F\u3002", "\u5965\u91CC\u6602\u628A\u6C14\u653E\u7F13\uFF0C\u4ECD\u7ED9\u6797\u5B50\u7559\u7A7A\u3002"],
+    thigh: ["\u5965\u91CC\u6602\u817F\u4FA7\u4E00\u8BA9\u3002", "\u5965\u91CC\u6602\u6362\u811A\uFF0C\u4ECD\u6162\u6162\u7684\u3002", "\u5965\u91CC\u6602\u9000\u534A\u6B65\uFF0C\u8568\u53F6\u4F3C\u7684\u8BA9\u5F00\u3002"],
+    groin: ["\u5965\u91CC\u6602\u8170\u8179\u8F7B\u8F7B\u4E00\u6536\u3002", "\u5965\u91CC\u6602\u505C\u4F4F\uFF0C\u8BDD\u66F4\u6162\u3002", "\u5965\u91CC\u6602\u4ECD\u6E29\u548C\uFF0C\u53EA\u628A\u8DDD\u79BB\u7559\u51FA\u6765\u3002"]
   },
-  '13-monster': {
-    head: ['泽菲尔牛角一扬，像下一掌已经抬起。', '泽菲尔低头，要维持对手的体面。', '泽菲尔整颗头甩开，呼吸立刻粗了。'],
-    ear: ['泽菲尔牛耳猛地一抖。', '泽菲尔双耳张开，角也跟着绷。', '泽菲尔耳朵后抿，仍大声退开。'],
-    face: ['泽菲尔眨眼，鼻息重了一拍。', '泽菲尔侧过脸，仍盯着人。', '泽菲尔开口，像喊人再来一场。'],
-    chest: ['泽菲尔胸口一挺，呼吸加重。', '泽菲尔胸肌绷起，像沙还热着。', '泽菲尔胸口大起大落，力气留不住。'],
-    thigh: ['泽菲尔腿侧一沉，像上场前。', '泽菲尔重心压低，托加跟着甩。', '泽菲尔踏前，不肯丢面子。'],
-    groin: ['泽菲尔腰腹猛地绷住。', '泽菲尔呼吸乱了一拍，仍要体面。', '泽菲尔整个人炸开，像被扫了面子。'],
+  "13-monster": {
+    head: ["\u6CFD\u83F2\u5C14\u725B\u89D2\u4E00\u626C\uFF0C\u50CF\u4E0B\u4E00\u638C\u5DF2\u7ECF\u62AC\u8D77\u3002", "\u6CFD\u83F2\u5C14\u4F4E\u5934\uFF0C\u8981\u7EF4\u6301\u5BF9\u624B\u7684\u4F53\u9762\u3002", "\u6CFD\u83F2\u5C14\u6574\u9897\u5934\u7529\u5F00\uFF0C\u547C\u5438\u7ACB\u523B\u7C97\u4E86\u3002"],
+    ear: ["\u6CFD\u83F2\u5C14\u725B\u8033\u731B\u5730\u4E00\u6296\u3002", "\u6CFD\u83F2\u5C14\u53CC\u8033\u5F20\u5F00\uFF0C\u89D2\u4E5F\u8DDF\u7740\u7EF7\u3002", "\u6CFD\u83F2\u5C14\u8033\u6735\u540E\u62BF\uFF0C\u4ECD\u5927\u58F0\u9000\u5F00\u3002"],
+    face: ["\u6CFD\u83F2\u5C14\u7728\u773C\uFF0C\u9F3B\u606F\u91CD\u4E86\u4E00\u62CD\u3002", "\u6CFD\u83F2\u5C14\u4FA7\u8FC7\u8138\uFF0C\u4ECD\u76EF\u7740\u4EBA\u3002", "\u6CFD\u83F2\u5C14\u5F00\u53E3\uFF0C\u50CF\u558A\u4EBA\u518D\u6765\u4E00\u573A\u3002"],
+    chest: ["\u6CFD\u83F2\u5C14\u80F8\u53E3\u4E00\u633A\uFF0C\u547C\u5438\u52A0\u91CD\u3002", "\u6CFD\u83F2\u5C14\u80F8\u808C\u7EF7\u8D77\uFF0C\u50CF\u6C99\u8FD8\u70ED\u7740\u3002", "\u6CFD\u83F2\u5C14\u80F8\u53E3\u5927\u8D77\u5927\u843D\uFF0C\u529B\u6C14\u7559\u4E0D\u4F4F\u3002"],
+    thigh: ["\u6CFD\u83F2\u5C14\u817F\u4FA7\u4E00\u6C89\uFF0C\u50CF\u4E0A\u573A\u524D\u3002", "\u6CFD\u83F2\u5C14\u91CD\u5FC3\u538B\u4F4E\uFF0C\u6258\u52A0\u8DDF\u7740\u7529\u3002", "\u6CFD\u83F2\u5C14\u8E0F\u524D\uFF0C\u4E0D\u80AF\u4E22\u9762\u5B50\u3002"],
+    groin: ["\u6CFD\u83F2\u5C14\u8170\u8179\u731B\u5730\u7EF7\u4F4F\u3002", "\u6CFD\u83F2\u5C14\u547C\u5438\u4E71\u4E86\u4E00\u62CD\uFF0C\u4ECD\u8981\u4F53\u9762\u3002", "\u6CFD\u83F2\u5C14\u6574\u4E2A\u4EBA\u70B8\u5F00\uFF0C\u50CF\u88AB\u626B\u4E86\u9762\u5B50\u3002"]
   },
-  '14-monster': {
-    head: ['巴尔慢慢偏头，像画舫停半拍。', '巴尔仍笑着，头只让了一寸。', '巴尔把尾音拖长，头却懒得再动。'],
-    ear: ['巴尔额发轻轻一晃。', '巴尔仍懒，只把目光抬起。', '巴尔笑意更深，并不着急躲开。'],
-    face: ['巴尔眨眼，仍带着笑。', '巴尔侧过脸，尾音还在。', '巴尔慢慢开口，像水底下的一句。'],
-    chest: ['巴尔胸口只略起伏。', '巴尔呼吸仍慢，笑还在。', '巴尔把气拖长，并不加快桨。'],
-    thigh: ['巴尔腿侧懒懒一让。', '巴尔重心仍松。', '巴尔退半步，像船晃了一下。'],
-    groin: ['巴尔腰线轻轻一紧。', '巴尔停半拍，仍笑。', '巴尔仍懒，只把距离留出来。'],
+  "14-monster": {
+    head: ["\u5DF4\u5C14\u6162\u6162\u504F\u5934\uFF0C\u50CF\u753B\u822B\u505C\u534A\u62CD\u3002", "\u5DF4\u5C14\u4ECD\u7B11\u7740\uFF0C\u5934\u53EA\u8BA9\u4E86\u4E00\u5BF8\u3002", "\u5DF4\u5C14\u628A\u5C3E\u97F3\u62D6\u957F\uFF0C\u5934\u5374\u61D2\u5F97\u518D\u52A8\u3002"],
+    ear: ["\u5DF4\u5C14\u989D\u53D1\u8F7B\u8F7B\u4E00\u6643\u3002", "\u5DF4\u5C14\u4ECD\u61D2\uFF0C\u53EA\u628A\u76EE\u5149\u62AC\u8D77\u3002", "\u5DF4\u5C14\u7B11\u610F\u66F4\u6DF1\uFF0C\u5E76\u4E0D\u7740\u6025\u8EB2\u5F00\u3002"],
+    face: ["\u5DF4\u5C14\u7728\u773C\uFF0C\u4ECD\u5E26\u7740\u7B11\u3002", "\u5DF4\u5C14\u4FA7\u8FC7\u8138\uFF0C\u5C3E\u97F3\u8FD8\u5728\u3002", "\u5DF4\u5C14\u6162\u6162\u5F00\u53E3\uFF0C\u50CF\u6C34\u5E95\u4E0B\u7684\u4E00\u53E5\u3002"],
+    chest: ["\u5DF4\u5C14\u80F8\u53E3\u53EA\u7565\u8D77\u4F0F\u3002", "\u5DF4\u5C14\u547C\u5438\u4ECD\u6162\uFF0C\u7B11\u8FD8\u5728\u3002", "\u5DF4\u5C14\u628A\u6C14\u62D6\u957F\uFF0C\u5E76\u4E0D\u52A0\u5FEB\u6868\u3002"],
+    thigh: ["\u5DF4\u5C14\u817F\u4FA7\u61D2\u61D2\u4E00\u8BA9\u3002", "\u5DF4\u5C14\u91CD\u5FC3\u4ECD\u677E\u3002", "\u5DF4\u5C14\u9000\u534A\u6B65\uFF0C\u50CF\u8239\u6643\u4E86\u4E00\u4E0B\u3002"],
+    groin: ["\u5DF4\u5C14\u8170\u7EBF\u8F7B\u8F7B\u4E00\u7D27\u3002", "\u5DF4\u5C14\u505C\u534A\u62CD\uFF0C\u4ECD\u7B11\u3002", "\u5DF4\u5C14\u4ECD\u61D2\uFF0C\u53EA\u628A\u8DDD\u79BB\u7559\u51FA\u6765\u3002"]
   },
-  '15-monster': {
-    head: ['诺克斯把头一点，像核对步数。', '诺克斯停住，先把词说清楚。', '诺克斯仍稳，只把距离量准。'],
-    ear: ['诺克斯额角轻轻一紧。', '诺克斯目光平着，并不慌。', '诺克斯仍按拍子，头不乱晃。'],
-    face: ['诺克斯眨眼，表情仍清楚。', '诺克斯侧过脸，像验收一句。', '诺克斯开口，先把事情说完。'],
-    chest: ['诺克斯胸口只沉一线。', '诺克斯呼吸稍紧，幅度仍小。', '诺克斯把气按回拍子上。'],
-    thigh: ['诺克斯腿侧一顿。', '诺克斯重心仍正。', '诺克斯退到能把话说清的距离。'],
-    groin: ['诺克斯腰线一紧。', '诺克斯停住，像核对一件事。', '诺克斯仍稳，并不乱拍。'],
+  "15-monster": {
+    head: ["\u8BFA\u514B\u65AF\u628A\u5934\u4E00\u70B9\uFF0C\u50CF\u6838\u5BF9\u6B65\u6570\u3002", "\u8BFA\u514B\u65AF\u505C\u4F4F\uFF0C\u5148\u628A\u8BCD\u8BF4\u6E05\u695A\u3002", "\u8BFA\u514B\u65AF\u4ECD\u7A33\uFF0C\u53EA\u628A\u8DDD\u79BB\u91CF\u51C6\u3002"],
+    ear: ["\u8BFA\u514B\u65AF\u989D\u89D2\u8F7B\u8F7B\u4E00\u7D27\u3002", "\u8BFA\u514B\u65AF\u76EE\u5149\u5E73\u7740\uFF0C\u5E76\u4E0D\u614C\u3002", "\u8BFA\u514B\u65AF\u4ECD\u6309\u62CD\u5B50\uFF0C\u5934\u4E0D\u4E71\u6643\u3002"],
+    face: ["\u8BFA\u514B\u65AF\u7728\u773C\uFF0C\u8868\u60C5\u4ECD\u6E05\u695A\u3002", "\u8BFA\u514B\u65AF\u4FA7\u8FC7\u8138\uFF0C\u50CF\u9A8C\u6536\u4E00\u53E5\u3002", "\u8BFA\u514B\u65AF\u5F00\u53E3\uFF0C\u5148\u628A\u4E8B\u60C5\u8BF4\u5B8C\u3002"],
+    chest: ["\u8BFA\u514B\u65AF\u80F8\u53E3\u53EA\u6C89\u4E00\u7EBF\u3002", "\u8BFA\u514B\u65AF\u547C\u5438\u7A0D\u7D27\uFF0C\u5E45\u5EA6\u4ECD\u5C0F\u3002", "\u8BFA\u514B\u65AF\u628A\u6C14\u6309\u56DE\u62CD\u5B50\u4E0A\u3002"],
+    thigh: ["\u8BFA\u514B\u65AF\u817F\u4FA7\u4E00\u987F\u3002", "\u8BFA\u514B\u65AF\u91CD\u5FC3\u4ECD\u6B63\u3002", "\u8BFA\u514B\u65AF\u9000\u5230\u80FD\u628A\u8BDD\u8BF4\u6E05\u7684\u8DDD\u79BB\u3002"],
+    groin: ["\u8BFA\u514B\u65AF\u8170\u7EBF\u4E00\u7D27\u3002", "\u8BFA\u514B\u65AF\u505C\u4F4F\uFF0C\u50CF\u6838\u5BF9\u4E00\u4EF6\u4E8B\u3002", "\u8BFA\u514B\u65AF\u4ECD\u7A33\uFF0C\u5E76\u4E0D\u4E71\u62CD\u3002"]
   },
-  '16-monster': {
-    head: ['皮拉利斯龙角一偏，热先涌上来。', '皮拉利斯低头靠近，不肯退太远。', '皮拉利斯整颗头追过来，又顿住。'],
-    ear: ['皮拉利斯角后的鳞轻轻一颤。', '皮拉利斯角尖绷住，翼也张开。', '皮拉利斯把头压低，像守住巢口。'],
-    face: ['皮拉利斯眨眼，目光仍黏着。', '皮拉利斯侧过吻部，热却没收。', '皮拉利斯开口，像把人圈回巢里。'],
-    chest: ['皮拉利斯胸口一热，起伏比待机明显。', '皮拉利斯呼吸加快，仍想靠近。', '皮拉利斯胸口大起大落，占有欲写在鳞上。'],
-    wing: ['皮拉利斯金翼轻轻一展。', '皮拉利斯双翼张开，像把巢摊开。', '皮拉利斯翅膀猛振，热风扑过来。'],
-    thigh: ['皮拉利斯腿侧一让，又贴回来。', '皮拉利斯重心靠近，不肯走远。', '皮拉利斯退半步，翼却先拦住。'],
-    groin: ['皮拉利斯腰腹一紧，热顿住。', '皮拉利斯呼吸乱了，仍想靠近。', '皮拉利斯整个人绷住，像巢被碰到。'],
+  "16-monster": {
+    head: ["\u76AE\u62C9\u5229\u65AF\u9F99\u89D2\u4E00\u504F\uFF0C\u70ED\u5148\u6D8C\u4E0A\u6765\u3002", "\u76AE\u62C9\u5229\u65AF\u4F4E\u5934\u9760\u8FD1\uFF0C\u4E0D\u80AF\u9000\u592A\u8FDC\u3002", "\u76AE\u62C9\u5229\u65AF\u6574\u9897\u5934\u8FFD\u8FC7\u6765\uFF0C\u53C8\u987F\u4F4F\u3002"],
+    ear: ["\u76AE\u62C9\u5229\u65AF\u89D2\u540E\u7684\u9CDE\u8F7B\u8F7B\u4E00\u98A4\u3002", "\u76AE\u62C9\u5229\u65AF\u89D2\u5C16\u7EF7\u4F4F\uFF0C\u7FFC\u4E5F\u5F20\u5F00\u3002", "\u76AE\u62C9\u5229\u65AF\u628A\u5934\u538B\u4F4E\uFF0C\u50CF\u5B88\u4F4F\u5DE2\u53E3\u3002"],
+    face: ["\u76AE\u62C9\u5229\u65AF\u7728\u773C\uFF0C\u76EE\u5149\u4ECD\u9ECF\u7740\u3002", "\u76AE\u62C9\u5229\u65AF\u4FA7\u8FC7\u543B\u90E8\uFF0C\u70ED\u5374\u6CA1\u6536\u3002", "\u76AE\u62C9\u5229\u65AF\u5F00\u53E3\uFF0C\u50CF\u628A\u4EBA\u5708\u56DE\u5DE2\u91CC\u3002"],
+    chest: ["\u76AE\u62C9\u5229\u65AF\u80F8\u53E3\u4E00\u70ED\uFF0C\u8D77\u4F0F\u6BD4\u5F85\u673A\u660E\u663E\u3002", "\u76AE\u62C9\u5229\u65AF\u547C\u5438\u52A0\u5FEB\uFF0C\u4ECD\u60F3\u9760\u8FD1\u3002", "\u76AE\u62C9\u5229\u65AF\u80F8\u53E3\u5927\u8D77\u5927\u843D\uFF0C\u5360\u6709\u6B32\u5199\u5728\u9CDE\u4E0A\u3002"],
+    wing: ["\u76AE\u62C9\u5229\u65AF\u91D1\u7FFC\u8F7B\u8F7B\u4E00\u5C55\u3002", "\u76AE\u62C9\u5229\u65AF\u53CC\u7FFC\u5F20\u5F00\uFF0C\u50CF\u628A\u5DE2\u644A\u5F00\u3002", "\u76AE\u62C9\u5229\u65AF\u7FC5\u8180\u731B\u632F\uFF0C\u70ED\u98CE\u6251\u8FC7\u6765\u3002"],
+    thigh: ["\u76AE\u62C9\u5229\u65AF\u817F\u4FA7\u4E00\u8BA9\uFF0C\u53C8\u8D34\u56DE\u6765\u3002", "\u76AE\u62C9\u5229\u65AF\u91CD\u5FC3\u9760\u8FD1\uFF0C\u4E0D\u80AF\u8D70\u8FDC\u3002", "\u76AE\u62C9\u5229\u65AF\u9000\u534A\u6B65\uFF0C\u7FFC\u5374\u5148\u62E6\u4F4F\u3002"],
+    groin: ["\u76AE\u62C9\u5229\u65AF\u8170\u8179\u4E00\u7D27\uFF0C\u70ED\u987F\u4F4F\u3002", "\u76AE\u62C9\u5229\u65AF\u547C\u5438\u4E71\u4E86\uFF0C\u4ECD\u60F3\u9760\u8FD1\u3002", "\u76AE\u62C9\u5229\u65AF\u6574\u4E2A\u4EBA\u7EF7\u4F4F\uFF0C\u50CF\u5DE2\u88AB\u78B0\u5230\u3002"]
   },
-  '17-monster': {
-    head: ['塞莱斯特雾发轻轻一颤，像曲子停在灯前。', '塞莱斯特偏头，把没唱完的那句含住。', '塞莱斯特整颗头往后让，耳热起来。'],
-    ear: ['塞莱斯特发顶的雾轻轻一荡。', '塞莱斯特把头埋低，像卸了角色。', '塞莱斯特耳侧发热，那一句咬碎了。'],
-    face: ['塞莱斯特眨眼，面具似的静了一瞬。', '塞莱斯特别过脸，呼吸细而快。', '塞莱斯特开口，词却没唱破。'],
-    chest: ['塞莱斯特胸口轻轻一起，像咏叹调。', '塞莱斯特呼吸发紧，幅度仍收。', '塞莱斯特胸腔起伏乱了，仍把句子含住。'],
-    thigh: ['塞莱斯特腿侧一让，雾跟着荡。', '塞莱斯特重心换脚，仍像在台上。', '塞莱斯特退开，怕自己唱完。'],
-    groin: ['塞莱斯特腰线一紧，呼吸停半拍。', '塞莱斯特往后让，耳热更明显。', '塞莱斯特整个人收住，那一句没出口。'],
+  "17-monster": {
+    head: ["\u585E\u83B1\u65AF\u7279\u96FE\u53D1\u8F7B\u8F7B\u4E00\u98A4\uFF0C\u50CF\u66F2\u5B50\u505C\u5728\u706F\u524D\u3002", "\u585E\u83B1\u65AF\u7279\u504F\u5934\uFF0C\u628A\u6CA1\u5531\u5B8C\u7684\u90A3\u53E5\u542B\u4F4F\u3002", "\u585E\u83B1\u65AF\u7279\u6574\u9897\u5934\u5F80\u540E\u8BA9\uFF0C\u8033\u70ED\u8D77\u6765\u3002"],
+    ear: ["\u585E\u83B1\u65AF\u7279\u53D1\u9876\u7684\u96FE\u8F7B\u8F7B\u4E00\u8361\u3002", "\u585E\u83B1\u65AF\u7279\u628A\u5934\u57CB\u4F4E\uFF0C\u50CF\u5378\u4E86\u89D2\u8272\u3002", "\u585E\u83B1\u65AF\u7279\u8033\u4FA7\u53D1\u70ED\uFF0C\u90A3\u4E00\u53E5\u54AC\u788E\u4E86\u3002"],
+    face: ["\u585E\u83B1\u65AF\u7279\u7728\u773C\uFF0C\u9762\u5177\u4F3C\u7684\u9759\u4E86\u4E00\u77AC\u3002", "\u585E\u83B1\u65AF\u7279\u522B\u8FC7\u8138\uFF0C\u547C\u5438\u7EC6\u800C\u5FEB\u3002", "\u585E\u83B1\u65AF\u7279\u5F00\u53E3\uFF0C\u8BCD\u5374\u6CA1\u5531\u7834\u3002"],
+    chest: ["\u585E\u83B1\u65AF\u7279\u80F8\u53E3\u8F7B\u8F7B\u4E00\u8D77\uFF0C\u50CF\u548F\u53F9\u8C03\u3002", "\u585E\u83B1\u65AF\u7279\u547C\u5438\u53D1\u7D27\uFF0C\u5E45\u5EA6\u4ECD\u6536\u3002", "\u585E\u83B1\u65AF\u7279\u80F8\u8154\u8D77\u4F0F\u4E71\u4E86\uFF0C\u4ECD\u628A\u53E5\u5B50\u542B\u4F4F\u3002"],
+    thigh: ["\u585E\u83B1\u65AF\u7279\u817F\u4FA7\u4E00\u8BA9\uFF0C\u96FE\u8DDF\u7740\u8361\u3002", "\u585E\u83B1\u65AF\u7279\u91CD\u5FC3\u6362\u811A\uFF0C\u4ECD\u50CF\u5728\u53F0\u4E0A\u3002", "\u585E\u83B1\u65AF\u7279\u9000\u5F00\uFF0C\u6015\u81EA\u5DF1\u5531\u5B8C\u3002"],
+    groin: ["\u585E\u83B1\u65AF\u7279\u8170\u7EBF\u4E00\u7D27\uFF0C\u547C\u5438\u505C\u534A\u62CD\u3002", "\u585E\u83B1\u65AF\u7279\u5F80\u540E\u8BA9\uFF0C\u8033\u70ED\u66F4\u660E\u663E\u3002", "\u585E\u83B1\u65AF\u7279\u6574\u4E2A\u4EBA\u6536\u4F4F\uFF0C\u90A3\u4E00\u53E5\u6CA1\u51FA\u53E3\u3002"]
   },
-  '18-monster': {
-    head: ['卡穆伊狼首一扬，雷还在城外滚。', '卡穆伊低头盯人，鬃毛跟着炸。', '卡穆伊整颗头甩开，怒意是满的。'],
-    ear: ['卡穆伊狼耳猛地立直。', '卡穆伊双耳后抿，又不肯承认。', '卡穆伊飞机耳摊开，雷却先不落。'],
-    face: ['卡穆伊眨眼，目光仍冷。', '卡穆伊侧过狼吻，话还要问完。', '卡穆伊开口，胸口那道印记跟着亮。'],
-    chest: ['卡穆伊胸口一沉，呼吸加重。', '卡穆伊胸肌绷起，印记更亮。', '卡穆伊胸口大起大落，怒是公平的。'],
-    thigh: ['卡穆伊腿侧一沉，像钉进地里。', '卡穆伊重心压低，衣摆炸开。', '卡穆伊踏前，仍把话问完。'],
-    groin: ['卡穆伊腰腹猛地绷住。', '卡穆伊呼吸乱一线，仍不认软。', '卡穆伊整个人炸开，雷在胸口滚。'],
+  "18-monster": {
+    head: ["\u5361\u7A46\u4F0A\u72FC\u9996\u4E00\u626C\uFF0C\u96F7\u8FD8\u5728\u57CE\u5916\u6EDA\u3002", "\u5361\u7A46\u4F0A\u4F4E\u5934\u76EF\u4EBA\uFF0C\u9B03\u6BDB\u8DDF\u7740\u70B8\u3002", "\u5361\u7A46\u4F0A\u6574\u9897\u5934\u7529\u5F00\uFF0C\u6012\u610F\u662F\u6EE1\u7684\u3002"],
+    ear: ["\u5361\u7A46\u4F0A\u72FC\u8033\u731B\u5730\u7ACB\u76F4\u3002", "\u5361\u7A46\u4F0A\u53CC\u8033\u540E\u62BF\uFF0C\u53C8\u4E0D\u80AF\u627F\u8BA4\u3002", "\u5361\u7A46\u4F0A\u98DE\u673A\u8033\u644A\u5F00\uFF0C\u96F7\u5374\u5148\u4E0D\u843D\u3002"],
+    face: ["\u5361\u7A46\u4F0A\u7728\u773C\uFF0C\u76EE\u5149\u4ECD\u51B7\u3002", "\u5361\u7A46\u4F0A\u4FA7\u8FC7\u72FC\u543B\uFF0C\u8BDD\u8FD8\u8981\u95EE\u5B8C\u3002", "\u5361\u7A46\u4F0A\u5F00\u53E3\uFF0C\u80F8\u53E3\u90A3\u9053\u5370\u8BB0\u8DDF\u7740\u4EAE\u3002"],
+    chest: ["\u5361\u7A46\u4F0A\u80F8\u53E3\u4E00\u6C89\uFF0C\u547C\u5438\u52A0\u91CD\u3002", "\u5361\u7A46\u4F0A\u80F8\u808C\u7EF7\u8D77\uFF0C\u5370\u8BB0\u66F4\u4EAE\u3002", "\u5361\u7A46\u4F0A\u80F8\u53E3\u5927\u8D77\u5927\u843D\uFF0C\u6012\u662F\u516C\u5E73\u7684\u3002"],
+    thigh: ["\u5361\u7A46\u4F0A\u817F\u4FA7\u4E00\u6C89\uFF0C\u50CF\u9489\u8FDB\u5730\u91CC\u3002", "\u5361\u7A46\u4F0A\u91CD\u5FC3\u538B\u4F4E\uFF0C\u8863\u6446\u70B8\u5F00\u3002", "\u5361\u7A46\u4F0A\u8E0F\u524D\uFF0C\u4ECD\u628A\u8BDD\u95EE\u5B8C\u3002"],
+    groin: ["\u5361\u7A46\u4F0A\u8170\u8179\u731B\u5730\u7EF7\u4F4F\u3002", "\u5361\u7A46\u4F0A\u547C\u5438\u4E71\u4E00\u7EBF\uFF0C\u4ECD\u4E0D\u8BA4\u8F6F\u3002", "\u5361\u7A46\u4F0A\u6574\u4E2A\u4EBA\u70B8\u5F00\uFF0C\u96F7\u5728\u80F8\u53E3\u6EDA\u3002"]
   },
-  '19-monster': {
-    head: ['凯尔羽冠轻轻一点，次序还在。', '凯尔停住，声音仍不高。', '凯尔仍静，只把悲伤收得更清楚。'],
-    ear: ['凯尔羽冠一颤。', '凯尔头侧的羽轻轻贴平。', '凯尔仍淡，只把目光放低。'],
-    face: ['凯尔金眼眨了一下。', '凯尔侧过喙，把次序说完。', '凯尔仍平静，像星落之后。'],
-    chest: ['凯尔胸口只沉一线。', '凯尔呼吸略紧，幅度仍小。', '凯尔把气放回平静里。'],
-    wing: ['凯尔星翼轻轻一收。', '凯尔双翼调整风向，又拢住。', '凯尔翅膀展开一瞬，又回到次序。'],
-    thigh: ['凯尔腿侧一顿，白袍只晃一下。', '凯尔重心仍正。', '凯尔退开，仍把话说完。'],
-    groin: ['凯尔腰线轻轻一紧。', '凯尔停住，声音仍低。', '凯尔仍静，只把距离留出来。'],
+  "19-monster": {
+    head: ["\u51EF\u5C14\u7FBD\u51A0\u8F7B\u8F7B\u4E00\u70B9\uFF0C\u6B21\u5E8F\u8FD8\u5728\u3002", "\u51EF\u5C14\u505C\u4F4F\uFF0C\u58F0\u97F3\u4ECD\u4E0D\u9AD8\u3002", "\u51EF\u5C14\u4ECD\u9759\uFF0C\u53EA\u628A\u60B2\u4F24\u6536\u5F97\u66F4\u6E05\u695A\u3002"],
+    ear: ["\u51EF\u5C14\u7FBD\u51A0\u4E00\u98A4\u3002", "\u51EF\u5C14\u5934\u4FA7\u7684\u7FBD\u8F7B\u8F7B\u8D34\u5E73\u3002", "\u51EF\u5C14\u4ECD\u6DE1\uFF0C\u53EA\u628A\u76EE\u5149\u653E\u4F4E\u3002"],
+    face: ["\u51EF\u5C14\u91D1\u773C\u7728\u4E86\u4E00\u4E0B\u3002", "\u51EF\u5C14\u4FA7\u8FC7\u5599\uFF0C\u628A\u6B21\u5E8F\u8BF4\u5B8C\u3002", "\u51EF\u5C14\u4ECD\u5E73\u9759\uFF0C\u50CF\u661F\u843D\u4E4B\u540E\u3002"],
+    chest: ["\u51EF\u5C14\u80F8\u53E3\u53EA\u6C89\u4E00\u7EBF\u3002", "\u51EF\u5C14\u547C\u5438\u7565\u7D27\uFF0C\u5E45\u5EA6\u4ECD\u5C0F\u3002", "\u51EF\u5C14\u628A\u6C14\u653E\u56DE\u5E73\u9759\u91CC\u3002"],
+    wing: ["\u51EF\u5C14\u661F\u7FFC\u8F7B\u8F7B\u4E00\u6536\u3002", "\u51EF\u5C14\u53CC\u7FFC\u8C03\u6574\u98CE\u5411\uFF0C\u53C8\u62E2\u4F4F\u3002", "\u51EF\u5C14\u7FC5\u8180\u5C55\u5F00\u4E00\u77AC\uFF0C\u53C8\u56DE\u5230\u6B21\u5E8F\u3002"],
+    thigh: ["\u51EF\u5C14\u817F\u4FA7\u4E00\u987F\uFF0C\u767D\u888D\u53EA\u6643\u4E00\u4E0B\u3002", "\u51EF\u5C14\u91CD\u5FC3\u4ECD\u6B63\u3002", "\u51EF\u5C14\u9000\u5F00\uFF0C\u4ECD\u628A\u8BDD\u8BF4\u5B8C\u3002"],
+    groin: ["\u51EF\u5C14\u8170\u7EBF\u8F7B\u8F7B\u4E00\u7D27\u3002", "\u51EF\u5C14\u505C\u4F4F\uFF0C\u58F0\u97F3\u4ECD\u4F4E\u3002", "\u51EF\u5C14\u4ECD\u9759\uFF0C\u53EA\u628A\u8DDD\u79BB\u7559\u51FA\u6765\u3002"]
   },
-  '20-monster': {
-    head: ['科斯莫斯盔冠轻轻一点，仍站在门槛外。', '科斯莫斯停住，像核对坐标。', '科斯莫斯仍直，只把事说小。'],
-    ear: ['科斯莫斯盔翼轻轻一颤。', '科斯莫斯冠侧的铜羽贴平。', '科斯莫斯仍站得直，并不靠近。'],
-    face: ['科斯莫斯眼里的光闪了一下。', '科斯莫斯侧过铜面，钥匙轻碰环。', '科斯莫斯仍少话，只把目光收回。'],
-    chest: ['科斯莫斯胸口只略深一线。', '科斯莫斯呼吸稍紧，仍站直。', '科斯莫斯把气按住，很少写在胸口。'],
-    thigh: ['科斯莫斯腿侧一顿。', '科斯莫斯重心仍正。', '科斯莫斯退开，仍在门槛外。'],
-    groin: ['科斯莫斯腰甲轻轻一紧。', '科斯莫斯停住，像核对一步。', '科斯莫斯仍直，并不把事说大。'],
-  },
+  "20-monster": {
+    head: ["\u79D1\u65AF\u83AB\u65AF\u76D4\u51A0\u8F7B\u8F7B\u4E00\u70B9\uFF0C\u4ECD\u7AD9\u5728\u95E8\u69DB\u5916\u3002", "\u79D1\u65AF\u83AB\u65AF\u505C\u4F4F\uFF0C\u50CF\u6838\u5BF9\u5750\u6807\u3002", "\u79D1\u65AF\u83AB\u65AF\u4ECD\u76F4\uFF0C\u53EA\u628A\u4E8B\u8BF4\u5C0F\u3002"],
+    ear: ["\u79D1\u65AF\u83AB\u65AF\u76D4\u7FFC\u8F7B\u8F7B\u4E00\u98A4\u3002", "\u79D1\u65AF\u83AB\u65AF\u51A0\u4FA7\u7684\u94DC\u7FBD\u8D34\u5E73\u3002", "\u79D1\u65AF\u83AB\u65AF\u4ECD\u7AD9\u5F97\u76F4\uFF0C\u5E76\u4E0D\u9760\u8FD1\u3002"],
+    face: ["\u79D1\u65AF\u83AB\u65AF\u773C\u91CC\u7684\u5149\u95EA\u4E86\u4E00\u4E0B\u3002", "\u79D1\u65AF\u83AB\u65AF\u4FA7\u8FC7\u94DC\u9762\uFF0C\u94A5\u5319\u8F7B\u78B0\u73AF\u3002", "\u79D1\u65AF\u83AB\u65AF\u4ECD\u5C11\u8BDD\uFF0C\u53EA\u628A\u76EE\u5149\u6536\u56DE\u3002"],
+    chest: ["\u79D1\u65AF\u83AB\u65AF\u80F8\u53E3\u53EA\u7565\u6DF1\u4E00\u7EBF\u3002", "\u79D1\u65AF\u83AB\u65AF\u547C\u5438\u7A0D\u7D27\uFF0C\u4ECD\u7AD9\u76F4\u3002", "\u79D1\u65AF\u83AB\u65AF\u628A\u6C14\u6309\u4F4F\uFF0C\u5F88\u5C11\u5199\u5728\u80F8\u53E3\u3002"],
+    thigh: ["\u79D1\u65AF\u83AB\u65AF\u817F\u4FA7\u4E00\u987F\u3002", "\u79D1\u65AF\u83AB\u65AF\u91CD\u5FC3\u4ECD\u6B63\u3002", "\u79D1\u65AF\u83AB\u65AF\u9000\u5F00\uFF0C\u4ECD\u5728\u95E8\u69DB\u5916\u3002"],
+    groin: ["\u79D1\u65AF\u83AB\u65AF\u8170\u7532\u8F7B\u8F7B\u4E00\u7D27\u3002", "\u79D1\u65AF\u83AB\u65AF\u505C\u4F4F\uFF0C\u50CF\u6838\u5BF9\u4E00\u6B65\u3002", "\u79D1\u65AF\u83AB\u65AF\u4ECD\u76F4\uFF0C\u5E76\u4E0D\u628A\u4E8B\u8BF4\u5927\u3002"]
+  }
 };
-
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
-
 function spring() {
   return { x: 0, v: 0 };
 }
-
 function stepSpring(state, dt, omega, zeta) {
-  const steps = Math.max(1, Math.ceil(Math.max(dt, 0) / 0.008));
+  const steps = Math.max(1, Math.ceil(Math.max(dt, 0) / 8e-3));
   const h = Math.max(dt, 0) / steps;
   for (let i = 0; i < steps; i++) {
     const accel = -omega * omega * state.x - 2 * zeta * omega * state.v;
@@ -322,12 +330,14 @@ function stepSpring(state, dt, omega, zeta) {
     state.x += state.v * h;
   }
 }
-
+function isTouchRigId(id) {
+  return TOUCH_RIG_IDS.includes(id);
+}
 function maskFromImage(image, width, height) {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return { alpha: new Uint8Array(width * height), box: null };
   ctx.drawImage(image, 0, 0, width, height);
   const data = ctx.getImageData(0, 0, width, height).data;
@@ -335,7 +345,7 @@ function maskFromImage(image, width, height) {
   let x0 = width, y0 = height, x1 = 0, y1 = 0, count = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const a = data[(y * width + x) * 4 + 3];
+      const a = data[(y * width + x) * 4 + 3] ?? 0;
       alpha[y * width + x] = a;
       if (a < ALPHA_CUT) continue;
       count += 1;
@@ -347,25 +357,23 @@ function maskFromImage(image, width, height) {
   }
   return { alpha, box: count ? { x0, y0, x1, y1 } : null };
 }
-
 function sample(mask, width, height, x, y) {
   const px = Math.round(x), py = Math.round(y);
   if (!mask || px < 0 || py < 0 || px >= width || py >= height) return 0;
-  return mask[py * width + px];
+  return mask[py * width + px] ?? 0;
 }
-
 function unionMasks(masks, width, height) {
   const alpha = new Uint8Array(width * height);
   let x0 = width, y0 = height, x1 = 0, y1 = 0, count = 0;
   for (const mask of masks) {
     if (!mask) continue;
     for (let i = 0; i < alpha.length; i++) {
-      if (mask.alpha[i] > alpha[i]) alpha[i] = mask.alpha[i];
+      if ((mask.alpha[i] ?? 0) > (alpha[i] ?? 0)) alpha[i] = mask.alpha[i] ?? 0;
     }
   }
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (alpha[y * width + x] < ALPHA_CUT) continue;
+      if ((alpha[y * width + x] ?? 0) < ALPHA_CUT) continue;
       count += 1;
       if (x < x0) x0 = x;
       if (y < y0) y0 = y;
@@ -375,28 +383,23 @@ function unionMasks(masks, width, height) {
   }
   return { alpha, box: count ? { x0, y0, x1, y1 } : null };
 }
-
-export function genuineTail(meta) {
-  const layers = (meta?.zOrder || []).map(layer => layer.id);
-  return Boolean(meta?.tailBones) && layers.includes('tail');
+function genuineTail(meta) {
+  const layers = (meta?.zOrder || []).map((layer) => layer.id);
+  return Boolean(meta?.tailBones) && layers.includes("tail");
 }
-
-export function genuineWings(meta) {
-  const layers = (meta?.zOrder || []).map(layer => layer.id);
-  return layers.includes('wingLeft') || layers.includes('wingRight');
+function genuineWings(meta) {
+  const layers = (meta?.zOrder || []).map((layer) => layer.id);
+  return layers.includes("wingLeft") || layers.includes("wingRight");
 }
-
-export function buildHitModel(meta, images, width, height) {
-  const layers = {};
-  for (const layer of meta.zOrder || []) {
-    if (images[layer.id]) layers[layer.id] = maskFromImage(images[layer.id], width, height);
-  }
-  const headPivot = meta.pivots?.head?.pivotPx
-    || [Math.round((meta.pivots?.head?.pivot?.[0] ?? 0.48) * width), Math.round((meta.pivots?.head?.pivot?.[1] ?? 0.18) * height)];
+function assembleHitModel(meta, layers, width, height) {
+  const headPivot = meta.pivots?.head?.pivotPx ? [meta.pivots.head.pivotPx[0] ?? 0, meta.pivots.head.pivotPx[1] ?? 0] : [
+    Math.round((meta.pivots?.head?.pivot?.[0] ?? 0.48) * width),
+    Math.round((meta.pivots?.head?.pivot?.[1] ?? 0.18) * height)
+  ];
   const headMask = unionMasks([layers.head, layers.crownBack, layers.mane, layers.maneBack, layers.hairBack], width, height);
   const earMask = unionMasks([layers.earLeft, layers.earRight], width, height);
   const bodyMask = layers.body || { alpha: new Uint8Array(width * height), box: null };
-  const tailMask = genuineTail(meta) ? layers.tail : null;
+  const tailMask = genuineTail(meta) ? layers.tail ?? null : null;
   const wingMask = genuineWings(meta) ? unionMasks([layers.wingLeft, layers.wingRight], width, height) : null;
   const headBox = headMask.box || { x0: headPivot[0] - 70, y0: 20, x1: headPivot[0] + 70, y1: headPivot[1] + 20 };
   const bodyBox = bodyMask.box || { x0: width * 0.25, y0: height * 0.18, x1: width * 0.75, y1: height * 0.98 };
@@ -417,8 +420,8 @@ export function buildHitModel(meta, images, width, height) {
   const thighY0 = bodyBox.y0 + bodyH * 0.54;
   const thighY1 = bodyBox.y0 + bodyH * 0.84;
   const hasEarLayer = Boolean(layers.earLeft || layers.earRight);
-  const crestIds = new Set(['5-monster', '8-monster', '9-monster', '10-monster', '16-monster', '19-monster', '20-monster']);
-  const rigGuess = `${String(meta.zOrder?.[0]?.file || '').split('-monster')[0]}-monster`;
+  const crestIds = /* @__PURE__ */ new Set(["5-monster", "8-monster", "9-monster", "10-monster", "16-monster", "19-monster", "20-monster"]);
+  const rigGuess = `${String(meta.zOrder?.[0]?.file || "").split("-monster")[0]}-monster`;
   const hasCrest = !hasEarLayer && crestIds.has(rigGuess);
   const chestY0 = chestCy - chestRy;
   const chestY1 = chestCy + chestRy;
@@ -426,38 +429,87 @@ export function buildHitModel(meta, images, width, height) {
   const groinY1 = groinCy + groinRy;
   const chestHalf = chestRx;
   const groinHalf = groinRx;
-
-  const zones = ['head', 'face', 'chest', 'thigh', 'groin'];
-  if (hasEarLayer || hasCrest) zones.splice(1, 0, 'ear');
-  if (tailMask) zones.push('tail');
-  if (wingMask) zones.push('wing');
-
+  const zones = ["head", "face", "chest", "thigh", "groin"];
+  if (hasEarLayer || hasCrest) zones.splice(1, 0, "ear");
+  if (tailMask) zones.push("tail");
+  if (wingMask) zones.push("wing");
   const model = {
-    width, height, layers, headMask, earMask, bodyMask, tailMask, wingMask,
-    headPivot, headBox, bodyBox, faceTop, faceBot, faceHalf, faceCx,
-    chestY0, chestY1, groinY0, groinY1, thighY0, thighY1, chestCx, chestCy, chestRx, chestRy, chestHalf,
-    groinCx, groinCy, groinRx, groinRy, groinHalf,
-    hasEarLayer, hasCrest, zones,
+    width,
+    height,
+    layers,
+    headMask,
+    earMask,
+    bodyMask,
+    tailMask,
+    wingMask,
+    headPivot,
+    headBox,
+    bodyBox,
+    faceTop,
+    faceBot,
+    faceHalf,
+    faceCx,
+    chestY0,
+    chestY1,
+    groinY0,
+    groinY1,
+    thighY0,
+    thighY1,
+    chestCx,
+    chestCy,
+    chestRx,
+    chestRy,
+    chestHalf,
+    groinCx,
+    groinCy,
+    groinRx,
+    groinRy,
+    groinHalf,
+    hasEarLayer,
+    hasCrest,
+    zones,
+    hit: () => null,
+    samples: {},
+    sample: () => null
   };
-  model.hit = (x, y) => hitTest(model, x, y);
-  model.samples = {};
+  model.hit = (x, y) => hitNear(model, x, y);
   for (const zone of zones) model.samples[zone] = sampleZone(model, zone);
-  model.sample = zone => model.samples[zone] || sampleZone(model, zone);
+  model.sample = (zone) => model.samples[zone] || sampleZone(model, zone);
   return model;
 }
-
+var HIT_SLOP = 8;
+function hitNear(model, x, y) {
+  const direct = hitTest(model, x, y);
+  if (direct) return direct;
+  for (let radius = 1; radius <= HIT_SLOP; radius++) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
+        const zone = hitTest(model, x + dx, y + dy);
+        if (zone) return zone;
+      }
+    }
+  }
+  return null;
+}
+function buildHitModel(meta, images, width, height) {
+  const layers = {};
+  for (const layer of meta.zOrder || []) {
+    const image = images[layer.id];
+    if (image) layers[layer.id] = maskFromImage(image, width, height);
+  }
+  return assembleHitModel(meta, layers, width, height);
+}
 function inEllipse(x, y, cx, cy, rx, ry) {
   const dx = (x - cx) / Math.max(1, rx);
   const dy = (y - cy) / Math.max(1, ry);
   return dx * dx + dy * dy <= 1;
 }
-
 function inFace(model, x, y) {
   const cy = (model.faceTop + model.faceBot) / 2;
   const ry = Math.max(18, (model.faceBot - model.faceTop) / 2);
   return inEllipse(x, y, model.faceCx, cy, model.faceHalf, ry);
 }
-
 function hitTest(model, x, y) {
   const { width, height } = model;
   const earA = sample(model.earMask?.alpha, width, height, x, y);
@@ -465,35 +517,31 @@ function hitTest(model, x, y) {
   const bodyA = sample(model.bodyMask?.alpha, width, height, x, y);
   const tailA = sample(model.tailMask?.alpha, width, height, x, y);
   const wingA = sample(model.wingMask?.alpha, width, height, x, y);
-
-  if (earA >= ALPHA_CUT) return 'ear';
-  if (headA >= ALPHA_CUT && inFace(model, x, y)) return 'face';
-  if ((model.hasEarLayer || model.hasCrest)
-    && headA >= ALPHA_CUT && y <= Math.max(model.faceTop + 8, model.headBox.y0 + (model.headBox.y1 - model.headBox.y0) * 0.42)
-    && !inFace(model, x, y)) return 'ear';
-  if (wingA >= ALPHA_CUT && bodyA < ALPHA_CUT && headA < ALPHA_CUT) return 'wing';
-  if (tailA >= ALPHA_CUT && bodyA < ALPHA_CUT && headA < ALPHA_CUT) return 'tail';
+  if (earA >= ALPHA_CUT) return "ear";
+  if (headA >= ALPHA_CUT && inFace(model, x, y)) return "face";
+  if ((model.hasEarLayer || model.hasCrest) && headA >= ALPHA_CUT && y <= Math.max(model.faceTop + 8, model.headBox.y0 + (model.headBox.y1 - model.headBox.y0) * 0.42) && !inFace(model, x, y)) return "ear";
+  if (wingA >= ALPHA_CUT && bodyA < ALPHA_CUT && headA < ALPHA_CUT) return "wing";
+  if (tailA >= ALPHA_CUT && bodyA < ALPHA_CUT && headA < ALPHA_CUT) return "tail";
   if (bodyA >= ALPHA_CUT) {
-    if (inEllipse(x, y, model.groinCx, model.groinCy, model.groinRx, model.groinRy)) return 'groin';
-    if (inEllipse(x, y, model.chestCx, model.chestCy, model.chestRx, model.chestRy)) return 'chest';
-    if (y >= model.thighY0 && y <= model.thighY1) return 'thigh';
+    if (inEllipse(x, y, model.groinCx, model.groinCy, model.groinRx, model.groinRy)) return "groin";
+    if (inEllipse(x, y, model.chestCx, model.chestCy, model.chestRx, model.chestRy)) return "chest";
+    if (y >= model.thighY0 && y <= model.thighY1) return "thigh";
   }
-  if (headA >= ALPHA_CUT) return 'head';
-  if (wingA >= ALPHA_CUT) return 'wing';
-  if (tailA >= ALPHA_CUT) return 'tail';
+  if (headA >= ALPHA_CUT) return "head";
+  if (wingA >= ALPHA_CUT) return "wing";
+  if (tailA >= ALPHA_CUT) return "tail";
   return null;
 }
-
 function sampleZone(model, zone) {
   const { width, height } = model;
   let best = null;
-  let bestScore = -1;
+  let bestScore = Number.NEGATIVE_INFINITY;
   for (let y = 8; y < height - 8; y += 4) {
     for (let x = 8; x < width - 8; x += 4) {
       if (hitTest(model, x, y) !== zone) continue;
-      const score = zone === 'face' || zone === 'chest' || zone === 'groin'
-        ? 40 - Math.abs(x - model.chestCx) * 0.02
-        : 1;
+      const cx = zone === "face" ? model.faceCx : zone === "chest" ? model.chestCx : zone === "groin" ? model.groinCx : model.width / 2;
+      const cy = zone === "face" ? (model.faceTop + model.faceBot) / 2 : zone === "chest" ? model.chestCy : zone === "groin" ? model.groinCy : zone === "thigh" ? (model.thighY0 + model.thighY1) / 2 : model.height / 2;
+      const score = -((x - cx) * (x - cx) + (y - cy) * (y - cy));
       if (score > bestScore) {
         bestScore = score;
         best = { x, y };
@@ -502,9 +550,8 @@ function sampleZone(model, zone) {
   }
   return best;
 }
-
-export function createTouchRuntime(rigId) {
-  const persona = PERSONAS[rigId] || PERSONAS['1-monster'];
+function createTouchRuntime(rigId) {
+  const persona = personaOf(rigId);
   return {
     rigId,
     persona,
@@ -513,7 +560,7 @@ export function createTouchRuntime(rigId) {
     comboUntil: 0,
     coolUntil: 0,
     clock: 0,
-    note: '',
+    note: "",
     zone: null,
     lastImpulse: null,
     mouth: 0,
@@ -525,15 +572,13 @@ export function createTouchRuntime(rigId) {
     headDy: spring(),
     chest: spring(),
     hip: spring(),
-    lean: spring(),
+    lean: spring()
   };
 }
-
-export function touchBreathBoost(runtime) {
+function touchBreathBoost(runtime) {
   return { rate: runtime.breathRate, amp: runtime.breathAmp };
 }
-
-export function stepTouchRuntime(runtime, dt) {
+function stepTouchRuntime(runtime, dt) {
   runtime.clock += dt;
   stepSpring(runtime.headRot, dt, 11.5, 0.62);
   stepSpring(runtime.headDy, dt, 10.4, 0.64);
@@ -548,8 +593,7 @@ export function stepTouchRuntime(runtime, dt) {
     runtime.comboZone = null;
   }
 }
-
-export function applyTouchTap(runtime, zone, now = runtime.clock) {
+function applyTouchTap(runtime, zone, now = runtime.clock) {
   if (!zone) return null;
   const persona = runtime.persona;
   const motion = KIND_MOTION[persona.kind][zone] || KIND_MOTION.stoic[zone] || {};
@@ -570,48 +614,69 @@ export function applyTouchTap(runtime, zone, now = runtime.clock) {
     runtime.mouth = motion.mouth;
     runtime.mouthUntil = now + 0.42 + combo * 0.08;
   }
-  runtime.blink = Boolean(motion.blink) || zone === 'face' || zone === 'head';
+  runtime.blink = Boolean(motion.blink) || zone === "face" || zone === "head";
   runtime.breathRate = persona.breath.rate * scale;
   runtime.breathAmp = persona.breath.amp * scale;
-  const notes = NOTES[runtime.rigId]?.[zone] || NOTES['1-monster'][zone] || ['碰到了。', '又碰到了。', '再碰就过分了。'];
-  const name = CAST_NAMES[runtime.rigId] || '';
+  const fallbackNotes = ["\u78B0\u5230\u4E86\u3002", "\u53C8\u78B0\u5230\u4E86\u3002", "\u518D\u78B0\u5C31\u8FC7\u5206\u4E86\u3002"];
+  const notes = (isTouchRigId(runtime.rigId) ? NOTES[runtime.rigId]?.[zone] : void 0) || NOTES["1-monster"][zone] || fallbackNotes;
+  const name = isTouchRigId(runtime.rigId) ? CAST_NAMES[runtime.rigId] : "";
   runtime.zone = zone;
-  runtime.note = `${ZONE_LABELS[zone]} · ${notes[combo - 1]}`;
+  runtime.note = `${ZONE_LABELS[zone]} \xB7 ${notes[combo - 1]}`;
   runtime.lastImpulse = {
-    zone, combo, scale, name,
+    zone,
+    combo,
+    scale,
+    name,
     ear: (motion.twitch || 0) * scale,
     airplane: (motion.airplane || 0) * scale,
     tail: (motion.tail || 0) * scale,
     wing: (motion.wing || 0) * scale,
-    cloth: 4.5 * scale,
+    cloth: 4.5 * scale
   };
   return runtime.lastImpulse;
 }
-
-export function clientToArt(event, canvas, width, height) {
+function clientToArt(event, canvas, width, height) {
   const rect = canvas.getBoundingClientRect();
   const s = Math.min(rect.width / width, rect.height / height) * 0.98;
   const ox = (rect.width - width * s) / 2;
   const oy = (rect.height - height * s) / 2;
   return {
     x: (event.clientX - rect.left - ox) / s,
-    y: (event.clientY - rect.top - oy) / s,
+    y: (event.clientY - rect.top - oy) / s
   };
 }
-
-export function artToClient(canvas, width, height, x, y) {
+function artToClient(canvas, width, height, x, y) {
   const rect = canvas.getBoundingClientRect();
   const s = Math.min(rect.width / width, rect.height / height) * 0.98;
   const ox = (rect.width - width * s) / 2;
   const oy = (rect.height - height * s) / 2;
   return { x: rect.left + ox + x * s, y: rect.top + oy + y * s };
 }
-
-export function drawHitOverlay(ctx, model, scale) {
+function paddedCanvasToArt(clientX, clientY, rect, width, height, padX, padY) {
+  const imgW = rect.width / (1 + padX * 2);
+  const imgH = rect.height / (1 + padY);
+  const dx = (rect.width - imgW) / 2;
+  const dy = rect.height - imgH;
+  return {
+    x: (clientX - rect.left - dx) / Math.max(1e-6, imgW) * width,
+    y: (clientY - rect.top - dy) / Math.max(1e-6, imgH) * height
+  };
+}
+function artToPaddedCanvas(rect, width, height, padX, padY, x, y) {
+  const imgW = rect.width / (1 + padX * 2);
+  const imgH = rect.height / (1 + padY);
+  const dx = (rect.width - imgW) / 2;
+  const dy = rect.height - imgH;
+  return {
+    x: rect.left + dx + x / Math.max(1e-6, width) * imgW,
+    y: rect.top + dy + y / Math.max(1e-6, height) * imgH
+  };
+}
+function drawHitOverlay(ctx, model, scale) {
   if (!ctx || !model) return;
   const step = 2;
   for (const zone of model.zones) {
-    ctx.fillStyle = ZONE_COLORS[zone] || 'rgba(255,255,255,0.2)';
+    ctx.fillStyle = ZONE_COLORS[zone] || "rgba(255,255,255,0.2)";
     for (let y = 0; y < model.height; y += step) {
       for (let x = 0; x < model.width; x += step) {
         if (hitTest(model, x, y) !== zone) continue;
@@ -622,20 +687,48 @@ export function drawHitOverlay(ctx, model, scale) {
     if (!point) continue;
     ctx.font = `${Math.max(11, 13 / scale)}px sans-serif`;
     ctx.lineWidth = 3 / scale;
-    ctx.strokeStyle = 'rgba(18,16,12,0.85)';
-    ctx.fillStyle = '#fff4d8';
+    ctx.strokeStyle = "rgba(18,16,12,0.85)";
+    ctx.fillStyle = "#fff4d8";
     const label = ZONE_LABELS[zone];
     ctx.strokeText(label, point.x + 6, point.y - 6);
     ctx.fillText(label, point.x + 6, point.y - 6);
   }
 }
-
-export function applyTouchMouth(mouth, talking, runtime) {
-  if (talking || !runtime?.mouth) return mouth;
+function applyTouchMouth(mouth, talking, runtime) {
+  const current = [mouth[0] ?? 0, mouth[1] ?? 0, mouth[2] ?? 0];
+  if (talking || !runtime?.mouth) return current;
   if (runtime.mouth >= 2) return [0, 0, 1];
   return [0, 1, 0];
 }
-
-export function personaOf(rigId) {
-  return PERSONAS[rigId] || PERSONAS['1-monster'];
+function personaOf(rigId) {
+  return isTouchRigId(rigId) ? PERSONAS[rigId] : PERSONAS["1-monster"];
 }
+function touchNotes(rigId, zone) {
+  if (isTouchRigId(rigId) && NOTES[rigId][zone]) return NOTES[rigId][zone];
+  return NOTES["1-monster"][zone] ?? [];
+}
+function touchCastName(rigId) {
+  return isTouchRigId(rigId) ? CAST_NAMES[rigId] : "";
+}
+export {
+  TOUCH_RIG_IDS,
+  ZONE_COLORS,
+  ZONE_LABELS,
+  applyTouchMouth,
+  applyTouchTap,
+  artToClient,
+  artToPaddedCanvas,
+  assembleHitModel,
+  buildHitModel,
+  clientToArt,
+  createTouchRuntime,
+  drawHitOverlay,
+  genuineTail,
+  genuineWings,
+  paddedCanvasToArt,
+  personaOf,
+  stepTouchRuntime,
+  touchBreathBoost,
+  touchCastName,
+  touchNotes
+};
