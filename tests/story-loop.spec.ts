@@ -38,6 +38,8 @@ test('a new level opens on its chapter, then a clear walks into the next one', a
   await page.clock.runFor(4000);
   await expect(story).toBeVisible();
   await expect(page.locator('#avg-meta')).toContainText('解封');
+  await expect(page.locator('#avg-bg')).toHaveAttribute('src', /review\/backgrounds\/1-bg-clear\.webp/);
+  await expect(page.locator('#avg-figure-slot')).not.toHaveClass(/is-off/);
   await expect(page.locator('#avg-skip-all')).toBeVisible();
   await skipAvg(page);
   await expect(page.locator('#level-title')).toContainText('临别赠物');
