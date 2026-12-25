@@ -104,7 +104,7 @@ export const FORMAL_CG_IN_GAME: readonly number[] = [];
 /** Review-page file for a chapter formal CG. Live playback uses this only when the chapter is in `FORMAL_CG_IN_GAME`. */
 export function formalCgFile(chapterId: number, slot: StageSlot, variant: CgVariant = 1): string | null {
   if (chapterId !== 1) return null;
-  const suffix = variant === 2 ? '-2' : '';
+  const suffix = variant === 2 ? '-diff' : '';
   return `cg/1/${slot}-monster${suffix}.webp`;
 }
 
