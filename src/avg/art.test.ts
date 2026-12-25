@@ -22,11 +22,11 @@ describe('formal chapter CGs', () => {
 
   it('still names the six Chapter 1 monster-form review plates', () => {
     expect(formalCgFile(1, 'meet')).toBe('cg/1/meet-monster.webp');
-    expect(formalCgFile(1, 'meet', 2)).toBe('cg/1/meet-monster-2.webp');
+    expect(formalCgFile(1, 'meet', 2)).toBe('cg/1/meet-monster-diff.webp');
     expect(formalCgFile(1, 'gift')).toBe('cg/1/gift-monster.webp');
-    expect(formalCgFile(1, 'gift', 2)).toBe('cg/1/gift-monster-2.webp');
+    expect(formalCgFile(1, 'gift', 2)).toBe('cg/1/gift-monster-diff.webp');
     expect(formalCgFile(1, 'hidden')).toBe('cg/1/hidden-monster.webp');
-    expect(formalCgFile(1, 'hidden', 2)).toBe('cg/1/hidden-monster-2.webp');
+    expect(formalCgFile(1, 'hidden', 2)).toBe('cg/1/hidden-monster-diff.webp');
     expect(formalCgFile(2, 'meet')).toBeNull();
   });
 

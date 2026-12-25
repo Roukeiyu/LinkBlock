@@ -135,18 +135,18 @@ test('chapter 1 monster-form gallery keeps placeholder plates', async ({ page })
 
 test('review-page Chapter 1 monster-form CG files remain available', async ({ page }) => {
   for (const file of [
-    'meet-monster.webp', 'meet-monster-2.webp',
-    'gift-monster.webp', 'gift-monster-2.webp',
-    'hidden-monster.webp', 'hidden-monster-2.webp',
+    'meet-monster.webp', 'meet-monster-diff.webp',
+    'gift-monster.webp', 'gift-monster-diff.webp',
+    'hidden-monster.webp', 'hidden-monster-diff.webp',
   ]) {
     const response = await page.request.get(`/cg/1/${file}`);
     expect(response.status(), file).toBe(200);
     expect(response.headers()['content-type'] ?? '', file).toMatch(/image\/webp/);
   }
   for (const file of [
-    'meet-human.webp', 'meet-human-2.webp',
-    'gift-human.webp', 'gift-human-2.webp',
-    'hidden-human.webp', 'hidden-human-2.webp',
+    'meet-human.webp', 'meet-human-diff.webp',
+    'gift-human.webp', 'gift-human-diff.webp',
+    'hidden-human.webp', 'hidden-human-diff.webp',
   ]) {
     const response = await page.request.get(`/cg/1/${file}`);
     expect(response.headers()['content-type'] ?? '', file).not.toMatch(/image\/webp/);

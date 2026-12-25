@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { imageDimensions } from './image-dimensions.mjs';
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const bundle = await build({ entryPoints: [resolve(root, 'src/levels.ts')], bundle: true,
@@ -56,11 +56,15 @@ for (const level of LEVELS) {
     if (!character || !background) errors.push(`${file}: mask must contain both character and background`);
   }
 }
-for (const scene of ['meet', 'gift', 'hidden']) {
-  for (const suffix of ['', '-2']) {
-    const file = `cg/1/${scene}-monster${suffix}.webp`;
-    const { width, height } = imageDimensions(resolve(root, 'public', file));
-    if (width !== 1536 || height !== 1024) errors.push(`${file}: ${width} × ${height}; expected 1536 × 1024`);
+const cgRoot = resolve(root, 'public/cg');
+if (existsSync(cgRoot)) {
+  for (const chapter of readdirSync(cgRoot).filter(name => /^\d+$/.test(name)).sort((a, b) => Number(a) - Number(b))) {
+    const folder = resolve(cgRoot, chapter);
+    for (const name of readdirSync(folder).filter(file => /^[a-z0-9]+-monster(?:-diff)?\.webp$/.test(file)).sort()) {
+      const file = `cg/${chapter}/${name}`;
+      const { width, height } = imageDimensions(resolve(root, 'public', file));
+      if (width !== 1600 || height !== 1200) errors.push(`${file}: ${width} × ${height}; expected 1600 × 1200`);
+    }
   }
 }
 if (errors.length) throw new Error(`Artwork canvas mismatch:\n${errors.join('\n')}`);
