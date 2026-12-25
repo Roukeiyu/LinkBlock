@@ -10,11 +10,11 @@ const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 const TACHIE_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const TACHIE_MONSTER_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const TACHIE_CARD_COUNT = TACHIE_LEVELS.length + TACHIE_OUTFIT_LEVELS.length * 2;
-/** Formal CG cards currently installed under public/cg: Chapters 1–9 and 11–13. Chapter 12 has the hidden pair only. */
-const FORMAL_CG_CHAPTERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13] as const;
+/** Formal CG cards currently installed under public/cg: Chapters 1–20, three monster-form slots each. */
+const FORMAL_CG_CHAPTERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] as const;
 const FORMAL_CG_SCENES = ['meet', 'gift', 'hidden'] as const;
 const FORMAL_CG_SCENES_BY_CHAPTER = Object.fromEntries(
-  FORMAL_CG_CHAPTERS.map(chapter => [chapter, chapter === 12 ? (['hidden'] as const) : FORMAL_CG_SCENES]),
+  FORMAL_CG_CHAPTERS.map(chapter => [chapter, FORMAL_CG_SCENES]),
 ) as Record<(typeof FORMAL_CG_CHAPTERS)[number], readonly (typeof FORMAL_CG_SCENES)[number][]>;
 const FORMAL_CG_BASE_FILES = FORMAL_CG_CHAPTERS.flatMap(chapter => FORMAL_CG_SCENES_BY_CHAPTER[chapter].map(scene => `cg/${chapter}/${scene}-monster.webp`));
 const FORMAL_CG_CARD_COUNT = FORMAL_CG_BASE_FILES.length;
@@ -868,7 +868,7 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
       await expect(page.locator('#levels figure[data-image-type="cg"]')).toHaveCount(FORMAL_CG_CARD_COUNT);
       const cgFiles = await page.locator('#levels figure[data-image-type="cg"] .file').allTextContents();
       expect(cgFiles).toEqual(FORMAL_CG_BASE_FILES);
-      expect(readFileSync(resolve('public/review/rewards.html'), 'utf8')).not.toMatch(/cg\/(?:[1-9]|1[1-3])\/(?:meet|gift|hidden)-human/);
+      expect(readFileSync(resolve('public/review/rewards.html'), 'utf8')).not.toMatch(/cg\/(?:[1-9]|1[0-9]|20)\/(?:meet|gift|hidden)-human/);
     }
     // Trigger lazy assets, including the final chapters below the viewport.
     const broken = await page.locator('#levels img').evaluateAll(async images => {
@@ -945,7 +945,8 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
   });
 }
 
-test('rewards review 正式CG lists and renders the Chapter 1–9 and 11–13 monster-form plates', async ({ page }) => {
+test('rewards review 正式CG lists and renders the Chapter 1–20 monster-form plates', async ({ page }) => {
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/review/rewards.html');
@@ -1001,7 +1002,7 @@ test('rewards review 正式CG lists and renders the Chapter 1–9 and 11–13 mo
   await page.locator('#viewer-cg-tools').getByRole('button', { name: '底图', exact: true }).click();
   await expect(page.locator('#download')).toHaveAttribute('href', new URL(reviewed('cg/1/meet-monster.webp'), page.url()).href);
   await page.locator('#close').click();
-  for (const chapter of [2, 3, 4, 5, 6, 7, 8, 9, 11, 13] as const) {
+  for (const chapter of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] as const) {
     await page.locator('#level-filter').selectOption(String(chapter));
     const chapterCards = page.locator(`#levels section[data-level="${chapter}"] figure[data-image-type="cg"]:visible`);
     await expect(chapterCards).toHaveCount(FORMAL_CG_SCENES.length);
@@ -1025,23 +1026,6 @@ test('rewards review 正式CG lists and renders the Chapter 1–9 and 11–13 mo
     await expect.poll(() => page.locator('#full').evaluate((image: HTMLImageElement) => image.naturalHeight)).toBe(1200);
     await page.locator('#close').click();
   }
-  await page.locator('#level-filter').selectOption('12');
-  const chapterTwelveCards = page.locator('#levels section[data-level="12"] figure[data-image-type="cg"]:visible');
-  await expect(chapterTwelveCards).toHaveCount(1);
-  const chapterTwelveHidden = chapterTwelveCards.first();
-  await expect(chapterTwelveHidden.locator('.file')).toHaveText('cg/12/hidden-monster.webp');
-  await expect(chapterTwelveHidden).toHaveAttribute('data-cg-frame', 'full');
-  await chapterTwelveHidden.getByRole('button', { name: '16:9 缓动预览', exact: true }).click();
-  await expect(chapterTwelveHidden).toHaveAttribute('data-cg-frame', 'pan');
-  await chapterTwelveHidden.getByRole('button', { name: '差分', exact: true }).click();
-  await expect(chapterTwelveHidden.locator('.file')).toHaveText('cg/12/hidden-monster-diff.webp');
-  await chapterTwelveHidden.locator(':scope > button').click();
-  await expect(page.locator('#viewer')).toBeVisible();
-  await expect(page.locator('#full')).toHaveAttribute('src', reviewed('cg/12/hidden-monster.webp'));
-  await expect(page.locator('#full-diff')).toHaveAttribute('src', reviewed('cg/12/hidden-monster-diff.webp'));
-  await expect.poll(() => page.locator('#full').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1600);
-  await expect.poll(() => page.locator('#full').evaluate((image: HTMLImageElement) => image.naturalHeight)).toBe(1200);
-  await page.locator('#close').click();
   expect(errors).toEqual([]);
 });
 
@@ -1200,7 +1184,7 @@ test('loads visible previews first, then retains all forms for later comparisons
     await expect.poll(() => completed.size, { timeout: 30000 }).toBe(previewCount);
     const before = await page.evaluate(() => (window as any).__previewImagesCreated);
     expect(before).toBe(previewCount);
-    expect([...completed].some(path => /\/(?:[1-9]|1[1-3])-cg-/.test(path))).toBe(false);
+    expect([...completed].some(path => /\/(?:[1-9]|1[0-9]|20)-cg-/.test(path))).toBe(false);
     await page.locator('#levels section').last().scrollIntoViewIfNeeded();
     await page.locator('#form-toggle').click();
     const last = page.locator('#levels section').last().locator('figure:visible img').last();
