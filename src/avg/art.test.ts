@@ -38,6 +38,15 @@ describe('formal chapter CGs', () => {
     expect(stageCgPath(9, 'meet')).toBe(LEVELS[8].restored);
     expect(stageCgPath(9, 'gift', true)).toBe('monster/9/ninety.webp');
     expect(stageCgPath(9, 'hidden', true, 2)).toBe('monster/9/perfect.webp');
+    expect(stageCgPath(11, 'meet')).toBe(LEVELS[10].restored);
+    expect(stageCgPath(11, 'gift', true)).toBe('monster/11/ninety.webp');
+    expect(stageCgPath(11, 'hidden', true, 2)).toBe('monster/11/perfect.webp');
+    expect(stageCgPath(12, 'meet')).toBe(LEVELS[11].restored);
+    expect(stageCgPath(12, 'gift', true)).toBe('monster/12/ninety.webp');
+    expect(stageCgPath(12, 'hidden', true, 2)).toBe('monster/12/perfect.webp');
+    expect(stageCgPath(13, 'meet')).toBe(LEVELS[12].restored);
+    expect(stageCgPath(13, 'gift', true)).toBe('monster/13/ninety.webp');
+    expect(stageCgPath(13, 'hidden', true, 2)).toBe('monster/13/perfect.webp');
     expect(stageCgPath(14, 'meet')).toBe(LEVELS[13].restored);
     expect(stageCgPath(14, 'gift', true)).toBe('monster/14/ninety.webp');
     expect(stageCgPath(14, 'hidden', true, 2)).toBe('monster/14/perfect.webp');
@@ -48,8 +57,8 @@ describe('formal chapter CGs', () => {
     expect(stageCgPath(20, 'hidden', true, 2)).toBe('monster/20/perfect.webp');
   });
 
-  it('still names the Chapter 1–9 and 14–15 monster-form review plates', () => {
-    for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15] as const) {
+  it('still names the Chapter 1–9 and 11–15 monster-form review plates', () => {
+    for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15] as const) {
       expect(formalCgFile(chapter, 'meet')).toBe(`cg/${chapter}/meet-monster.webp`);
       expect(formalCgFile(chapter, 'meet', 2)).toBe(`cg/${chapter}/meet-monster-diff.webp`);
       expect(formalCgFile(chapter, 'gift')).toBe(`cg/${chapter}/gift-monster.webp`);
@@ -58,7 +67,7 @@ describe('formal chapter CGs', () => {
       expect(formalCgFile(chapter, 'hidden', 2)).toBe(`cg/${chapter}/hidden-monster-diff.webp`);
     }
     expect(formalCgFile(10, 'meet')).toBeNull();
-    expect(formalCgFile(13, 'meet')).toBeNull();
+    expect(formalCgFile(16, 'meet')).toBeNull();
   });
 
   it('does not mark any live-game scene or gallery reward as a formal CG', () => {
@@ -93,6 +102,15 @@ describe('formal chapter CGs', () => {
     expect(hasFormalCg(9, 'meetClear', 'monster')).toBe(false);
     expect(hasFormalCg(9, 'giftClear', 'monster')).toBe(false);
     expect(hasFormalCg(9, 'hiddenClear', 'monster')).toBe(false);
+    expect(hasFormalCg(11, 'meetClear', 'monster')).toBe(false);
+    expect(hasFormalCg(11, 'giftClear', 'monster')).toBe(false);
+    expect(hasFormalCg(11, 'hiddenClear', 'monster')).toBe(false);
+    expect(hasFormalCg(12, 'meetClear', 'monster')).toBe(false);
+    expect(hasFormalCg(12, 'giftClear', 'monster')).toBe(false);
+    expect(hasFormalCg(12, 'hiddenClear', 'monster')).toBe(false);
+    expect(hasFormalCg(13, 'meetClear', 'monster')).toBe(false);
+    expect(hasFormalCg(13, 'giftClear', 'monster')).toBe(false);
+    expect(hasFormalCg(13, 'hiddenClear', 'monster')).toBe(false);
     expect(hasFormalCg(14, 'meetClear', 'monster')).toBe(false);
     expect(hasFormalCg(14, 'giftClear', 'monster')).toBe(false);
     expect(hasFormalCg(14, 'hiddenClear', 'monster')).toBe(false);
@@ -109,6 +127,9 @@ describe('formal chapter CGs', () => {
     expect(hasFormalCgReward(7, true)).toBe(false);
     expect(hasFormalCgReward(8, true)).toBe(false);
     expect(hasFormalCgReward(9, true)).toBe(false);
+    expect(hasFormalCgReward(11, true)).toBe(false);
+    expect(hasFormalCgReward(12, true)).toBe(false);
+    expect(hasFormalCgReward(13, true)).toBe(false);
     expect(hasFormalCgReward(14, true)).toBe(false);
     expect(hasFormalCgReward(15, true)).toBe(false);
     expect(scenePlate(1, 'meetClear', { text: '解封' }).background).toBe(LEVELS[0].restored);
@@ -131,6 +152,9 @@ describe('formal chapter CGs', () => {
     expect(scenePlate(8, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/8/ninety.webp');
     expect(scenePlate(9, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/9/restored.webp');
     expect(scenePlate(9, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/9/perfect.webp');
+    expect(scenePlate(11, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/11/restored.webp');
+    expect(scenePlate(12, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/12/perfect.webp');
+    expect(scenePlate(13, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/13/ninety.webp');
     expect(scenePlate(14, 'meetClear', { text: '解封' }).background).toBe(LEVELS[13].restored);
     expect(scenePlate(14, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/14/ninety.webp');
     expect(scenePlate(15, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/15/restored.webp');
