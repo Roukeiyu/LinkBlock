@@ -32,12 +32,18 @@ describe('formal chapter CGs', () => {
     expect(stageCgPath(7, 'meet')).toBe(LEVELS[6].restored);
     expect(stageCgPath(7, 'gift', true)).toBe('monster/7/ninety.webp');
     expect(stageCgPath(7, 'hidden', true, 2)).toBe('monster/7/perfect.webp');
+    expect(stageCgPath(8, 'meet')).toBe(LEVELS[7].restored);
+    expect(stageCgPath(8, 'gift', true)).toBe('monster/8/ninety.webp');
+    expect(stageCgPath(8, 'hidden', true, 2)).toBe('monster/8/perfect.webp');
+    expect(stageCgPath(9, 'meet')).toBe(LEVELS[8].restored);
+    expect(stageCgPath(9, 'gift', true)).toBe('monster/9/ninety.webp');
+    expect(stageCgPath(9, 'hidden', true, 2)).toBe('monster/9/perfect.webp');
     expect(stageCgPath(20, 'hidden')).toBe(LEVELS[19].rewardPerfect);
     expect(stageCgPath(20, 'hidden', true, 2)).toBe('monster/20/perfect.webp');
   });
 
-  it('still names the Chapter 1–7 monster-form review plates', () => {
-    for (const chapter of [1, 2, 3, 4, 5, 6, 7] as const) {
+  it('still names the Chapter 1–9 monster-form review plates', () => {
+    for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8, 9] as const) {
       expect(formalCgFile(chapter, 'meet')).toBe(`cg/${chapter}/meet-monster.webp`);
       expect(formalCgFile(chapter, 'meet', 2)).toBe(`cg/${chapter}/meet-monster-diff.webp`);
       expect(formalCgFile(chapter, 'gift')).toBe(`cg/${chapter}/gift-monster.webp`);
@@ -45,7 +51,7 @@ describe('formal chapter CGs', () => {
       expect(formalCgFile(chapter, 'hidden')).toBe(`cg/${chapter}/hidden-monster.webp`);
       expect(formalCgFile(chapter, 'hidden', 2)).toBe(`cg/${chapter}/hidden-monster-diff.webp`);
     }
-    expect(formalCgFile(8, 'meet')).toBeNull();
+    expect(formalCgFile(10, 'meet')).toBeNull();
   });
 
   it('does not mark any live-game scene or gallery reward as a formal CG', () => {
@@ -74,6 +80,12 @@ describe('formal chapter CGs', () => {
     expect(hasFormalCg(7, 'meetClear', 'monster')).toBe(false);
     expect(hasFormalCg(7, 'giftClear', 'monster')).toBe(false);
     expect(hasFormalCg(7, 'hiddenClear', 'monster')).toBe(false);
+    expect(hasFormalCg(8, 'meetClear', 'monster')).toBe(false);
+    expect(hasFormalCg(8, 'giftClear', 'monster')).toBe(false);
+    expect(hasFormalCg(8, 'hiddenClear', 'monster')).toBe(false);
+    expect(hasFormalCg(9, 'meetClear', 'monster')).toBe(false);
+    expect(hasFormalCg(9, 'giftClear', 'monster')).toBe(false);
+    expect(hasFormalCg(9, 'hiddenClear', 'monster')).toBe(false);
     expect(hasFormalCgReward(1, true)).toBe(false);
     expect(hasFormalCgReward(1)).toBe(false);
     expect(hasFormalCgReward(2, true)).toBe(false);
@@ -82,6 +94,8 @@ describe('formal chapter CGs', () => {
     expect(hasFormalCgReward(5, true)).toBe(false);
     expect(hasFormalCgReward(6, true)).toBe(false);
     expect(hasFormalCgReward(7, true)).toBe(false);
+    expect(hasFormalCgReward(8, true)).toBe(false);
+    expect(hasFormalCgReward(9, true)).toBe(false);
     expect(scenePlate(1, 'meetClear', { text: '解封' }).background).toBe(LEVELS[0].restored);
     expect(scenePlate(1, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/1/ninety.webp');
     expect(scenePlate(1, 'hiddenClear', { text: '亲密', cgVariant: 2 }).background).toBe(LEVELS[0].rewardPerfect);
@@ -98,6 +112,10 @@ describe('formal chapter CGs', () => {
     expect(scenePlate(6, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/6/ninety.webp');
     expect(scenePlate(7, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/7/restored.webp');
     expect(scenePlate(7, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/7/perfect.webp');
+    expect(scenePlate(8, 'meetClear', { text: '解封' }).background).toBe(LEVELS[7].restored);
+    expect(scenePlate(8, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/8/ninety.webp');
+    expect(scenePlate(9, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/9/restored.webp');
+    expect(scenePlate(9, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/9/perfect.webp');
     expect(scenePlate(1, 'meet', { text: '初见' }).background).toBe('review/backgrounds/1-bg-clear.webp');
   });
 });
