@@ -88,7 +88,7 @@ describe('twenty-chapter script', () => {
     const clear = scenePlate(1, 'meet', { text: '初见' });
     expect(clear).toEqual({ background: 'review/backgrounds/1-bg-clear.webp', cutout: 'review/cutouts/1-human.webp' });
     expect(scenePlate(1, 'meetClear', { text: '软', expression: 'soft' }).background).toBe('levels/1/v10/restored.webp');
-    expect(scenePlate(1, 'meetClear', { text: '软', expression: 'soft' }, 'monster').background).toBe('cg/1/meet-monster.webp');
+    expect(scenePlate(1, 'meetClear', { text: '软', expression: 'soft' }, 'monster').background).toBe('monster/1/restored.webp');
     expect(scenePlate(1, 'meetClear', { text: '软', expression: 'soft' }).cutout).toBe('review/expressions/1-human-mood-soft.webp');
     expect(scenePlate(1, 'meetClear', { text: '暖', expression: 'warm' }).cutout).toBe('review/expressions/1-human-mood-warm.webp');
     expect(scenePlate(1, 'hiddenClear', { text: '暖', expression: 'smile' }).cutout).toBe('review/cutouts/1-human-perfect.webp');

@@ -788,8 +788,10 @@ function reviewed(file: string) {
     || /^review\/previews\/[1-5]-tachie-monster-(?:ninety|perfect)\.webp$/.test(path);
   const outfitMonsterNext = /^review\/tachie\/(?:[6-9]|1[0-9]|20)-monster-(?:ninety|perfect)\.webp$/.test(path)
     || /^review\/previews\/(?:[6-9]|1[0-9]|20)-tachie-monster-(?:ninety|perfect)\.webp$/.test(path);
+  const formalCg = /^cg\/1\/(?:meet|gift|hidden)-monster(?:-2)?\.webp$/.test(path)
+    || /^review\/previews\/1-cg-(?:meet|gift|hidden)-monster(?:-2)?\.webp$/.test(path);
   const revision = outfit ? '?v=outfit-1' : outfitNext ? '?v=outfit-2' : outfitLast ? '?v=outfit-3' : outfitMonster ? '?v=outfit-m1' : outfitMonsterNext ? '?v=outfit-m2' : /^(?:levels\/(?:1[1-9]|20)\/alpha-v1|monster\/(?:1[1-9]|20))\/(?:mask\.png|(?:portrait-)?sealed\.webp)$/.test(path) ? '?v=alpha-detail-2' : /^monster\/(?:1[1-9]|20)\//.test(path) || /^review\/previews\/(?:8|10|1[1-9]|20)-[^-]+-monster\.webp$/.test(path) ? '?v=phase2-final' : path === 'levels/13/perfect-v1/perfect.webp' || path === 'review/previews/13-perfect-human.webp'
-    ? '?v=2' : /^review\/previews\/(?:1[1-9]|20)-(?:restored|ninety|perfect)-human\.webp$/.test(path) ? '?v=phase2-v26' : bust ? '?v=r9' : '';
+    ? '?v=2' : /^review\/previews\/(?:1[1-9]|20)-(?:restored|ninety|perfect)-human\.webp$/.test(path) ? '?v=phase2-v26' : bust ? '?v=r9' : formalCg ? '?v=cg-1' : '';
   return `../${path}${revision}`;
 }
 
@@ -939,6 +941,39 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+test('rewards review 正式CG lists and renders the six Chapter 1 monster-form plates', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/review/rewards.html');
+  const types = page.locator('#image-type-filter');
+  await types.locator('summary').click();
+  await types.getByLabel('完成图').uncheck();
+  await types.getByLabel('临别赠物图').uncheck();
+  await types.getByLabel('隐藏亲密图').uncheck();
+  await types.getByLabel('正式CG').check();
+  await expect(page.locator('#levels figure[data-image-type="cg"]:visible')).toHaveCount(FORMAL_CG_CARD_COUNT);
+  const cards = page.locator('#levels figure[data-image-type="cg"]:visible');
+  await expect(cards.locator('.file')).toHaveText([
+    'cg/1/meet-monster.webp', 'cg/1/meet-monster-2.webp',
+    'cg/1/gift-monster.webp', 'cg/1/gift-monster-2.webp',
+    'cg/1/hidden-monster.webp', 'cg/1/hidden-monster-2.webp',
+  ]);
+  const broken = await cards.locator('img').evaluateAll(async images => {
+    await Promise.all(images.map(image => {
+      const img = image as HTMLImageElement;
+      img.loading = 'eager';
+      return img.decode().catch(() => {});
+    }));
+    return images.filter(image => !(image as HTMLImageElement).naturalWidth).map(image => (image as HTMLImageElement).src);
+  });
+  expect(broken).toEqual([]);
+  await cards.first().locator(':scope > button').click();
+  await expect(page.locator('#viewer')).toBeVisible();
+  await expect(page.locator('#full')).toHaveAttribute('src', reviewed('cg/1/meet-monster.webp'));
+  await expect.poll(() => page.locator('#full').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1536);
+  expect(errors).toEqual([]);
+});
 
 for (const width of [1280, 390]) {
   test(`review switches all rewards and downloads without losing place at ${width}px`, async ({ page }) => {
