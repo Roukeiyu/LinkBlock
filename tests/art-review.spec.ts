@@ -795,7 +795,7 @@ function reviewed(file: string) {
   const formalCg = /^cg\/\d+\/[a-z0-9]+-monster(?:-diff)?\.webp$/.test(path)
     || /^review\/previews\/\d+-cg-[a-z0-9]+-monster(?:-diff)?\.webp$/.test(path);
   const revision = outfit ? '?v=outfit-1' : outfitNext ? '?v=outfit-2' : outfitLast ? '?v=outfit-3' : outfitMonster ? '?v=outfit-m1' : outfitMonsterNext ? '?v=outfit-m2' : /^(?:levels\/(?:1[1-9]|20)\/alpha-v1|monster\/(?:1[1-9]|20))\/(?:mask\.png|(?:portrait-)?sealed\.webp)$/.test(path) ? '?v=alpha-detail-2' : /^monster\/(?:1[1-9]|20)\//.test(path) || /^review\/previews\/(?:8|10|1[1-9]|20)-[^-]+-monster\.webp$/.test(path) ? '?v=phase2-final' : path === 'levels/13/perfect-v1/perfect.webp' || path === 'review/previews/13-perfect-human.webp'
-    ? '?v=2' : /^review\/previews\/(?:1[1-9]|20)-(?:restored|ninety|perfect)-human\.webp$/.test(path) ? '?v=phase2-v26' : bust ? '?v=r9' : formalCg ? '?v=cg-3' : '';
+    ? '?v=2' : /^review\/previews\/(?:1[1-9]|20)-(?:restored|ninety|perfect)-human\.webp$/.test(path) ? '?v=phase2-v26' : bust ? '?v=r9' : formalCg ? '?v=cg-4' : '';
   return `../${path}${revision}`;
 }
 
