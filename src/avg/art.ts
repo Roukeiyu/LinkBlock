@@ -101,18 +101,21 @@ const FORMAL_CG_KINDS = new Set<SceneKind>(['meetClear', 'giftClear', 'hiddenCle
  */
 export const FORMAL_CG_IN_GAME: readonly number[] = [];
 
+/** Chapters whose monster-form formal CGs live under `public/cg/` for the art review page. */
+const FORMAL_CG_CHAPTERS = new Set([1, 2, 3]);
+
 /** Review-page file for a chapter formal CG. Live playback uses this only when the chapter is in `FORMAL_CG_IN_GAME`. */
 export function formalCgFile(chapterId: number, slot: StageSlot, variant: CgVariant = 1): string | null {
-  if (chapterId !== 1) return null;
+  if (!FORMAL_CG_CHAPTERS.has(chapterId)) return null;
   const suffix = variant === 2 ? '-diff' : '';
-  return `cg/1/${slot}-monster${suffix}.webp`;
+  return `cg/${chapterId}/${slot}-monster${suffix}.webp`;
 }
 
 function formalCgLive(level: number, monster: boolean): boolean {
   return monster && FORMAL_CG_IN_GAME.includes(level) && formalCgFile(level, 'meet') !== null;
 }
 
-/** Chapter 1 monster-form post-clear scenes use the formal full-scene illustrations. Human form and opening stages keep standees. */
+/** Monster-form post-clear scenes use the formal full-scene illustrations once the chapter is in `FORMAL_CG_IN_GAME`. Human form and opening stages keep standees. */
 export function hasFormalCg(level: number, stage: SceneKind | StageSlot, form: CharacterForm = 'human'): boolean {
   if (!formalCgLive(level, form === 'monster')) return false;
   if (stage === 'meet') return false;
