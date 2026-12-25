@@ -104,16 +104,19 @@ for (const chapter of [
   { id: 7, plate: /review\/backgrounds\/7-bg-clear\.webp/ },
   { id: 8, plate: /review\/backgrounds\/8-bg-clear\.webp/ },
   { id: 9, plate: /review\/backgrounds\/9-bg-clear\.webp/ },
+  { id: 11, plate: /review\/backgrounds\/11-bg-clear\.webp/ },
+  { id: 12, plate: /review\/backgrounds\/12-bg-clear\.webp/ },
+  { id: 13, plate: /review\/backgrounds\/13-bg-clear\.webp/ },
 ] as const) {
   test(`chapter ${chapter.id} monster-form AVG keeps scene backgrounds and standees`, async ({ page }) => {
     const formalRequests: string[] = [];
     page.on('request', request => {
-      if (/\/cg\/[123456789]\//.test(request.url())) formalRequests.push(request.url());
+      if (/\/cg\/(?:[1-9]|1[1-3])\//.test(request.url())) formalRequests.push(request.url());
     });
     await page.addInitScript(level => {
       const earned = { clear: true, ninety: true, perfect: true };
       localStorage.setItem('linkblock.fenglin.character-form', 'monster');
-      localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 11, cleared: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }));
+      localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 14, cleared: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] }));
       localStorage.setItem('linkblock.fenglin.codex', JSON.stringify({
         clear: true, ninety: true, perfect: true, levels: { [level]: earned },
       }));
@@ -150,9 +153,12 @@ test('chapter 1 monster-form gallery keeps placeholder plates', async ({ page })
   expect(formalRequests).toEqual([]);
 });
 
-test('review-page Chapter 1–9 monster-form CG files remain available', async ({ page }) => {
-  for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-    for (const file of [
+test('review-page Chapter 1–9 and 11–13 monster-form CG files remain available', async ({ page }) => {
+  const filesByChapter: Record<number, string[]> = {
+    12: ['hidden-monster.webp', 'hidden-monster-diff.webp'],
+  };
+  for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13]) {
+    for (const file of filesByChapter[chapter] ?? [
       'meet-monster.webp', 'meet-monster-diff.webp',
       'gift-monster.webp', 'gift-monster-diff.webp',
       'hidden-monster.webp', 'hidden-monster-diff.webp',
