@@ -136,8 +136,13 @@ test('human form keeps a human standee on 魔物相认, including the two-moon l
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
   await page.locator('#menu-form').evaluate(button => (button as HTMLButtonElement).click());
   await expect(text).toContainText('天上有两轮月亮');
-  await expect(figure).toHaveAttribute('src', /\/5-monster/);
-  await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
+  await expect(page.locator('#avg')).toHaveClass(/is-formal-cg/);
+  await expect.poll(async () => {
+    const current = await page.locator('#avg-bg').getAttribute('src') ?? '';
+    const incoming = await page.locator('#avg-bg-next').getAttribute('src') ?? '';
+    return `${current} ${incoming}`;
+  }).toMatch(/cg\/5\/hidden-monster/);
+  await expect(page.locator('#avg-figure-slot')).toHaveClass(/is-off/);
 });
 
 test('level 17 unsealing narration keeps the white shirt under tense and soft', async ({ page }) => {
@@ -155,9 +160,13 @@ test('level 17 unsealing narration keeps the white shirt under tense and soft', 
   await expect(figure).toHaveAttribute('src', /\/17-human-ninety-mood-soft\.webp/);
   await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
   await page.locator('#menu-form').evaluate(button => (button as HTMLButtonElement).click());
-  await expect(figure).toHaveAttribute('src', /\/17-monster-ninety-mood-soft\.webp/);
-  await expect(figure).toHaveAttribute('data-expression', 'soft');
-  await expect.poll(() => figure.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(864);
+  await expect(page.locator('#avg')).toHaveClass(/is-formal-cg/);
+  await expect.poll(async () => {
+    const current = await page.locator('#avg-bg').getAttribute('src') ?? '';
+    const incoming = await page.locator('#avg-bg-next').getAttribute('src') ?? '';
+    return `${current} ${incoming}`;
+  }).toMatch(/cg\/17\/meet-monster/);
+  await expect(page.locator('#avg-figure-slot')).toHaveClass(/is-off/);
   await page.locator('#avg-leave').click();
   await page.locator('#menu-story').click();
   await page.locator('#story-list button[data-level="17"][data-kind="meet"]').click();
