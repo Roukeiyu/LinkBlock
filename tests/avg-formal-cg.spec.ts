@@ -3,19 +3,19 @@ import { expect, test, type Page } from '@playwright/test';
 const SCENES = [
   {
     kind: 'meetClear',
-    plate: /monster\/1\/restored\.webp/,
+    plate: /review\/backgrounds\/1-bg-clear\.webp/,
     before: '好像还来得及改口。',
     at: '不行。',
   },
   {
     kind: 'giftClear',
-    plate: /monster\/1\/ninety\.webp/,
+    plate: /review\/backgrounds\/1-bg-clear\.webp/,
     before: '两件事挤在一块儿，我说不顺。',
     at: '他笑了一下，这次笑得很短',
   },
   {
     kind: 'hiddenClear',
-    plate: /monster\/1\/perfect\.webp/,
+    plate: /review\/backgrounds\/1-bg-boss\.webp/,
     before: '尾巴却轻轻扫过我的小腿。',
     at: '又在最后一寸停住',
   },
@@ -46,7 +46,7 @@ async function advanceUntil(page: Page, snippet: string) {
   throw new Error(`did not reach ${snippet}`);
 }
 
-test('chapter 1 monster-form AVG keeps placeholder plates and standees', async ({ page }) => {
+test('chapter 1 monster-form AVG keeps scene backgrounds and standees', async ({ page }) => {
   test.setTimeout(120_000);
   const failed: string[] = [];
   const formalRequests: string[] = [];
@@ -62,7 +62,7 @@ test('chapter 1 monster-form AVG keeps placeholder plates and standees', async (
     await openJournalScene(page, scene.kind, 'monster');
     await expect(page.locator('#avg')).not.toHaveClass(/is-formal-cg/);
     await expect(page.locator('#avg-bg')).toHaveAttribute('src', scene.plate);
-    await expect.poll(() => page.locator('#avg-bg').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1536);
+    await expect.poll(() => page.locator('#avg-bg').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(2048);
     await expect(page.locator('#avg-figure-slot')).not.toHaveClass(/is-off/);
     await expect(page.locator('#avg-advance')).toBeVisible();
     await expect(page.locator('.avg-panel')).toBeVisible();
@@ -78,7 +78,7 @@ test('chapter 1 monster-form AVG keeps placeholder plates and standees', async (
   expect(failed).toEqual([]);
 });
 
-test('chapter 1 human form keeps placeholder CGs and standees', async ({ page }) => {
+test('chapter 1 human form keeps scene backgrounds and standees', async ({ page }) => {
   const failed: string[] = [];
   const formalRequests: string[] = [];
   page.on('request', request => {
@@ -86,29 +86,29 @@ test('chapter 1 human form keeps placeholder CGs and standees', async ({ page })
   });
   await openJournalScene(page, 'meetClear', 'human');
   await expect(page.locator('#avg')).not.toHaveClass(/is-formal-cg/);
-  await expect(page.locator('#avg-bg')).toHaveAttribute('src', /levels\/1\/v10\/restored\.webp/);
+  await expect(page.locator('#avg-bg')).toHaveAttribute('src', /review\/backgrounds\/1-bg-clear\.webp/);
   await expect(page.locator('#avg-figure-slot')).not.toHaveClass(/is-off/);
   await advanceUntil(page, '不行。');
-  await expect(page.locator('#avg-bg')).toHaveAttribute('src', /levels\/1\/v10\/restored\.webp/);
+  await expect(page.locator('#avg-bg')).toHaveAttribute('src', /review\/backgrounds\/1-bg-clear\.webp/);
   await expect(page.locator('#avg')).not.toHaveClass(/is-formal-cg/);
   expect(formalRequests).toEqual([]);
   expect(failed).toEqual([]);
 });
 
 for (const chapter of [
-  { id: 2, plate: /monster\/2\/restored\.webp/ },
-  { id: 3, plate: /monster\/3\/restored\.webp/ },
-  { id: 4, plate: /monster\/4\/restored\.webp/ },
-  { id: 5, plate: /monster\/5\/restored\.webp/ },
-  { id: 6, plate: /monster\/6\/restored\.webp/ },
-  { id: 7, plate: /monster\/7\/restored\.webp/ },
-  { id: 8, plate: /monster\/8\/restored\.webp/ },
-  { id: 9, plate: /monster\/9\/restored\.webp/ },
-  { id: 11, plate: /monster\/11\/restored\.webp/ },
-  { id: 12, plate: /monster\/12\/restored\.webp/ },
-  { id: 13, plate: /monster\/13\/restored\.webp/ },
+  { id: 2, plate: /review\/backgrounds\/2-bg-clear\.webp/ },
+  { id: 3, plate: /review\/backgrounds\/3-bg-clear\.webp/ },
+  { id: 4, plate: /review\/backgrounds\/4-bg-clear\.webp/ },
+  { id: 5, plate: /review\/backgrounds\/5-bg-clear\.webp/ },
+  { id: 6, plate: /review\/backgrounds\/6-bg-clear\.webp/ },
+  { id: 7, plate: /review\/backgrounds\/7-bg-clear\.webp/ },
+  { id: 8, plate: /review\/backgrounds\/8-bg-clear\.webp/ },
+  { id: 9, plate: /review\/backgrounds\/9-bg-clear\.webp/ },
+  { id: 11, plate: /review\/backgrounds\/11-bg-clear\.webp/ },
+  { id: 12, plate: /review\/backgrounds\/12-bg-clear\.webp/ },
+  { id: 13, plate: /review\/backgrounds\/13-bg-clear\.webp/ },
 ] as const) {
-  test(`chapter ${chapter.id} monster-form AVG keeps placeholder CGs and standees`, async ({ page }) => {
+  test(`chapter ${chapter.id} monster-form AVG keeps scene backgrounds and standees`, async ({ page }) => {
     const formalRequests: string[] = [];
     page.on('request', request => {
       if (/\/cg\/(?:[1-9]|1[1-3])\//.test(request.url())) formalRequests.push(request.url());

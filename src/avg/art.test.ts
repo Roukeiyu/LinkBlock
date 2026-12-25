@@ -118,30 +118,22 @@ describe('formal chapter CGs', () => {
     expect(hasFormalCgReward(11, true)).toBe(false);
     expect(hasFormalCgReward(12, true)).toBe(false);
     expect(hasFormalCgReward(13, true)).toBe(false);
-    expect(scenePlate(1, 'meetClear', { text: '解封' }).background).toBe(LEVELS[0].restored);
-    expect(scenePlate(1, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/1/ninety.webp');
-    expect(scenePlate(1, 'hiddenClear', { text: '亲密', cgVariant: 2 }).background).toBe(LEVELS[0].rewardPerfect);
-    expect(scenePlate(1, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/1/perfect.webp');
-    expect(scenePlate(2, 'meetClear', { text: '解封' }).background).toBe(LEVELS[1].restored);
-    expect(scenePlate(2, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/2/ninety.webp');
-    expect(scenePlate(3, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/3/restored.webp');
-    expect(scenePlate(3, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/3/perfect.webp');
-    expect(scenePlate(4, 'meetClear', { text: '解封' }).background).toBe(LEVELS[3].restored);
-    expect(scenePlate(4, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/4/ninety.webp');
-    expect(scenePlate(5, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/5/restored.webp');
-    expect(scenePlate(5, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/5/perfect.webp');
-    expect(scenePlate(6, 'meetClear', { text: '解封' }).background).toBe(LEVELS[5].restored);
-    expect(scenePlate(6, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/6/ninety.webp');
-    expect(scenePlate(7, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/7/restored.webp');
-    expect(scenePlate(7, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/7/perfect.webp');
-    expect(scenePlate(8, 'meetClear', { text: '解封' }).background).toBe(LEVELS[7].restored);
-    expect(scenePlate(8, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/8/ninety.webp');
-    expect(scenePlate(9, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/9/restored.webp');
-    expect(scenePlate(9, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/9/perfect.webp');
-    expect(scenePlate(11, 'meetClear', { text: '解封' }, 'monster').background).toBe('monster/11/restored.webp');
-    expect(scenePlate(12, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('monster/12/perfect.webp');
-    expect(scenePlate(13, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('monster/13/ninety.webp');
     expect(scenePlate(1, 'meet', { text: '初见' }).background).toBe('review/backgrounds/1-bg-clear.webp');
+  });
+
+  it('keeps post-clear dialogue on the clean scene background while standees stay on', () => {
+    for (const level of LEVELS) {
+      for (const form of ['human', 'monster'] as const) {
+        expect(scenePlate(level.id, 'meetClear', { text: '解封' }, form).background).toBe(`review/backgrounds/${level.id}-bg-clear.webp`);
+        expect(scenePlate(level.id, 'giftClear', { text: '赠物' }, form, 2).background).toBe(`review/backgrounds/${level.id}-bg-clear.webp`);
+        expect(scenePlate(level.id, 'hiddenClear', { text: '亲密', cgVariant: 2 }, form).background).toBe(`review/backgrounds/${level.id}-bg-boss.webp`);
+        expect(scenePlate(level.id, 'meet', { text: '初见' }, form).background).toBe(`review/backgrounds/${level.id}-bg-clear.webp`);
+        expect(scenePlate(level.id, 'gift', { text: '赠物' }, form).background).toBe(`review/backgrounds/${level.id}-bg-clear.webp`);
+        expect(scenePlate(level.id, 'hidden', { text: '亲密' }, form).background).toBe(`review/backgrounds/${level.id}-bg-boss.webp`);
+      }
+    }
+    expect(scenePlate(1, 'meetClear', { text: '空镜', cutout: null }).background).toBe('review/backgrounds/1-bg-clear.webp');
+    expect(scenePlate(1, 'meetClear', { text: '空镜', cutout: null }).cutout).toBeNull();
   });
 });
 
