@@ -95,23 +95,34 @@ test('chapter 1 human form keeps placeholder CGs and standees', async ({ page })
   expect(failed).toEqual([]);
 });
 
-test('later chapters keep placeholder CGs and standees', async ({ page }) => {
-  await page.addInitScript(() => {
-    const earned = { clear: true, ninety: true, perfect: true };
-    localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 5, cleared: [1, 2, 3, 4] }));
-    localStorage.setItem('linkblock.fenglin.codex', JSON.stringify({
-      clear: true, ninety: true, perfect: true, levels: { 2: earned },
-    }));
-    localStorage.setItem('linkblock.fenglin.avg', JSON.stringify({ seen: ['2:meetClear'] }));
+for (const chapter of [
+  { id: 2, plate: /monster\/2\/restored\.webp/ },
+  { id: 3, plate: /monster\/3\/restored\.webp/ },
+] as const) {
+  test(`chapter ${chapter.id} monster-form AVG keeps placeholder CGs and standees`, async ({ page }) => {
+    const formalRequests: string[] = [];
+    page.on('request', request => {
+      if (/\/cg\/[123]\//.test(request.url())) formalRequests.push(request.url());
+    });
+    await page.addInitScript(level => {
+      const earned = { clear: true, ninety: true, perfect: true };
+      localStorage.setItem('linkblock.fenglin.character-form', 'monster');
+      localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 5, cleared: [1, 2, 3, 4] }));
+      localStorage.setItem('linkblock.fenglin.codex', JSON.stringify({
+        clear: true, ninety: true, perfect: true, levels: { [level]: earned },
+      }));
+      localStorage.setItem('linkblock.fenglin.avg', JSON.stringify({ seen: [`${level}:meetClear`] }));
+    }, chapter.id);
+    await page.goto('/');
+    await page.locator('#menu-story').click();
+    await page.locator(`#story-list button[data-level="${chapter.id}"][data-kind="meetClear"]`).click();
+    await expect(page.locator('#avg')).toBeVisible();
+    await expect(page.locator('#avg')).not.toHaveClass(/is-formal-cg/);
+    await expect(page.locator('#avg-bg')).toHaveAttribute('src', chapter.plate);
+    await expect(page.locator('#avg-figure-slot')).not.toHaveClass(/is-off/);
+    expect(formalRequests).toEqual([]);
   });
-  await page.goto('/');
-  await page.locator('#menu-story').click();
-  await page.locator('#story-list button[data-level="2"][data-kind="meetClear"]').click();
-  await expect(page.locator('#avg')).toBeVisible();
-  await expect(page.locator('#avg')).not.toHaveClass(/is-formal-cg/);
-  await expect(page.locator('#avg-bg')).toHaveAttribute('src', /levels\/2\/v11\/restored\.webp/);
-  await expect(page.locator('#avg-figure-slot')).not.toHaveClass(/is-off/);
-});
+}
 
 test('chapter 1 monster-form gallery keeps placeholder plates', async ({ page }) => {
   const formalRequests: string[] = [];
@@ -133,22 +144,24 @@ test('chapter 1 monster-form gallery keeps placeholder plates', async ({ page })
   expect(formalRequests).toEqual([]);
 });
 
-test('review-page Chapter 1 monster-form CG files remain available', async ({ page }) => {
-  for (const file of [
-    'meet-monster.webp', 'meet-monster-diff.webp',
-    'gift-monster.webp', 'gift-monster-diff.webp',
-    'hidden-monster.webp', 'hidden-monster-diff.webp',
-  ]) {
-    const response = await page.request.get(`/cg/1/${file}`);
-    expect(response.status(), file).toBe(200);
-    expect(response.headers()['content-type'] ?? '', file).toMatch(/image\/webp/);
-  }
-  for (const file of [
-    'meet-human.webp', 'meet-human-diff.webp',
-    'gift-human.webp', 'gift-human-diff.webp',
-    'hidden-human.webp', 'hidden-human-diff.webp',
-  ]) {
-    const response = await page.request.get(`/cg/1/${file}`);
-    expect(response.headers()['content-type'] ?? '', file).not.toMatch(/image\/webp/);
+test('review-page Chapter 1–3 monster-form CG files remain available', async ({ page }) => {
+  for (const chapter of [1, 2, 3]) {
+    for (const file of [
+      'meet-monster.webp', 'meet-monster-diff.webp',
+      'gift-monster.webp', 'gift-monster-diff.webp',
+      'hidden-monster.webp', 'hidden-monster-diff.webp',
+    ]) {
+      const response = await page.request.get(`/cg/${chapter}/${file}`);
+      expect(response.status(), `${chapter}/${file}`).toBe(200);
+      expect(response.headers()['content-type'] ?? '', `${chapter}/${file}`).toMatch(/image\/webp/);
+    }
+    for (const file of [
+      'meet-human.webp', 'meet-human-diff.webp',
+      'gift-human.webp', 'gift-human-diff.webp',
+      'hidden-human.webp', 'hidden-human-diff.webp',
+    ]) {
+      const response = await page.request.get(`/cg/${chapter}/${file}`);
+      expect(response.headers()['content-type'] ?? '', `${chapter}/${file}`).not.toMatch(/image\/webp/);
+    }
   }
 });

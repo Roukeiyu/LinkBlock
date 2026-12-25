@@ -845,7 +845,7 @@ try{
 applyFilters();
 syncForm();
 const initialPreviews=previewCards.filter(card=>inViewport(card.figure)).flatMap(card=>card.preloadBoth(true));
-// Chapter 1 formal CG cards stay hidden on the default 关卡图 filter, so they should not join the background preview queue until shown.
+// Formal CG cards stay hidden on the default 关卡图 filter, so they should not join the background preview queue until shown.
 previewCards.forEach(card=>{if(card.figure.dataset.imageType!=='cg'||!card.figure.hidden)card.preloadBoth(false);});
 preloadsStarted=true;pumpPreviews();
 Promise.all(initialPreviews).then(()=>{backgroundAllowed=true;pumpPreviews();});
