@@ -10,8 +10,8 @@ const TACHIE_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 const TACHIE_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const TACHIE_MONSTER_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const TACHIE_CARD_COUNT = TACHIE_LEVELS.length + TACHIE_OUTFIT_LEVELS.length * 2;
-/** Chapter 1–5 formal CG cards: one card per scene, with base/diff on the same card. */
-const FORMAL_CG_CHAPTERS = [1, 2, 3, 4, 5] as const;
+/** Chapter 1–7 formal CG cards: one card per scene, with base/diff on the same card. */
+const FORMAL_CG_CHAPTERS = [1, 2, 3, 4, 5, 6, 7] as const;
 const FORMAL_CG_SCENES = ['meet', 'gift', 'hidden'] as const;
 const FORMAL_CG_CARD_COUNT = FORMAL_CG_CHAPTERS.length * FORMAL_CG_SCENES.length;
 /** Each formal CG card shows a base preview and a locked differential preview. */
@@ -865,7 +865,7 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
       await expect(page.locator('#levels figure[data-image-type="cg"]')).toHaveCount(FORMAL_CG_CARD_COUNT);
       const cgFiles = await page.locator('#levels figure[data-image-type="cg"] .file').allTextContents();
       expect(cgFiles).toEqual(FORMAL_CG_BASE_FILES);
-      expect(readFileSync(resolve('public/review/rewards.html'), 'utf8')).not.toMatch(/cg\/[12345]\/(?:meet|gift|hidden)-human/);
+      expect(readFileSync(resolve('public/review/rewards.html'), 'utf8')).not.toMatch(/cg\/[1234567]\/(?:meet|gift|hidden)-human/);
     }
     // Trigger lazy assets, including the final chapters below the viewport.
     const broken = await page.locator('#levels img').evaluateAll(async images => {
@@ -942,7 +942,7 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
   });
 }
 
-test('rewards review 正式CG lists and renders the Chapter 1–5 monster-form plates', async ({ page }) => {
+test('rewards review 正式CG lists and renders the Chapter 1–7 monster-form plates', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/review/rewards.html');
@@ -998,7 +998,7 @@ test('rewards review 正式CG lists and renders the Chapter 1–5 monster-form p
   await page.locator('#viewer-cg-tools').getByRole('button', { name: '底图', exact: true }).click();
   await expect(page.locator('#download')).toHaveAttribute('href', new URL(reviewed('cg/1/meet-monster.webp'), page.url()).href);
   await page.locator('#close').click();
-  for (const chapter of [2, 3, 4, 5] as const) {
+  for (const chapter of [2, 3, 4, 5, 6, 7] as const) {
     await page.locator('#level-filter').selectOption(String(chapter));
     const chapterCards = page.locator(`#levels section[data-level="${chapter}"] figure[data-image-type="cg"]:visible`);
     await expect(chapterCards).toHaveCount(FORMAL_CG_SCENES.length);
@@ -1180,7 +1180,7 @@ test('loads visible previews first, then retains all forms for later comparisons
     await expect.poll(() => completed.size, { timeout: 30000 }).toBe(previewCount);
     const before = await page.evaluate(() => (window as any).__previewImagesCreated);
     expect(before).toBe(previewCount);
-    expect([...completed].some(path => /\/[12345]-cg-/.test(path))).toBe(false);
+    expect([...completed].some(path => /\/[1234567]-cg-/.test(path))).toBe(false);
     await page.locator('#levels section').last().scrollIntoViewIfNeeded();
     await page.locator('#form-toggle').click();
     const last = page.locator('#levels section').last().locator('figure:visible img').last();
