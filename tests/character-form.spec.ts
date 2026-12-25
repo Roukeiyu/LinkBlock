@@ -17,7 +17,7 @@ test('form setting persists across gameplay and gallery previews restore on rele
   await expect(card).toHaveAttribute('src', /cg\/1\/meet-monster.webp/);
   const button = page.locator('#gallery-form');
   await button.hover(); await page.mouse.down();
-  await expect(card).toHaveAttribute('src', /cg\/1\/meet-human.webp/);
+  await expect(card).toHaveAttribute('src', /levels\/1\/v10\/restored.webp/);
   await page.mouse.up();
   await expect(card).toHaveAttribute('src', /cg\/1\/meet-monster.webp/);
   await card.click();
@@ -25,7 +25,7 @@ test('form setting persists across gameplay and gallery previews restore on rele
   await expect(full).toHaveAttribute('src', /cg\/1\/meet-monster.webp/);
   await page.locator('#viewer-form').focus();
   await page.keyboard.down('Space');
-  await expect(full).toHaveAttribute('src', /cg\/1\/meet-human.webp/);
+  await expect(full).toHaveAttribute('src', /levels\/1\/v10\/restored.webp/);
   await page.keyboard.up('Space');
   await expect(full).toHaveAttribute('src', /cg\/1\/meet-monster.webp/);
   await page.locator('#viewer-close').click();

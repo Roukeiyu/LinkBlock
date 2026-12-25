@@ -28,12 +28,10 @@ for (const level of LEVELS) {
 
 }
 for (const scene of ['meet', 'gift', 'hidden']) {
-  for (const form of ['human', 'monster']) {
-    for (const suffix of ['', '-2']) {
-      const source = `cg/1/${scene}-${form}${suffix}.webp`;
-      await sharp(resolve(root, 'public', source)).resize(768, 512).webp({ quality: 80 })
-        .toFile(resolve(previewFolder, `1-cg-${scene}-${form}${suffix}.webp`));
-    }
+  for (const suffix of ['', '-2']) {
+    const source = `cg/1/${scene}-monster${suffix}.webp`;
+    await sharp(resolve(root, 'public', source)).resize(768, 512).webp({ quality: 80 })
+      .toFile(resolve(previewFolder, `1-cg-${scene}-monster${suffix}.webp`));
   }
 }
 // Standing portraits are review-only. Masters live in art/review/tachie and are
@@ -411,10 +409,8 @@ for (const { folder, offline } of destinations) {
         const label = `${scene === 'meet' ? '初见CG' : scene === 'gift' ? '赠物CG' : '亲密CG'}${variant === 2 ? ' · 差分' : ''}`;
         return {
           type: 'cg', label, size: '1536 × 1024',
-          file: ref(`cg/1/${scene}-human${suffix}.webp`),
-          monster: ref(`cg/1/${scene}-monster${suffix}.webp`),
-          preview: ref(`review/previews/1-cg-${scene}-human${suffix}.webp`),
-          monsterPreview: ref(`review/previews/1-cg-${scene}-monster${suffix}.webp`),
+          file: ref(`cg/1/${scene}-monster${suffix}.webp`),
+          preview: ref(`review/previews/1-cg-${scene}-monster${suffix}.webp`),
         };
       })) : []),
     ] : [
