@@ -102,16 +102,18 @@ for (const chapter of [
   { id: 5, plate: /monster\/5\/restored\.webp/ },
   { id: 6, plate: /monster\/6\/restored\.webp/ },
   { id: 7, plate: /monster\/7\/restored\.webp/ },
+  { id: 8, plate: /monster\/8\/restored\.webp/ },
+  { id: 9, plate: /monster\/9\/restored\.webp/ },
 ] as const) {
   test(`chapter ${chapter.id} monster-form AVG keeps placeholder CGs and standees`, async ({ page }) => {
     const formalRequests: string[] = [];
     page.on('request', request => {
-      if (/\/cg\/[1234567]\//.test(request.url())) formalRequests.push(request.url());
+      if (/\/cg\/[123456789]\//.test(request.url())) formalRequests.push(request.url());
     });
     await page.addInitScript(level => {
       const earned = { clear: true, ninety: true, perfect: true };
       localStorage.setItem('linkblock.fenglin.character-form', 'monster');
-      localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 9, cleared: [1, 2, 3, 4, 5, 6, 7, 8] }));
+      localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 11, cleared: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }));
       localStorage.setItem('linkblock.fenglin.codex', JSON.stringify({
         clear: true, ninety: true, perfect: true, levels: { [level]: earned },
       }));
@@ -148,8 +150,8 @@ test('chapter 1 monster-form gallery keeps placeholder plates', async ({ page })
   expect(formalRequests).toEqual([]);
 });
 
-test('review-page Chapter 1–7 monster-form CG files remain available', async ({ page }) => {
-  for (const chapter of [1, 2, 3, 4, 5, 6, 7]) {
+test('review-page Chapter 1–9 monster-form CG files remain available', async ({ page }) => {
+  for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     for (const file of [
       'meet-monster.webp', 'meet-monster-diff.webp',
       'gift-monster.webp', 'gift-monster-diff.webp',
