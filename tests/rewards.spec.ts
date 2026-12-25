@@ -41,10 +41,29 @@ for (const scenario of [
   expect(note).not.toContain('击破');
   await page.reload(); await page.locator('#menu-gallery').click();
   await expect(page.locator('.gallery-item[data-level="1"][data-reward="clear"]')).toBeEnabled();
+  await expect(page.locator('.gallery-item[data-level="1"][data-reward="clear"] img')).toHaveAttribute('src', /levels\/1\/v10\/restored\.webp/);
   for (const [reward, label] of [['ninety', '通过本章临别赠物'], ['perfect', '通过本章隐藏关']] as const) {
     const card = page.locator(`.gallery-item[data-level="1"][data-reward="${reward}"]`);
     await expect(card).toBeDisabled();
     await expect(card).toContainText(label);
   }
   expect(errors).toEqual([]);
+});
+
+test('monster-form gallery keeps chapter 1 placeholder plates', async ({ page }) => {
+  const formalRequests: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/cg/1/')) formalRequests.push(request.url());
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('linkblock.fenglin.character-form', 'monster');
+    localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 4, cleared: [1, 2, 3] }));
+    localStorage.setItem('linkblock.fenglin.codex', JSON.stringify({ clear: true, ninety: true, perfect: true }));
+  });
+  await page.goto('/');
+  await page.locator('#menu-gallery').click();
+  await expect(page.locator('.gallery-item[data-level="1"][data-reward="clear"] img')).toHaveAttribute('src', /monster\/1\/restored\.webp/);
+  await expect(page.locator('.gallery-item[data-level="1"][data-reward="ninety"] img')).toHaveAttribute('src', /monster\/1\/ninety\.webp/);
+  await expect(page.locator('.gallery-item[data-level="1"][data-reward="perfect"] img')).toHaveAttribute('src', /monster\/1\/perfect\.webp/);
+  expect(formalRequests).toEqual([]);
 });

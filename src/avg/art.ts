@@ -94,9 +94,27 @@ export function defaultBackground(kind: SceneKind): PlateBg {
 
 const FORMAL_CG_KINDS = new Set<SceneKind>(['meetClear', 'giftClear', 'hiddenClear']);
 
+/**
+ * Chapter ids whose formal CGs play in live AVG and the in-game gallery.
+ * Empty keeps `public/cg/` on the art review page only. Add a chapter id to
+ * enable that chapter's monster-form plates in the live game.
+ */
+export const FORMAL_CG_IN_GAME: readonly number[] = [];
+
+/** Review-page file for a chapter formal CG. Live playback uses this only when the chapter is in `FORMAL_CG_IN_GAME`. */
+export function formalCgFile(chapterId: number, slot: StageSlot, variant: CgVariant = 1): string | null {
+  if (chapterId !== 1) return null;
+  const suffix = variant === 2 ? '-2' : '';
+  return `cg/1/${slot}-monster${suffix}.webp`;
+}
+
+function formalCgLive(level: number, monster: boolean): boolean {
+  return monster && FORMAL_CG_IN_GAME.includes(level) && formalCgFile(level, 'meet') !== null;
+}
+
 /** Chapter 1 monster-form post-clear scenes use the formal full-scene illustrations. Human form and opening stages keep standees. */
 export function hasFormalCg(level: number, stage: SceneKind | StageSlot, form: CharacterForm = 'human'): boolean {
-  if (form !== 'monster' || level !== 1) return false;
+  if (!formalCgLive(level, form === 'monster')) return false;
   if (stage === 'meet') return false;
   if (stage === 'gift' || stage === 'hidden') return false;
   return FORMAL_CG_KINDS.has(stage);
@@ -104,21 +122,17 @@ export function hasFormalCg(level: number, stage: SceneKind | StageSlot, form: C
 
 /** Gallery rewards use the same formal plates as the matching post-clear scene. */
 export function hasFormalCgReward(level: number, monster = false): boolean {
-  return level === 1 && monster;
-}
-
-function formalCgScene(slot: StageSlot): 'meet' | 'gift' | 'hidden' {
-  return slot;
+  return formalCgLive(level, monster);
 }
 
 /**
- * Chapter 1 monster-form formal CGs live under `cg/1/`. Variant 2 is the mid-scene differential.
- * Human form and levels 2–20 still use the restored / ninety / perfect placeholder plates.
+ * Live-game plates. Formal CGs stay off until the chapter is listed in `FORMAL_CG_IN_GAME`.
+ * Human form and later chapters use the restored / ninety / perfect placeholder plates.
  */
 export function stageCgPath(chapterId: number, slot: StageSlot, monster = false, variant: CgVariant = 1): string {
-  if (chapterId === 1 && monster) {
-    const suffix = variant === 2 ? '-2' : '';
-    return `cg/1/${formalCgScene(slot)}-monster${suffix}.webp`;
+  if (formalCgLive(chapterId, monster)) {
+    const file = formalCgFile(chapterId, slot, variant);
+    if (file) return file;
   }
   const chapter = LEVELS.find(level => level.id === chapterId) ?? LEVELS[0];
   const art = slot === 'meet' ? 'restored' : slot === 'gift' ? 'ninety' : 'perfect';
