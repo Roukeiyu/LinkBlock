@@ -158,7 +158,11 @@ export function stageSlotForScene(kind: SceneKind): StageSlot {
 }
 
 /**
- * Cutout layered on the completed plate. A checkerboard is never used in play.
+ * Cutout layered on the scene background. A checkerboard is never used in play.
+ * Opening and post-clear dialogue share the clean 背景图, so a standee is never
+ * drawn on a restored / ninety / perfect plate that already contains the character.
+ * Formal full-scene CGs replace that background only when the chapter is listed
+ * in `FORMAL_CG_IN_GAME`; the view then hides standees.
  * soft / shy / warm / tense swap the face on the normal cutout.
  * Level 17's ninety costume also has soft and tense faces. Every other ninety or perfect line keeps that costume plate.
  * smile, hurt, and an untagged line keep the costume plate, which for the normal cutout is the default portrait.
@@ -166,7 +170,7 @@ export function stageSlotForScene(kind: SceneKind): StageSlot {
 export function scenePlate(levelId: number, kind: SceneKind, line: AvgLine, form: CharacterForm = 'human', variant?: CgVariant): { background: string; cutout: string | null } {
   const bg = line.bg ?? defaultBackground(kind);
   const plate = variant ?? line.cgVariant ?? 1;
-  const background = kind === 'meetClear' || kind === 'giftClear' || kind === 'hiddenClear'
+  const background = hasFormalCg(levelId, kind, form)
     ? stageCgPath(levelId, stageSlotForScene(kind), form === 'monster', plate)
     : backgroundFile(levelId, bg);
   const resolved = expressionCutout(kind, line, form);
