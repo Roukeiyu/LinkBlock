@@ -57,12 +57,10 @@ for (const level of LEVELS) {
   }
 }
 for (const scene of ['meet', 'gift', 'hidden']) {
-  for (const form of ['human', 'monster']) {
-    for (const suffix of ['', '-2']) {
-      const file = `cg/1/${scene}-${form}${suffix}.webp`;
-      const { width, height } = imageDimensions(resolve(root, 'public', file));
-      if (width !== 1536 || height !== 1024) errors.push(`${file}: ${width} × ${height}; expected 1536 × 1024`);
-    }
+  for (const suffix of ['', '-2']) {
+    const file = `cg/1/${scene}-monster${suffix}.webp`;
+    const { width, height } = imageDimensions(resolve(root, 'public', file));
+    if (width !== 1536 || height !== 1024) errors.push(`${file}: ${width} × ${height}; expected 1536 × 1024`);
   }
 }
 if (errors.length) throw new Error(`Artwork canvas mismatch:\n${errors.join('\n')}`);

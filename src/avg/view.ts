@@ -376,7 +376,7 @@ export function mountStory(hooks: StoryHooks) {
     const sceneLines = linesOf(chapter, view.ref.kind);
     const variant = cgVariantAt(sceneLines, view.lineIndex);
     const plate = scenePlate(view.ref.levelId, view.ref.kind, formedLine, hooks.characterForm(), variant);
-    const formal = hasFormalCg(view.ref.levelId, view.ref.kind);
+    const formal = hasFormalCg(view.ref.levelId, view.ref.kind, hooks.characterForm());
     root.classList.toggle('is-formal-cg', formal);
     preloadFormalCg(view.ref, formal);
     paintBackground(plate.background, formal);

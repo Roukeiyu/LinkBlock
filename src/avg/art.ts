@@ -94,17 +94,17 @@ export function defaultBackground(kind: SceneKind): PlateBg {
 
 const FORMAL_CG_KINDS = new Set<SceneKind>(['meetClear', 'giftClear', 'hiddenClear']);
 
-/** Chapter 1 post-clear scenes use the formal full-scene illustrations. Opening stages keep standees. */
-export function hasFormalCg(level: number, stage: SceneKind | StageSlot): boolean {
-  if (level !== 1) return false;
+/** Chapter 1 monster-form post-clear scenes use the formal full-scene illustrations. Human form and opening stages keep standees. */
+export function hasFormalCg(level: number, stage: SceneKind | StageSlot, form: CharacterForm = 'human'): boolean {
+  if (form !== 'monster' || level !== 1) return false;
   if (stage === 'meet') return false;
   if (stage === 'gift' || stage === 'hidden') return false;
   return FORMAL_CG_KINDS.has(stage);
 }
 
 /** Gallery rewards use the same formal plates as the matching post-clear scene. */
-export function hasFormalCgReward(level: number): boolean {
-  return level === 1;
+export function hasFormalCgReward(level: number, monster = false): boolean {
+  return level === 1 && monster;
 }
 
 function formalCgScene(slot: StageSlot): 'meet' | 'gift' | 'hidden' {
@@ -112,14 +112,13 @@ function formalCgScene(slot: StageSlot): 'meet' | 'gift' | 'hidden' {
 }
 
 /**
- * Chapter 1 formal CGs live under `cg/1/`. Variant 2 is the mid-scene differential.
- * Levels 2–20 still use the restored / ninety / perfect placeholder plates.
+ * Chapter 1 monster-form formal CGs live under `cg/1/`. Variant 2 is the mid-scene differential.
+ * Human form and levels 2–20 still use the restored / ninety / perfect placeholder plates.
  */
 export function stageCgPath(chapterId: number, slot: StageSlot, monster = false, variant: CgVariant = 1): string {
-  if (chapterId === 1) {
-    const form = monster ? 'monster' : 'human';
+  if (chapterId === 1 && monster) {
     const suffix = variant === 2 ? '-2' : '';
-    return `cg/1/${formalCgScene(slot)}-${form}${suffix}.webp`;
+    return `cg/1/${formalCgScene(slot)}-monster${suffix}.webp`;
   }
   const chapter = LEVELS.find(level => level.id === chapterId) ?? LEVELS[0];
   const art = slot === 'meet' ? 'restored' : slot === 'gift' ? 'ninety' : 'perfect';
@@ -131,7 +130,7 @@ export function stageCgPath(chapterId: number, slot: StageSlot, monster = false,
 
 /** Both plates for a formal scene, used to preload the differential before it is shown. */
 export function formalCgPair(chapterId: number, slot: StageSlot, monster = false): readonly [string, string] | null {
-  if (!hasFormalCgReward(chapterId)) return null;
+  if (!hasFormalCgReward(chapterId, monster)) return null;
   return [stageCgPath(chapterId, slot, monster, 1), stageCgPath(chapterId, slot, monster, 2)];
 }
 

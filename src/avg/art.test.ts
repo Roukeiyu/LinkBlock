@@ -5,32 +5,38 @@ import { cgVariantAt, parseScript } from './script';
 import { chapterById } from './story';
 
 describe('formal chapter CGs', () => {
-  it('routes chapter 1 post-clear plates to cg/1 and keeps later chapters on placeholders', () => {
-    expect(stageCgPath(1, 'meet')).toBe('cg/1/meet-human.webp');
-    expect(stageCgPath(1, 'gift')).toBe('cg/1/gift-human.webp');
-    expect(stageCgPath(1, 'hidden')).toBe('cg/1/hidden-human.webp');
+  it('routes chapter 1 monster plates to cg/1 and keeps human form plus later chapters on placeholders', () => {
+    expect(stageCgPath(1, 'meet')).toBe(LEVELS[0].restored);
+    expect(stageCgPath(1, 'gift')).toBe(LEVELS[0].rewardNinety);
+    expect(stageCgPath(1, 'hidden')).toBe(LEVELS[0].rewardPerfect);
+    expect(stageCgPath(1, 'hidden', false, 2)).toBe(LEVELS[0].rewardPerfect);
     expect(stageCgPath(1, 'meet', true)).toBe('cg/1/meet-monster.webp');
     expect(stageCgPath(1, 'gift', true, 2)).toBe('cg/1/gift-monster-2.webp');
-    expect(stageCgPath(1, 'hidden', false, 2)).toBe('cg/1/hidden-human-2.webp');
+    expect(stageCgPath(1, 'hidden', true, 2)).toBe('cg/1/hidden-monster-2.webp');
     expect(stageCgPath(2, 'meet')).toBe(LEVELS[1].restored);
     expect(stageCgPath(2, 'gift', true)).toBe('monster/2/ninety.webp');
     expect(stageCgPath(20, 'hidden')).toBe(LEVELS[19].rewardPerfect);
     expect(stageCgPath(20, 'hidden', true, 2)).toBe('monster/20/perfect.webp');
   });
 
-  it('marks only chapter 1 post-clear scenes as formal CGs', () => {
-    expect(hasFormalCg(1, 'meetClear')).toBe(true);
-    expect(hasFormalCg(1, 'giftClear')).toBe(true);
-    expect(hasFormalCg(1, 'hiddenClear')).toBe(true);
-    expect(hasFormalCg(1, 'meet')).toBe(false);
-    expect(hasFormalCg(1, 'gift')).toBe(false);
-    expect(hasFormalCg(1, 'hidden')).toBe(false);
-    expect(hasFormalCg(2, 'meetClear')).toBe(false);
-    expect(hasFormalCgReward(1)).toBe(true);
-    expect(hasFormalCgReward(2)).toBe(false);
-    expect(scenePlate(1, 'meetClear', { text: '解封' }).background).toBe('cg/1/meet-human.webp');
+  it('marks only chapter 1 monster-form post-clear scenes as formal CGs', () => {
+    expect(hasFormalCg(1, 'meetClear', 'monster')).toBe(true);
+    expect(hasFormalCg(1, 'giftClear', 'monster')).toBe(true);
+    expect(hasFormalCg(1, 'hiddenClear', 'monster')).toBe(true);
+    expect(hasFormalCg(1, 'meetClear', 'human')).toBe(false);
+    expect(hasFormalCg(1, 'giftClear')).toBe(false);
+    expect(hasFormalCg(1, 'hiddenClear', 'human')).toBe(false);
+    expect(hasFormalCg(1, 'meet', 'monster')).toBe(false);
+    expect(hasFormalCg(1, 'gift', 'monster')).toBe(false);
+    expect(hasFormalCg(1, 'hidden', 'monster')).toBe(false);
+    expect(hasFormalCg(2, 'meetClear', 'monster')).toBe(false);
+    expect(hasFormalCgReward(1, true)).toBe(true);
+    expect(hasFormalCgReward(1)).toBe(false);
+    expect(hasFormalCgReward(2, true)).toBe(false);
+    expect(scenePlate(1, 'meetClear', { text: '解封' }).background).toBe(LEVELS[0].restored);
     expect(scenePlate(1, 'giftClear', { text: '赠物' }, 'monster', 2).background).toBe('cg/1/gift-monster-2.webp');
-    expect(scenePlate(1, 'hiddenClear', { text: '亲密', cgVariant: 2 }).background).toBe('cg/1/hidden-human-2.webp');
+    expect(scenePlate(1, 'hiddenClear', { text: '亲密', cgVariant: 2 }).background).toBe(LEVELS[0].rewardPerfect);
+    expect(scenePlate(1, 'hiddenClear', { text: '亲密', cgVariant: 2 }, 'monster').background).toBe('cg/1/hidden-monster-2.webp');
     expect(scenePlate(2, 'meetClear', { text: '解封' }).background).toBe(LEVELS[1].restored);
     expect(scenePlate(1, 'meet', { text: '初见' }).background).toBe('review/backgrounds/1-bg-clear.webp');
   });

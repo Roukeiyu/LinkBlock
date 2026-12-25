@@ -323,7 +323,7 @@ let viewerCard: GalleryCard | undefined;
 const monsterAsset = (level: number, kind: 'restored' | 'ninety' | 'perfect' | 'sealed' | 'mask' | 'portrait' | 'portrait-sealed') =>
   `monster/${level}/${kind}.${kind === 'mask' ? 'png' : 'webp'}`;
 const rewardSlot = (id: RewardId): StageSlot => id === 'clear' ? 'meet' : id === 'ninety' ? 'gift' : 'hidden';
-const rewardArt = (card: GalleryCard, monster: boolean) => hasFormalCgReward(card.level)
+const rewardArt = (card: GalleryCard, monster: boolean) => hasFormalCgReward(card.level, monster)
   ? stageCgPath(card.level, rewardSlot(card.id), monster)
   : monster
     ? monsterAsset(card.level, card.id === 'clear' ? 'restored' : card.id) : card.src;

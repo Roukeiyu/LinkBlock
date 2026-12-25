@@ -12,8 +12,8 @@ const TACHIE_MONSTER_OUTFIT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
 const TACHIE_CARD_COUNT = TACHIE_LEVELS.length + TACHIE_OUTFIT_LEVELS.length * 2;
 /** Chapter 1 formal CG cards: meet/gift/hidden × base/diff. */
 const FORMAL_CG_CARD_COUNT = 6;
-/** Each formal CG card preloads a human preview and a monster preview. */
-const FORMAL_CG_PREVIEW_COUNT = FORMAL_CG_CARD_COUNT * 2;
+/** Each formal CG card is monster-form only. */
+const FORMAL_CG_PREVIEW_COUNT = FORMAL_CG_CARD_COUNT;
 const FIRST_SET_TACHIE: Record<string, string> = {
   '1-human.webp': '8f26c472e0e7b305756a1517f59037a363f2313b9d9776008729cbb5e8b30e00',
   '1-monster.webp': 'e7e753f1ac416bcfa18b037fd55d26cb9893ae12a06e36ef83b438b8180e353c',
@@ -857,6 +857,13 @@ for (const [pageName, perLevel] of [['rewards', 3], ['enemies', 6]] as const) {
     await expect(page.locator('#levels img')).toHaveCount(count + tachieCount + cutoutCount + backgroundCount + formalCgCount);
     if (pageName === 'rewards') {
       await expect(page.locator('#levels figure[data-image-type="cg"]')).toHaveCount(FORMAL_CG_CARD_COUNT);
+      const cgFiles = await page.locator('#levels figure[data-image-type="cg"] .file').allTextContents();
+      expect(cgFiles).toEqual([
+        'cg/1/meet-monster.webp', 'cg/1/meet-monster-2.webp',
+        'cg/1/gift-monster.webp', 'cg/1/gift-monster-2.webp',
+        'cg/1/hidden-monster.webp', 'cg/1/hidden-monster-2.webp',
+      ]);
+      expect(readFileSync(resolve('public/review/rewards.html'), 'utf8')).not.toMatch(/cg\/1\/(?:meet|gift|hidden)-human/);
     }
     // Trigger lazy assets, including the final chapters below the viewport.
     const broken = await page.locator('#levels img').evaluateAll(async images => {
@@ -1159,9 +1166,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         return { src: img.getAttribute('src'), natural: [img.naturalWidth, img.naturalHeight], ratio: box.width / box.height };
       }));
     }
-    const paths = LEVELS.flatMap(level => level.id === 1
-      ? ['cg/1/meet-human.webp', 'cg/1/gift-human.webp', 'cg/1/hidden-human.webp']
-      : [level.restored, level.rewardNinety, level.rewardPerfect]);
+    const paths = LEVELS.flatMap(level => [level.restored, level.rewardNinety, level.rewardPerfect]);
     for (let i = 0; i < sizes.length; i++) {
       expect(sizes[i].src).toContain(paths[i]);
       expect(sizes[i].natural).toEqual([1536, 1024]);
