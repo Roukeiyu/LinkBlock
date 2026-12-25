@@ -105,7 +105,7 @@ export function artworkRevision(file: string): string {
     return '?v=outfit-m2';
   if (/^cg\/\d+\/[a-z0-9]+-monster(?:-diff)?\.webp$/.test(file)
     || /^review\/previews\/\d+-cg-[a-z0-9]+-monster(?:-diff)?\.webp$/.test(file))
-    return '?v=cg-3';
+    return '?v=cg-4';
   return '';
 }
 
