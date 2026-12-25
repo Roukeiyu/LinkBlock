@@ -538,14 +538,19 @@ button.ink-tab kbd{margin:0;min-width:16px;height:16px;padding:0 3px;display:inl
 .avg{position:fixed;inset:0;z-index:70;background:#070503;color:#24160c}
 .avg[hidden]{display:none}
 .avg-stage{position:absolute;inset:0;z-index:1;overflow:hidden;cursor:pointer}
-.avg-plate{position:absolute;inset:0}
+.avg-plate{position:absolute;inset:0;overflow:hidden}
 #avg-bg,#avg-bg-next{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;pointer-events:none}
 #avg-bg{opacity:1;transition:opacity 320ms ease-out}
 #avg-bg.is-fading{opacity:0}
 #avg-bg-next{opacity:0;transition:opacity 320ms ease-out}
 #avg-bg-next.is-on{opacity:1}
 #avg-bg-next[hidden]{display:block;visibility:hidden}
-@media(prefers-reduced-motion:reduce){#avg-bg,#avg-bg-next{transition:none}}
+/* Formal 4:3 CGs fill the 16:9 stage with the same slow pan as the art-review preview.
+   The plate carries the drift so the base and differential stay aligned through the crossfade. */
+.avg.is-formal-cg #avg-bg,.avg.is-formal-cg #avg-bg-next{object-position:50% 18%}
+.avg.is-formal-cg .avg-plate{animation:avg-cg-drift 18s ease-in-out infinite alternate;transform-origin:center center}
+@keyframes avg-cg-drift{from{transform:scale(1.02) translate(1.2%,4%)}to{transform:scale(1.07) translate(-1.2%,-8%)}}
+@media(prefers-reduced-motion:reduce){#avg-bg,#avg-bg-next{transition:none}.avg.is-formal-cg .avg-plate{animation:none;transform:none}}
 /* Before 「我」 enters, the NPC stands in the center. Once both are in the scene the NPC
    slides to the left slot and the player stands on the right. A listener is dimmed, not hidden.
    Opacity fades the entrance and the exit. Brightness dims whoever is not speaking.

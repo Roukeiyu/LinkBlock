@@ -96,15 +96,14 @@ const FORMAL_CG_KINDS = new Set<SceneKind>(['meetClear', 'giftClear', 'hiddenCle
 
 /**
  * Chapter ids whose formal CGs play in live AVG and the in-game gallery.
- * Empty keeps `public/cg/` on the art review page only. Add a chapter id to
- * enable that chapter's monster-form plates in the live game.
+ * Chapters 1–20 monster-form plates under `public/cg/` are live.
  */
-export const FORMAL_CG_IN_GAME: readonly number[] = [];
+export const FORMAL_CG_IN_GAME: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 
-/** Chapters whose monster-form formal CGs live under `public/cg/` for the art review page. */
+/** Chapters whose monster-form formal CGs live under `public/cg/` for the art review page and live play. */
 const FORMAL_CG_CHAPTERS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
 
-/** Review-page file for a chapter formal CG. Live playback uses this only when the chapter is in `FORMAL_CG_IN_GAME`. */
+/** File for a chapter formal CG. Live playback uses this when the chapter is in `FORMAL_CG_IN_GAME`. */
 export function formalCgFile(chapterId: number, slot: StageSlot, variant: CgVariant = 1): string | null {
   if (!FORMAL_CG_CHAPTERS.has(chapterId)) return null;
   const suffix = variant === 2 ? '-diff' : '';
@@ -129,8 +128,8 @@ export function hasFormalCgReward(level: number, monster = false): boolean {
 }
 
 /**
- * Live-game plates. Formal CGs stay off until the chapter is listed in `FORMAL_CG_IN_GAME`.
- * Human form and later chapters use the restored / ninety / perfect placeholder plates.
+ * Live-game plates. Monster form uses the formal CG once the chapter is listed in `FORMAL_CG_IN_GAME`.
+ * Human form uses the restored / ninety / perfect placeholder plates.
  */
 export function stageCgPath(chapterId: number, slot: StageSlot, monster = false, variant: CgVariant = 1): string {
   if (formalCgLive(chapterId, monster)) {

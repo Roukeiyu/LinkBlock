@@ -50,11 +50,7 @@ for (const scenario of [
   expect(errors).toEqual([]);
 });
 
-test('monster-form gallery keeps chapter 1 placeholder plates', async ({ page }) => {
-  const formalRequests: string[] = [];
-  page.on('request', request => {
-    if (request.url().includes('/cg/1/')) formalRequests.push(request.url());
-  });
+test('monster-form gallery shows chapter 1 formal CG plates', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('linkblock.fenglin.character-form', 'monster');
     localStorage.setItem('linkblock.fenglin.levels', JSON.stringify({ version: 3, unlocked: 4, cleared: [1, 2, 3] }));
@@ -62,8 +58,7 @@ test('monster-form gallery keeps chapter 1 placeholder plates', async ({ page })
   });
   await page.goto('/');
   await page.locator('#menu-gallery').click();
-  await expect(page.locator('.gallery-item[data-level="1"][data-reward="clear"] img')).toHaveAttribute('src', /monster\/1\/restored\.webp/);
-  await expect(page.locator('.gallery-item[data-level="1"][data-reward="ninety"] img')).toHaveAttribute('src', /monster\/1\/ninety\.webp/);
-  await expect(page.locator('.gallery-item[data-level="1"][data-reward="perfect"] img')).toHaveAttribute('src', /monster\/1\/perfect\.webp/);
-  expect(formalRequests).toEqual([]);
+  await expect(page.locator('.gallery-item[data-level="1"][data-reward="clear"] img')).toHaveAttribute('src', /cg\/1\/meet-monster\.webp/);
+  await expect(page.locator('.gallery-item[data-level="1"][data-reward="ninety"] img')).toHaveAttribute('src', /cg\/1\/gift-monster\.webp/);
+  await expect(page.locator('.gallery-item[data-level="1"][data-reward="perfect"] img')).toHaveAttribute('src', /cg\/1\/hidden-monster\.webp/);
 });

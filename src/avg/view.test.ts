@@ -15,6 +15,8 @@ describe('avg stage presentation', () => {
     expect(css).toMatch(/\.avg-stage\{[^}]*position:absolute[^}]*inset:0/);
     expect(css).toMatch(/#avg-bg,#avg-bg-next\{[^}]*object-fit:cover/);
     expect(css).toMatch(/#avg-bg\{[^}]*opacity 320ms ease-out/);
+    expect(css).toMatch(/\.avg\.is-formal-cg \.avg-plate\{[^}]*avg-cg-drift/);
+    expect(css).toMatch(/@keyframes avg-cg-drift/);
     expect(css).toMatch(/\.avg-figure-slot\{[^}]*bottom:0/);
     expect(css).toMatch(/\.avg-figure-slot\.is-right\{[^}]*left:auto[^}]*right:0/);
     expect(css).toMatch(/\.avg-figure-slot\.is-center\{[^}]*left:50%/);
