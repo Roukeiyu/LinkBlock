@@ -102,7 +102,7 @@ const FORMAL_CG_KINDS = new Set<SceneKind>(['meetClear', 'giftClear', 'hiddenCle
 export const FORMAL_CG_IN_GAME: readonly number[] = [];
 
 /** Chapters whose monster-form formal CGs live under `public/cg/` for the art review page. */
-const FORMAL_CG_CHAPTERS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+const FORMAL_CG_CHAPTERS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15]);
 
 /** Review-page file for a chapter formal CG. Live playback uses this only when the chapter is in `FORMAL_CG_IN_GAME`. */
 export function formalCgFile(chapterId: number, slot: StageSlot, variant: CgVariant = 1): string | null {
